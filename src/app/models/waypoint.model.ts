@@ -23,3 +23,29 @@ export interface Location {
     type:        string;
     coordinates: number[];
 }
+export interface ClientFilters {
+  zone?: string;
+  isActive?: boolean;
+  visitFrequency?: VisitFrequency;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface CreateClientDto {
+  name: string;
+  contacName?: string;
+  phone?: string;
+  address: string;
+  addressReference?: string;
+  zone?: string;
+  latitude: number;
+  longitude: number;
+  visitFrequency?: VisitFrequency;
+  preferredDays?: string[];
+  preferredTimeStart?: string;
+  preferredTimeEnd?: string;
+  notes?: string;
+}
+
+export interface UpdateClientDto extends Partial<CreateClientDto> {}
