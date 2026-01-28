@@ -26,6 +26,27 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/waypoints/waypoints.routes').then((m) => m.waypointsRoutes),
       },
+      {
+        path: 'routes',
+        loadChildren: () => import('./features/routes/routes.routes').then((m) => m.routesRoutes),
+      },
+      {
+        path: 'visits',
+        loadChildren: () =>
+          import('./features/visits/visits.routes').then((m) => m.visitsRoutes),
+      },
+      {
+        path: 'claims',
+        loadChildren: () => import('./features/claims/claims.routes').then((m) => m.claimsRoutes),
+      },
+      {
+        path: 'reports',
+        loadChildren: () => import('./features/reports/reports.routes').then((m) => m.reportsRoutes),
+      }
     ],
+  },
+  {
+    path: '**',
+    redirectTo: 'dashboard',
   },
 ];
