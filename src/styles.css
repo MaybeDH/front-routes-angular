@@ -1,3 +1,17 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import "tailwindcss";
+@import "tailwindcss/preflight";
+/* TODO */
+/* @import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities"; */
+@plugin "daisyui"{
+themes: dark --default, light --prefersdark, silk;
+}
+
+
+@import 'leaflet/dist/leaflet.css';
+@import './styles/variables';
+@import './styles/mixins';
+@import './styles/utilities';

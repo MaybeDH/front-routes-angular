@@ -1,11 +1,20 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes, withComponentInputBinding()),
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
+    
+    provideHttpClient(withFetch())
+    //TODO
+    // provideHttpClient(
+    //   withInterceptors([authInterceptor, errorInterceptor, loadingInterceptor])
+    // ),
+    // provideAnimations(),
   ]
 };
