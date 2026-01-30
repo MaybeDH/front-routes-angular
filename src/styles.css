@@ -1,17 +1,13 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import "tailwindcss";
-@import "tailwindcss/preflight";
-/* TODO */
-/* @import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities"; */
+/* stylelint-disable-next-line at-rule-no-unknown */
 @plugin "daisyui"{
-themes: dark --default, light --prefersdark, silk;
+    themes: light --default, dark --prefersdark, cupcake;
 }
 
 
-@import 'leaflet/dist/leaflet.css';
+/* @import 'leaflet/dist/leaflet.css';
 @import './styles/variables';
 @import './styles/mixins';
-@import './styles/utilities';
+@import './styles/utilities'; */

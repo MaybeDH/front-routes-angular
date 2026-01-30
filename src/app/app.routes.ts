@@ -1,9 +1,23 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  // {
+  //   path: 'auth',
+  //   loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
+  // },
   {
     path: 'auth',
-    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
+    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      {
+        path: '',
+        loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
+      },
+      // {
+      //   path: '**',
+      //   redirectTo: 'auth',        
+      // },
+    ],
   },
   {
     path: '',
@@ -32,8 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'visits',
-        loadChildren: () =>
-          import('./features/visits/visits.routes').then((m) => m.visitsRoutes),
+        loadChildren: () => import('./features/visits/visits.routes').then((m) => m.visitsRoutes),
       },
       {
         path: 'claims',
@@ -41,12 +54,13 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        loadChildren: () => import('./features/reports/reports.routes').then((m) => m.reportsRoutes),
-      }
+        loadChildren: () =>
+          import('./features/reports/reports.routes').then((m) => m.reportsRoutes),
+      },
     ],
   },
   {
     path: '**',
-    redirectTo: 'dashboard',
+    redirectTo: 'auth',
   },
 ];

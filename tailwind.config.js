@@ -14,5 +14,5 @@ module.exports = {
       danger: '#ef4444',
     },
   },
-  plugins: [require('daisyui')],
+  plugins: [require("daisyui")],
 };
