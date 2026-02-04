@@ -1,32 +1,41 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiService } from './api.service';
 import { AuthResponse, LoginCredentials, User } from '../../models/user.model';
+import { environment } from '../../../environments/environment';
+import { HttpClient } from '@angular/common/http';
+
+const baseUrl = `${environment.baseUrl}/auth`;
 
 @Injectable({ providedIn: 'root' })
-export class AuthApiService extends ApiService {
-  
+export class AuthApiService {
+  private readonly http = inject(HttpClient);
+
   login(credentials: LoginCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/login`, credentials);
+    return this.http.post<AuthResponse>(`${baseUrl}/login`, credentials, {
+      params: {
+        take: 10,
+        hola: 'mundo',
+      },
+    });
   }
 
-  refreshToken(refreshToken:string): Observable<AuthResponse> {
+  refreshToken(refreshToken: string): Observable<AuthResponse> {
     // const refreshToken = localStorage.getItem('refresh_token');
-    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken });
+    return this.http.post<AuthResponse>(`${baseUrl}/auth/refresh`, { refreshToken });
   }
-  
+
   logout(): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.baseUrl}/auth/logout`, {});
+    return this.http.post<{ message: string }>(`${baseUrl}/auth/logout`, {});
   }
-  
+
   getMe(): Observable<User> {
-    return this.http.get<User>(`${this.baseUrl}/auth/me`);
+    return this.http.get<User>(`${baseUrl}/auth/me`);
   }
-  
+
   changePassword(oldPassword: string, newPassword: string): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(`${this.baseUrl}/auth/change-password`, {
+    return this.http.put<{ message: string }>(`${baseUrl}/auth/change-password`, {
       oldPassword,
-      newPassword
+      newPassword,
     });
   }
 }

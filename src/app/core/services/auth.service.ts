@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { LoginCredentials, User } from '../../models/user.model';
+import { AuthResponse, LoginCredentials, User } from '../../models/user.model';
 import { AuthApiService } from '../../services/api/auth-api.service';
 import { catchError, tap, throwError } from 'rxjs';
 
@@ -7,20 +7,11 @@ type AuthStatus = 'checking' | 'authenticated' | 'not-authenticated';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private _authStatus = signal<AuthStatus>('checking');
+  private _authStatus = signal<AuthStatus>('not-authenticated');
   private _user = signal<User | null>(null);
   private _token = signal<string | null>(null);
 
-  // authStatus = computed<AuthStatus>(()=>{
-  //     if (this._authStatus()=== 'checking') return 'checking';
-  //     if(this._user()){
-  //         return 'authenticated'
-  //     }
-  //     return 'not-authenticated'
-  // });
-  // user = computed(()=>this._user());
-  // token = computed(this._token)
-  authStatus = computed(() => this._authStatus());
+  authStatus = computed<AuthStatus>(() => this._authStatus());
   user = computed(() => this._user());
   token = computed(() => this._token());
 
@@ -48,7 +39,19 @@ export class AuthService {
     this._authStatus.set('not-authenticated');
   }
 
-  checkAuthStatus() {
-    // aquí luego usarás refresh / getMe
+  // checkAuthStatus() {
+  //   // aquí luego usarás refresh / getMe
+  // }
+  private handleAuthSuccess({ accessToken, user }: AuthResponse) {
+    this._user.set(user);
+    this._authStatus.set('authenticated');
+    this._token.set(accessToken);
+
+    //localStorage.setItem('accesToken',accestoken)
+  }
+
+  private handleAuthError(error: any) {
+    this.logout();
+    return false;
   }
 }

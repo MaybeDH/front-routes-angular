@@ -8,12 +8,12 @@ import { rxResource } from '@angular/core/rxjs-interop';
   imports: [WaypointCard],
   templateUrl: './waypoint-list.html',
 })
-export class WaypointList { 
+export class WaypointList {
   waypointsService = inject(WaypointService);
   waypointsResource = rxResource({
-    params: ()=>({}),
-    stream:({params})=>{
-      return this.waypointsService.getWaypoints();
-    }
-  })
+    params: () => ({}),
+    stream: ({ params }) => {
+      return this.waypointsService.getAll();
+    },
+  });
 }

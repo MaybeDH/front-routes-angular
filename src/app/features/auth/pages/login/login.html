@@ -1,41 +1,141 @@
+  <div class="w-full max-w-md">
+    <form 
+      class="card border"
+      [formGroup]="loginForm"
+      (ngSubmit)="onSubmit()"
+    >
+      <div class="card-body p-8 gap-0">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+          <h1 class="text-4xl font-bold text-base-content mb-3">Bienvenido</h1>
+          <p class="text-base-content/70 text-sm">Inicia sesión en tu cuenta</p>
+        </div>
+        
+        <!-- Email Field -->
+        <div class="form-control mb-2 flex flex-col">
+          <label class="label pb-2">
+            <span class="label-text font-semibold text-base-content">Email</span>
+            @if(loginForm.get('email')?.invalid && loginForm.get('email')?.touched){
+              <span class="label-text-alt text-error text-xs">
+                @if(loginForm.get('email')?.errors?.['required']){
+                  Requerido
+                }
+                @if(loginForm.get('email')?.errors?.['email']){
+                  Email inválido
+                }
+              </span>
+            }
+          </label>
+          <input 
+            type="email" 
+            placeholder="tu@email.com"
+            class="input w-full input-bordered focus:outline-none focus:border-primary transition-colors"
+            [class.input-error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched"
+            [class.input-success]="loginForm.get('email')?.valid && loginForm.get('email')?.touched"
+            formControlName="email"
+          />
+        </div>
 
-<form class="fieldset bg-base-200 border-base-300 rounded-box w-xs border p-4"
-[formGroup]="loginForm"
-(ngSubmit)="onSubmit()"
->
-  <fieldset class="fieldset">
-    <label class="label">Email</label>
-    <input type="email" class="input validator" placeholder="Email" 
-    formControlName="email"
-    />
-    <p class="validator-hint hidden">Required</p>
-  </fieldset>
+        <!-- Password Field -->
+        <div class="form-control mb-2">
+          <label class="label pb-2">
+            <span class="label-text font-semibold text-base-content">Contraseña</span>
+            @if(loginForm.get('password')?.invalid && loginForm.get('password')?.touched){
+              <span class="label-text-alt text-error text-xs">
+                @if(loginForm.get('password')?.errors?.['required']){
+                  Requerida
+                }
+                @if(loginForm.get('password')?.errors?.['minlength']){
+                  Mínimo 6 caracteres
+                }
+              </span>
+            }
+          </label>
+          <div class="relative">
+            <input 
+              [type]="showPassword() ? 'text' : 'password'"
+              placeholder="••••••••"
+              class="input input-bordered w-full pr-12 focus:outline-none focus:border-primary transition-colors"
+              [class.input-error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+              [class.input-success]="loginForm.get('password')?.valid && loginForm.get('password')?.touched"
+              formControlName="password"
+            />
+            <button
+              type="button"
+              (click)="togglePasswordVisibility()"
+              class="absolute right-4 top-1/2 transform -translate-y-1/2 text-base-content/60 hover:text-base-content transition-colors"
+              tabindex="-1"
+            >
+              @if(showPassword()){
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              }
+              @else {
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-4.753 4.753m4.753-4.753L3.596 3.596" />
+                </svg>
+              }
+            </button>
+          </div>
+        </div>
 
-  <label class="fieldset">
-    <span class="label">Password</span>
-    <input type="password" class="input validator" placeholder="Password"
-    formControlName="password"/>
-    <span class="validator-hint hidden">Required</span>
-  </label>
+        <!-- Forgot Password Link -->
+        <div class="text-right mb-6">
+          <a href="#" class="link link-hover text-primary text-xs font-medium">
+            ¿Olvidaste tu contraseña?
+          </a>
+        </div>
 
-  <button class="btn btn-neutral mt-4" type="submit"
-  [disabled]="loginService.loading()"
-  >
-  @if(!loginService.loading()){
-    <span>
-      Login
-    </span>
-  }
-  @if(loginService.loading()){
-    <span>
-      Cargando
-    </span>
-  }
-  Login</button>
-  <button class="btn btn-ghost mt-1" type="reset">Reset</button>
-  @if(loginService.error()){
-    <p class="text-error mt-2">
-      {{loginService.error()}}
-    </p>
-  }
-</form>
+        <!-- Error Message -->
+        @if(hasError()){
+          <div class="alert alert-error mb-6 py-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4v2m0 4v2M7.5 6.5L10.5 3.5M3.5 10.5L6.5 7.5m10 10l-3 3m3-3l3 3" />
+            </svg>
+            <span class="text-sm">{{ hasError() }}</span>
+          </div>
+        }
+
+        <!-- Submit Button -->
+        <button 
+          type="submit" 
+          class="btn btn-primary btn-block mb-3 font-semibold"
+          [disabled]="isPosting()"
+        >
+          @if(!isPosting()){
+            <span>Iniciar Sesión</span>
+          }
+          @if(isPosting()){
+            <span class="loading loading-spinner loading-sm"></span>
+            <span>Cargando...</span>
+          }
+        </button>
+
+        <!-- Reset Button -->
+        <button 
+          type="reset" 
+          class="btn btn-ghost btn-sm btn-block mb-6"
+          (click)="loginForm.reset()"
+        >
+          Limpiar formulario
+        </button>
+
+        <!-- Divider -->
+        <div class="divider my-1">o</div>
+<div class="text-center text-sm gap-2 flex flex-col mt-2">
+          <a href="#" class="link link-hover text-primary font-medium">
+            ¿Olvidaste tu contraseña?
+          </a>
+          <!-- <p class="text-base-content/60">
+            ¿No tienes cuenta? 
+            <a href="/register" class="link link-primary font-semibold">
+              Regístrate aquí
+            </a>
+          </p> -->
+        </div>
+      </div>
+    </form>
+  </div>

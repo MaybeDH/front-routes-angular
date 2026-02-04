@@ -6,7 +6,6 @@ import { Waypoints } from '../../../../models/waypoint.model';
   imports: [],
   templateUrl: './waypoint-card.html',
 })
-export class WaypointCard { 
-
+export class WaypointCard {
   waypoint = input.required<Waypoints>();
 }

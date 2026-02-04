@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  baseurl: 'http://localhost:5000/api',
+  baseUrl: 'http://localhost:5000/api',
   mapTileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   defaultMapCenter: { lat: -17.3895, lng: -66.1568 }, // Cochabamba
   defaultMapZoom: 13,
