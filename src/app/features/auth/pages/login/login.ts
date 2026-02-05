@@ -41,6 +41,7 @@ export class Login {
     this.authService.login(this.loginForm.value as LoginCredentials).subscribe({
       next: () => {
         this.isPosting.set(false);
+        
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {

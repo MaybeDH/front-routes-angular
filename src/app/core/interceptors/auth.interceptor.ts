@@ -1,53 +1,40 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import {
+  HttpInterceptorFn,
+  HttpErrorResponse,
+  HttpRequest,
+  HttpHandlerFn,
+  HttpEvent,
+  HttpEventType,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, Observable, switchMap, throwError, tap } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
 import { AuthApiService } from '../../services/api/auth-api.service';
+import { AuthService } from '../services/auth.service';
 
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
+export function authInterceptor(
+  req: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+): Observable<HttpEvent<unknown>> {
   const authStore = inject(AuthStore);
   const authApi = inject(AuthApiService);
-  
-  const token = authStore.accessToken();
-  
-  // No agregar token a rutas de auth
-  if (req.url.includes('/auth/login') || req.url.includes('/auth/refresh')) {
-    return next(req);
-  }
-  
-  // Agregar token si existe
+
+  // const token = authStore.accessToken();
+  const token = inject(AuthService).token();
+  console.log("token; ",token)
+
   if (token) {
     req = req.clone({
       setHeaders: {
-        Authorization: `Bearer ${token}`
+        'Authorization': `Bearer ${token}`
       }
     });
   }
-  
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 && !req.url.includes('/auth/')) {
-        // Intentar refresh token
-        // return authApi.refreshToken().pipe(
-        //   switchMap((response) => {
-        //     authStore.setTokens(response.accessToken, response.refreshToken);
-            
-        //     const newReq = req.clone({
-        //       setHeaders: {
-        //         Authorization: `Bearer ${response.accessToken}`
-        //       }
-        //     });
-            
-        //     return next(newReq);
-        //   }),
-        //   catchError((refreshError) => {
-        //     authStore.logout();
-        //     return throwError(() => refreshError);
-        //   })
-        // );
-      }
-      
-      return throwError(() => error);
-    })
-  );
-};
+
+  // No agregar token a rutas de auth
+  // if (req.url.includes('/auth/login') || req.url.includes('/auth/refresh')) {
+  //   return next(req);
+  // }
+
+  return next(req);
+}
