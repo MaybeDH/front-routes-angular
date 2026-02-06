@@ -2,11 +2,17 @@ import { Routes } from '@angular/router';
 
 export const waypointsRoutes: Routes = [
   {
-    path: 'new',
-    loadComponent: () => import('./pages/waypoint-form/waypoint-form').then((m) => m.WaypointForm),
+    path: 'search-waypoint',
+    loadComponent: () => import('./pages/waypoint/search-waypoint'),
   },
   {
-    path: '',
-    loadComponent: () => import('./pages/waypoint-list/waypoint-list').then((m) => m.WaypointList),
+    path: 'waypoint/:waypointId',
+    loadComponent: () => import('./pages/waypoint/waypoint'),
+  },
+
+  {
+    path: '**',
+    pathMatch: 'full',
+    redirectTo: '/notfound',
   },
 ];

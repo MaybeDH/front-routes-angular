@@ -1,6 +1,5 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { User, AuthResponse } from '../models/user.model';
+import { computed, Injectable, signal } from '@angular/core';
+import { User, AuthTokens } from '../models/user.model';
 
 const STORAGE_KEYS = {
   ACCESS_TOKEN: 'access_token',
@@ -30,25 +29,18 @@ export class AuthStore {
     return user ? `${user.fullName}` : '';
   });
   
-  constructor(private router: Router) {}
-  
   // Actions
-  setAuth(response: AuthResponse): void {
-    this._user.set(response.user);
-    this._accessToken.set(response.accessToken);
-    this._refreshToken.set(response.refreshToken);
-    
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, response.accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
-    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+  setTokens(tokens: AuthTokens): void {
+    this._accessToken.set(tokens.accessToken);
+    this._refreshToken.set(tokens.refreshToken);
+
+    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
   }
-  
-  setTokens(accessToken: string, refreshToken: string): void {
-    this._accessToken.set(accessToken);
-    this._refreshToken.set(refreshToken);
-    
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+
+  setUser(user: User): void {
+    this._user.set(user);
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
   }
   
   setLoading(loading: boolean): void {
@@ -63,8 +55,6 @@ export class AuthStore {
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);
-    
-    this.router.navigate(['/auth/login']);
   }
   
   // Helpers

@@ -13,10 +13,9 @@ export interface User {
 
 export type UserRole = 'admin' | 'driver';
 
-export interface AuthResponse {
+export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
-  user: User;
 }
 
 export interface LoginCredentials {

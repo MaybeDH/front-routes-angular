@@ -1,40 +1,58 @@
-import {
-  HttpInterceptorFn,
-  HttpErrorResponse,
-  HttpRequest,
-  HttpHandlerFn,
-  HttpEvent,
-  HttpEventType,
-} from '@angular/common/http';
+import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, Observable, switchMap, throwError, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
-import { AuthApiService } from '../../services/api/auth-api.service';
-import { AuthService } from '../services/auth.service';
+import { AuthApiService } from '../../features/auth/services/auth-api.service';
 
-export function authInterceptor(
-  req: HttpRequest<unknown>,
-  next: HttpHandlerFn,
-): Observable<HttpEvent<unknown>> {
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authStore = inject(AuthStore);
   const authApi = inject(AuthApiService);
+  const router = inject(Router);
+  const token = authStore.accessToken();
 
-  // const token = authStore.accessToken();
-  const token = inject(AuthService).token();
-  console.log("token; ",token)
+  // No adjuntar token a rutas de auth (login, refresh)
+  const isAuthRoute = req.url.includes('/auth/login') || req.url.includes('/auth/refresh');
 
-  if (token) {
+  if (token && !isAuthRoute) {
     req = req.clone({
       setHeaders: {
-        'Authorization': `Bearer ${token}`
-      }
+        Authorization: `Bearer ${token}`,
+      },
     });
   }
 
-  // No agregar token a rutas de auth
-  // if (req.url.includes('/auth/login') || req.url.includes('/auth/refresh')) {
-  //   return next(req);
-  // }
+  return next(req).pipe(
+    catchError((error) => {
+      if (error.status === 401 && !isAuthRoute) {
+        const refreshToken = authStore.refreshToken();
 
-  return next(req);
-}
+        if (refreshToken) {
+          return authApi.refreshToken(refreshToken).pipe(
+            switchMap((tokens) => {
+              authStore.setTokens(tokens);
+
+              const retryReq = req.clone({
+                setHeaders: {
+                  Authorization: `Bearer ${tokens.accessToken}`,
+                },
+              });
+
+              return next(retryReq);
+            }),
+            catchError(() => {
+              authStore.logout();
+              router.navigate(['/auth/login']);
+              return throwError(() => error);
+            }),
+          );
+        }
+
+        authStore.logout();
+        router.navigate(['/auth/login']);
+      }
+
+      return throwError(() => error);
+    }),
+  );
+};
