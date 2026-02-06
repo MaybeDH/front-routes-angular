@@ -1,36 +1,44 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CreateClientDto } from '../../../../models/waypoint.model';
+import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { form, FormField, required, minLength } from '@angular/forms/signals';
 import { WaypointService } from '../../services/waypoints.service';
+import { CreateWaypointDto } from '../../models/create-waypoint.dto';
 import { catchError, of, tap } from 'rxjs';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-waypoint',
-  imports: [ReactiveFormsModule],
+  imports: [FormField],
   templateUrl: './waypoint.html',
   styles: `
     :host {
       display: block;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class Waypoint {
-  private readonly formBuilder = inject(FormBuilder);
   private readonly waypointService = inject(WaypointService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
-  protected form: FormGroup = this.formBuilder.group({
-    name: ['', [Validators.required, Validators.minLength(3)]],
-    address: ['', [Validators.required, Validators.minLength(5)]],
-    latitude: [, [Validators.required]],
-    longitude: [, [Validators.required]],
-  });
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly waypointId = input.required<string>();
+
+  protected model = signal({
+    name: '',
+    address: '',
+    latitude: 0,
+    longitude: 0,
+  });
+
+  protected waypointForm = form(this.model, (path) => {
+    required(path.name, { message: 'Nombre es requerido' });
+    minLength(path.name, 3);
+    required(path.address, { message: 'Dirección es requerida' });
+    minLength(path.address, 5);
+    required(path.latitude, { message: 'Latitud es requerida' });
+    required(path.longitude, { message: 'Longitud es requerida' });
+  });
 
   protected waypoint = rxResource({
     params: () => ({ id: this.waypointId() }),
@@ -41,14 +49,14 @@ export default class Waypoint {
 
       return this.waypointService.getById(params.id).pipe(
         tap(({ name, address, location }) => {
-          this.form.patchValue({
-            name: name,
-            address: address,
+          this.model.set({
+            name,
+            address,
             latitude: location.coordinates[1],
             longitude: location.coordinates[0],
           });
         }),
-        catchError((error) => {
+        catchError(() => {
           this.goBack();
           return of(null);
         }),
@@ -57,7 +65,7 @@ export default class Waypoint {
   });
 
   protected onSubmit() {
-    if (this.form.invalid) {
+    if (!this.waypointForm.name().valid() || !this.waypointForm.address().valid()) {
       return;
     }
 
@@ -74,31 +82,27 @@ export default class Waypoint {
     this.router.navigate(['/waypoints/search-waypoint'], { relativeTo: this.route });
   }
 
-  private saveWaypoint() {
-    const dto: CreateClientDto = {
-      name: this.form.value['name'],
-      address: this.form.value['address'],
-      latitude: Number(this.form.value['latitude']),
-      longitude: Number(this.form.value['longitude']),
+  private buildDto(): CreateWaypointDto {
+    const data = this.model();
+    return {
+      name: data.name,
+      address: data.address,
+      latitude: Number(data.latitude),
+      longitude: Number(data.longitude),
     };
+  }
 
-    this.waypointService.save(dto).subscribe((response) => {
-      this.goBack();
-      console.log('Waypoint saved successfully', response);
-    });
+  private saveWaypoint() {
+    this.waypointService
+      .save(this.buildDto())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.goBack());
   }
 
   private updateWaypoint(id: string) {
-    const dto: CreateClientDto = {
-      name: this.form.value['name'],
-      address: this.form.value['address'],
-      latitude: Number(this.form.value['latitude']),
-      longitude: Number(this.form.value['longitude']),
-    };
-
-    this.waypointService.update(id, dto).subscribe((response) => {
-      console.log('Waypoint updated successfully', response);
-      this.goBack();
-    });
+    this.waypointService
+      .update(id, this.buildDto())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.goBack());
   }
 }

@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { WaypointService } from '../../services/waypoints.service';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
@@ -12,27 +12,25 @@ import { ActivatedRoute, Router } from '@angular/router';
       display: block;
     }
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SearchWaypoint {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly waypointsService = inject(WaypointService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  public waypointsResource = rxResource({
-    params: () => ({}),
-    stream: ({ params }) => {
-      return this.waypointsService.getAll();
-    },
+  protected waypointsResource = rxResource({
+    stream: () => this.waypointsService.getAll(),
   });
 
-  public navigateTo(id: string = '0') {
+  protected navigateTo(id: string = '0') {
     this.router.navigate(['..', 'waypoint', id], { relativeTo: this.route });
   }
 
   protected delete(waypointId: string) {
-    this.waypointsService.delete(waypointId).subscribe(() => {
-      this.waypointsResource.reload();
-    });
+    this.waypointsService
+      .delete(waypointId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.waypointsResource.reload());
   }
 }

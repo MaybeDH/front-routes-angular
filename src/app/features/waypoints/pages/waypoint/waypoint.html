@@ -17,21 +17,22 @@
 
   <!-- Formulario -->
   <div class="max-w-2xl">
-    <form
-      [formGroup]="form"
-      (ngSubmit)="onSubmit()"
-      class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm"
-    >
+    <form (ngSubmit)="onSubmit()" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <!-- Nombre -->
         <div class="sm:col-span-2">
           <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Nombre </label>
           <input
             type="text"
-            formControlName="name"
+            [formField]="waypointForm.name"
             placeholder="Ej: Kiosco Doña Carmen"
             class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
           />
+          @if (waypointForm.name().touched() && !waypointForm.name().valid()) {
+            @for (error of waypointForm.name().errors(); track error) {
+              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+            }
+          }
         </div>
 
         <!-- Dirección -->
@@ -39,18 +40,23 @@
           <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Dirección </label>
           <input
             type="text"
-            formControlName="address"
+            [formField]="waypointForm.address"
             placeholder="Ej: Av. Corrientes 1234, CABA"
             class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
           />
+          @if (waypointForm.address().touched() && !waypointForm.address().valid()) {
+            @for (error of waypointForm.address().errors(); track error) {
+              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+            }
+          }
         </div>
 
         <!-- Latitud -->
         <div>
           <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Latitud </label>
           <input
-            type="text"
-            formControlName="latitude"
+            type="number"
+            [formField]="waypointForm.latitude"
             placeholder="Ej: -34.603722"
             class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
           />
@@ -60,8 +66,8 @@
         <div>
           <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Longitud </label>
           <input
-            type="text"
-            formControlName="longitude"
+            type="number"
+            [formField]="waypointForm.longitude"
             placeholder="Ej: -58.381592"
             class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
           />
@@ -72,7 +78,6 @@
       <div class="flex flex-col sm:flex-row gap-3 mt-6 pt-5 border-t border-slate-200">
         <button
           type="submit"
-          [disabled]="form.invalid"
           class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-indigo-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors duration-200 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed"
         >
           <svg
