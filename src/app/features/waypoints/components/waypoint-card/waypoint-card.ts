@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { Waypoints } from '../../../../models/waypoint.model';
+import { Waypoint } from '../../../../models/waypoint/waypoint.model';
 
 @Component({
   selector: 'waypoint-card',
@@ -7,6 +7,6 @@ import { Waypoints } from '../../../../models/waypoint.model';
   templateUrl: './waypoint-card.html',
 })
 export class WaypointCard {
-  waypoint = input.required<Waypoints>();
+  waypoint = input.required<Waypoint>();
   protected editWaypoint = output<string>();
 }

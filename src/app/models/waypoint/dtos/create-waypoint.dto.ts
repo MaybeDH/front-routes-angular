@@ -1,4 +1,4 @@
-import { VisitFrequency } from '../../../models/waypoint.model';
+import { VisitFrequency } from '../../enums/visit-frequency.enum';
 
 export interface CreateWaypointDto {
   name: string;

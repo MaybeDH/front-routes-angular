@@ -15,7 +15,7 @@ export const routes: Routes = [
       },
       // {
       //   path: '**',
-      //   redirectTo: 'auth',        
+      //   redirectTo: 'auth',
       // },
     ],
   },
@@ -36,13 +36,12 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.routes').then((m) => m.dashboardRoutes),
       },
       {
-        path: 'waypoints',
-        loadChildren: () =>
-          import('./features/waypoints/waypoints.routes').then((m) => m.waypointsRoutes),
+        path: 'waypoint',
+        loadChildren: () => import('./features/waypoints/waypoints.routes'),
       },
       {
-        path: 'routes',
-        loadChildren: () => import('./features/routes/routes.routes').then((m) => m.routesRoutes),
+        path: 'route',
+        loadChildren: () => import('./features/routes/routes.routes'),
       },
       {
         path: 'visits',

@@ -1,0 +1,47 @@
+<form (submit)="onSubmit($event)" autocomplete="off" novalidate>
+  <!-- Nombre -->
+  <label for="name">Nombre de la ruta *</label>
+  <input [formField]="routeForm.name" type="text" id="name" />
+
+  <!-- Descripción -->
+  <label for="description">Descripción</label>
+  <textarea [formField]="routeForm.description" id="description" ></textarea>
+
+  <!-- Fecha programada -->
+  <label for="scheduledDate">Fecha programada *</label>
+  <input [formField]="routeForm.scheduledDate" type="date" id="scheduledDate" />
+
+  <!-- Usuario asignado -->
+  <label for="assignedUserId">Usuario asignado</label>
+  <input [formField]="routeForm.assignedUserId" type="text" id="assignedUserId" />
+
+  <!-- Waypoints (IDs separados por coma) -->
+  <!-- <label for="waypointIds">Waypoints (IDs separados por coma)</label> -->
+  <!-- <input [formField]="routeForm.waypointIds" type="text" id="waypointIds" placeholder="wp1, wp2, wp3" /> -->
+
+  <!-- Optimizar orden -->
+  <label>
+    <input [formField]="routeForm.optimizeOrder" type="checkbox" id="optimizeOrder"/>
+    Optimizar orden
+  </label>
+
+  <!-- Latitud inicial -->
+  <label for="startLatitud">Latitud inicial</label>
+  <input [formField]="routeForm.startLatitud" type="number" id="startLatitud" step="any" />
+
+  <!-- Longitud inicial -->
+  <label for="startLongitud">Longitud inicial</label>
+  <input [formField]="routeForm.startLongitud" type="number" id="startLongitud" step="any" />
+
+  <!-- Notas -->
+  <label for="notes">Notas</label>
+  <textarea [formField]="routeForm.notes" id="notes" ></textarea>
+
+  <!-- Enviar -->
+  <button type="submit">Crear ruta</button>
+</form>
+
+
+<pre>
+  {{routeForm().value() | json}}
+</pre>

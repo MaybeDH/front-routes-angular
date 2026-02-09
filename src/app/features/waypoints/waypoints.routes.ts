@@ -6,7 +6,7 @@ export const waypointsRoutes: Routes = [
     loadComponent: () => import('./pages/waypoint/search-waypoint'),
   },
   {
-    path: 'waypoint/:waypointId',
+    path: ':waypointId',
     loadComponent: () => import('./pages/waypoint/waypoint'),
   },
 
@@ -16,3 +16,5 @@ export const waypointsRoutes: Routes = [
     redirectTo: '/notfound',
   },
 ];
+
+export default waypointsRoutes;

@@ -24,7 +24,7 @@ export default class SearchWaypoint {
   });
 
   protected navigateTo(id: string = '0') {
-    this.router.navigate(['..', 'waypoint', id], { relativeTo: this.route });
+    this.router.navigate(['..', id], { relativeTo: this.route });
   }
 
   protected delete(waypointId: string) {

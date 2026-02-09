@@ -1,4 +1,6 @@
-export interface Waypoints {
+import { VisitFrequency } from "../enums/visit-frequency.enum";
+
+export interface Waypoint {
     createdAt:      Date;
     updatedAt:      Date;
     createdBy:      null;
@@ -16,13 +18,13 @@ export interface Waypoints {
     notes:          string;
 }
 
-export type VisitFrequency = 'daily'|'weekly'|'biweekly'|'monthly'
 
 
 export interface Location {
     type:        string;
     coordinates: number[];
 }
+
 export interface ClientFilters {
   zone?: string;
   isActive?: boolean;
