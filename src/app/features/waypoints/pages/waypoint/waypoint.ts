@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, signal, effect } from '@angular/core';
 import { form, FormField, required, minLength } from '@angular/forms/signals';
 import { WaypointService } from '../../services/waypoints.service';
 import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
@@ -7,10 +7,13 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { JsonPipe } from '@angular/common';
 import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
+import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
+import * as L from 'leaflet';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, JsonPipe],
+  imports: [FormField, MapContainer, CommonModule],
   templateUrl: './waypoint.html',
   styles: `
     :host {
@@ -24,10 +27,25 @@ export default class Waypoint {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
+  constructor() {
+    effect(() => {
+      const wp = this.waypoint.value();
+      if (wp && this.map) {
+        const marker = L.marker([wp.location.coordinates[1], wp.location.coordinates[0]]).addTo(this.map);
+        marker.bindPopup(`<b>${wp.name}</b><br>${wp.address}`).openPopup();
+        this.map.setView([wp.location.coordinates[1], wp.location.coordinates[0]], 15);
+      }
+    });
+  }
+
   protected readonly visitFrequencyLabelsList = Object.values(VisitFrequency).map((value) => ({
     value,
     label: VisitFrequencyLabel[value],
   }));
+
+  protected readonly VisitFrequencyLabel = VisitFrequencyLabel;
+
+  private map: L.Map | null = null;
 
   readonly waypointId = input.required<string>();
 
@@ -42,6 +60,8 @@ export default class Waypoint {
     visitFrequency: VisitFrequency.Daily,
     notes: '',
   });
+
+  protected isEditing = signal(false);
 
   protected waypointForm = form(this.model, (path) => {
     required(path.name, { message: 'Nombre es requerido' });
@@ -98,6 +118,19 @@ export default class Waypoint {
 
   protected goBack() {
     this.router.navigate(['/waypoint/search-waypoint'], { relativeTo: this.route });
+  }
+
+  protected toggleEdit() {
+    this.isEditing.set(!this.isEditing());
+  }
+
+  protected onMapReady(map: L.Map) {
+    this.map = map;
+  }
+
+  protected get mapCenter(): L.LatLngExpression {
+    const wp = this.waypoint.value();
+    return wp ? [wp.location.coordinates[1], wp.location.coordinates[0]] : [-17.3895, -66.1568];
   }
 
   private buildDto(): CreateWaypointDto {
