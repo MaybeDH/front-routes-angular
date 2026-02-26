@@ -1,18 +1,10 @@
 <div class="min-h-screen flex">
-
-  <!-- LEFT: Branding / Hero -->
   <div
-    class="hidden lg:flex lg:w-1/2
-           bg-gradient-to-br from-indigo-600 to-blue-800
-           text-white
-           flex-col
-           justify-between
-           p-12"
+    class="hidden lg:flex lg:w-1/2 bg-linear-to-br from-rt-primary-600 to-rt-primary-950 rt-text-inverse flex-col justify-between p-rt-3xl"
   >
-    <!-- Top / Logo -->
     <div>
-      <div class="text-4xl font-bold mb-8">
-        ✳
+      <div class="mb-rt-xl">
+        <lucide-angular [img]="Caravan" [size]="48" />
       </div>
 
       <h1 class="text-5xl font-extrabold leading-tight">
@@ -20,28 +12,20 @@
         truRouter! 👋
       </h1>
 
-      <p class="mt-6 text-lg text-indigo-100 max-w-md">
-        Skip repetitive and manual sales-marketing tasks.
-        Get highly productive through automation and save tons of time!
+      <p class="mt-rt-lg text-lg text-rt-primary-200 max-w-md">
+        Skip repetitive and manual sales-marketing tasks. Get highly productive through automation
+        and save tons of time!
       </p>
     </div>
 
     <!-- Footer -->
-    <div class="text-sm text-indigo-200">
-      © 2026 truRouter. All rights reserved.
-    </div>
+    <div class="text-sm text-rt-primary-300">© 2026 truRouter. All rights reserved.</div>
   </div>
 
   <!-- RIGHT: Auth content -->
-  <div
-    class="flex w-full lg:w-1/2
-           items-center
-           justify-center
-           bg-base-100"
-  >
-    <div class="w-full max-w-md px-6">
+  <div class="flex w-full lg:w-1/2 items-center justify-center rt-bg-page">
+    <div class="w-full max-w-md px-rt-lg">
       <router-outlet></router-outlet>
     </div>
   </div>
-
 </div>

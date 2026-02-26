@@ -1,0 +1,100 @@
+/* src/app/shared/components/rt-badge/rt-badge.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-badge {
+  @apply inline-flex items-center rounded-rt-full;
+  font-weight: var(--font-weight-rt-medium);
+  white-space: nowrap;
+}
+
+/* --- Tamaños --- */
+.rt-badge--sm {
+  @apply px-2 py-0.5;
+  font-size: var(--font-size-rt-xs);
+}
+
+.rt-badge--md {
+  @apply px-rt-sm py-0.5;
+  font-size: var(--font-size-rt-sm);
+}
+
+/* --- Variantes --- */
+.rt-badge--primary {
+  background-color: var(--color-rt-primary-100);
+  color: var(--color-rt-primary-700);
+
+  .dark & {
+    background-color: var(--color-rt-primary-900);
+    color: var(--color-rt-primary-200);
+  }
+}
+
+.rt-badge--secondary {
+  background-color: var(--color-rt-secondary-100);
+  color: var(--color-rt-secondary-700);
+
+  .dark & {
+    background-color: var(--color-rt-secondary-900);
+    color: var(--color-rt-secondary-200);
+  }
+}
+
+.rt-badge--accent {
+  background-color: var(--color-rt-accent-100);
+  color: var(--color-rt-accent-800);
+
+  .dark & {
+    background-color: var(--color-rt-accent-900);
+    color: var(--color-rt-accent-200);
+  }
+}
+
+.rt-badge--success {
+  background-color: var(--color-rt-success-100);
+  color: var(--color-rt-success-700);
+
+  .dark & {
+    background-color: var(--color-rt-success-900);
+    color: var(--color-rt-success-200);
+  }
+}
+
+.rt-badge--warning {
+  background-color: var(--color-rt-warning-100);
+  color: var(--color-rt-warning-700);
+
+  .dark & {
+    background-color: var(--color-rt-warning-900);
+    color: var(--color-rt-warning-200);
+  }
+}
+
+.rt-badge--danger {
+  background-color: var(--color-rt-danger-100);
+  color: var(--color-rt-danger-700);
+
+  .dark & {
+    background-color: var(--color-rt-danger-900);
+    color: var(--color-rt-danger-200);
+  }
+}
+
+.rt-badge--info {
+  background-color: var(--color-rt-info-100);
+  color: var(--color-rt-info-700);
+
+  .dark & {
+    background-color: var(--color-rt-info-900);
+    color: var(--color-rt-info-200);
+  }
+}
+
+.rt-badge--neutral {
+  background-color: var(--color-rt-neutral-200);
+  color: var(--color-rt-neutral-700);
+
+  .dark & {
+    background-color: var(--color-rt-neutral-800);
+    color: var(--color-rt-neutral-300);
+  }
+}

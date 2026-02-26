@@ -1,97 +1,49 @@
 <aside
-  class="flex min-h-full flex-col items-start bg-base-200 is-drawer-close:w-14 is-drawer-open:w-64"
+  class="rt-sidebar flex min-h-full flex-col rt-bg-surface-secondary border-r border-(--rt-border-light) transition-all duration-(--rt-duration-normal) ease-(--rt-ease-default)"
+  [class.w-64]="expanded()"
+  [class.w-14]="!expanded()"
+  [attr.data-sidebar]="expanded() || null"
 >
-  <!-- Sidebar content here -->
-  <ul class="menu w-full">
-    <!-- List item -->
-    <li>
-      <button
-        routerLink="dashboard"
-        class="is-drawer-close:tooltip is-drawer-close:tooltip-right"
-        data-tip="Homepage"
-      >
-        <!-- Home icon -->
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-          stroke-width="2"
-          fill="none"
-          stroke="currentColor"
-          class="my-1.5 inline-block size-4"
-        >
-          <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
-          <path
-            d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-          ></path>
-        </svg>
-        <span class="is-drawer-close:hidden">Dashboard</span>
-      </button>
-    </li>
+  <div class="flex items-center justify-center py-rt-sm">
+    <button
+      type="button"
+      class="rt-sidebar__btn"
+      (click)="toggleSidebar()"
+      [rtTooltip]="expanded() ? '' : 'Menú'"
+      rtTooltipPosition="right"
+    >
+      <lucide-angular [img]="expanded() ? PanelLeftClose : PanelLeftOpen" [size]="18" />
+    </button>
+  </div>
 
-    <!-- List item -->
-    <li>
-      <button
-        routerLink="waypoint/search-waypoint"
-        class="is-drawer-close:tooltip is-drawer-close:tooltip-right"
-        data-tip="Settings"
-      >
-        <!-- Settings icon -->
-        <!-- <MdPersonPinCircle /> -->
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-          stroke-width="2"
-          fill="none"
-          stroke="currentColor"
-          class="my-1.5 inline-block size-4"
-        >
-          <path d="M20 7h-9"></path>
-          <path d="M14 17H5"></path>
-          <circle cx="17" cy="17" r="3"></circle>
-          <circle cx="7" cy="7" r="3"></circle>
-        </svg>
-        <span class="is-drawer-close:hidden">Waypoins</span>
-      </button>
-    </li>
+  <hr class="rt-divider m-0" />
 
-    <li>
-      <button
-        routerLink="route/search-route"
-        class="is-drawer-close:tooltip is-drawer-close:tooltip-right"
-        data-tip="Settings"
+  <!-- Nav items -->
+  <nav class="flex flex-col w-full gap-rt-xs p-rt-xs flex-1">
+    @for (item of menuItems; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="rt-sidebar__link--active"
+        class="rt-sidebar__link"
+        [rtTooltip]="expanded() ? '' : item.label"
+        rtTooltipPosition="right"
       >
-        <!-- Settings icon -->
-        <!-- <MdPersonPinCircle /> -->
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-          stroke-width="2"
-          fill="none"
-          stroke="currentColor"
-          class="my-1.5 inline-block size-4"
-        >
-          <path d="M20 7h-9"></path>
-          <path d="M14 17H5"></path>
-          <circle cx="17" cy="17" r="3"></circle>
-          <circle cx="7" cy="7" r="3"></circle>
-        </svg>
-        <span class="is-drawer-close:hidden">Waypoins</span>
-      </button>
-    </li>
-  </ul>
-  <div class="navbar-end gap-4">
-    <!-- @if (authService.authStatus() === 'authenticated') { -->
-      <button class="btn btn-sm btn-error" (click)="logout()">Salir</button>
-    <!-- } @else if (authService.authStatus() === 'not-authenticated') {
-      <a href="/auth/login">login</a>
-    } @else {
-      <a class="btn btn-ghost">...</a>
-    } -->
+        <lucide-angular [img]="item.icon" [size]="18" />
+        @if (expanded()) {
+          <span>{{ item.label }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <!-- Footer -->
+  <div class="p-rt-xs w-full">
+    <hr class="rt-divider m-0 mb-rt-xs" />
+    <rt-button variant="danger" size="sm" fullWidth (click)="logout()">
+      <lucide-angular [img]="LogOut" [size]="16" />
+      @if (expanded()) {
+        <span>Salir</span>
+      }
+    </rt-button>
   </div>
 </aside>

@@ -1,0 +1,69 @@
+/* src/app/shared/components/rt-progress/rt-progress.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-progress {
+  width: 100%;
+  background-color: var(--rt-bg-surface-secondary);
+  border-radius: var(--radius-rt-full);
+  overflow: hidden;
+}
+
+/* --- Tamaños --- */
+.rt-progress--sm { height: 4px; }
+.rt-progress--md { height: 8px; }
+.rt-progress--lg { height: 12px; }
+
+.rt-progress__bar {
+  height: 100%;
+  border-radius: var(--radius-rt-full);
+  transition: width var(--rt-duration-normal) var(--rt-ease-out);
+}
+
+.rt-progress__bar--animated {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+  animation: rt-progress-stripe 1s linear infinite;
+}
+
+@keyframes rt-progress-stripe {
+  from { background-position: 1rem 0; }
+  to { background-position: 0 0; }
+}
+
+/* --- Variantes --- */
+.rt-progress__bar--primary {
+  background-color: var(--rt-interactive-default);
+}
+
+.rt-progress__bar--success {
+  background-color: var(--color-rt-success-600);
+
+  .dark & {
+    background-color: var(--color-rt-success-500);
+  }
+}
+
+.rt-progress__bar--warning {
+  background-color: var(--color-rt-warning-500);
+}
+
+.rt-progress__bar--danger {
+  background-color: var(--color-rt-danger-600);
+
+  .dark & {
+    background-color: var(--color-rt-danger-500);
+  }
+}
+
+.rt-progress__bar--accent {
+  background-color: var(--color-rt-accent-400);
+}

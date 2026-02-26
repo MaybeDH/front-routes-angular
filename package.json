@@ -29,9 +29,9 @@
     "@angular/forms": "^21.1.0",
     "@angular/platform-browser": "^21.1.0",
     "@angular/router": "^21.1.0",
-    "daisyui": "^5.5.14",
     "leaflet": "^1.9.4",
     "lucide-angular": "^0.563.0",
+    "@fontsource-variable/inter": "^5.2.8",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

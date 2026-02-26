@@ -7,7 +7,7 @@ export const routes: Routes = [
   // },
   {
     path: 'auth',
-    loadComponent: () => import('./layouts/auth-layout/auth-layout').then((m) => m.AuthLayout),
+    loadComponent: () => import('./layouts/auth-layout/auth-layout'),
     children: [
       {
         path: '',
@@ -55,6 +55,11 @@ export const routes: Routes = [
         path: 'reports',
         loadChildren: () =>
           import('./features/reports/reports.routes').then((m) => m.reportsRoutes),
+      },
+      {
+        path: 'showcase',
+        loadChildren: () =>
+          import('./features/showcase/showcase.routes').then((m) => m.showcaseRoutes),
       },
     ],
   },

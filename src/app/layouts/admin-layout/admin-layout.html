@@ -1,19 +1,11 @@
-<!-- Navbar -->
-<app-header/>
+<div class="flex h-screen overflow-hidden">
+  <app-sidebar />
 
-<div class="drawer lg:drawer-open">
-  <input id="app-drawer" type="checkbox" class="drawer-toggle"/>
-  <div class="drawer-content p-4">
+  <div class="flex flex-1 flex-col overflow-hidden">
+    <app-header />
 
-      <router-outlet/>
-  </div>
-
-  <div class="drawer-side">
-      <label for="app-drawer" class="drawer-overlay"></label>
-      <app-sidebar/>
+    <main class="flex-1 overflow-y-auto p-rt-md">
+      <router-outlet />
+    </main>
   </div>
 </div>
-
-<section class="container mx-auto">
-     <p>admin-layout works!</p>
- </section>

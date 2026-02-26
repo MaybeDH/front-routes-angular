@@ -3,13 +3,20 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LoginCredentials } from '../../../../models/user.model';
 import { LoginService } from './services/login.service';
+import { LucideAngularModule, Eye, EyeClosed, TriangleAlert } from 'lucide-angular';
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LucideAngularModule, RtButton, RtInput],
   templateUrl: './login.html',
 })
 export class Login {
+  readonly Eye = Eye;
+  readonly EyeClosed = EyeClosed;
+  readonly TriangleAlert = TriangleAlert;
+
   private fb = inject(FormBuilder);
   private loginService = inject(LoginService);
   private router = inject(Router);
