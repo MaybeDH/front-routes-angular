@@ -5,40 +5,20 @@ import {
   output,
   computed,
 } from '@angular/core';
+import { LucideAngularModule, X } from 'lucide-angular';
 
 export type RtAlertVariant = 'info' | 'success' | 'warning' | 'danger' | 'accent';
 
 @Component({
   selector: 'rt-alert',
   standalone: true,
-  template: `
-    <div [class]="alertClasses()" role="alert" aria-live="polite">
-      <div class="rt-alert__content">
-        @if (title()) {
-          <strong class="rt-alert__title">{{ title() }}</strong>
-        }
-        <div class="rt-alert__body">
-          <ng-content />
-        </div>
-      </div>
-      @if (dismissible()) {
-        <button
-          class="rt-alert__close"
-          (click)="dismissed.emit()"
-          aria-label="Cerrar alerta"
-          type="button"
-        >
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
-      }
-    </div>
-  `,
+  imports: [LucideAngularModule],
+  templateUrl: './rt-alert.html',
   styleUrl: './rt-alert.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RtAlert {
+  protected readonly X = X;
   readonly variant = input<RtAlertVariant>('info');
   readonly title = input<string>('');
   readonly dismissible = input(false);

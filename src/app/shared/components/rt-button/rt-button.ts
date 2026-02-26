@@ -15,20 +15,7 @@ export type RtButtonSize = 'sm' | 'md' | 'lg';
 @Component({
   selector: 'rt-button, button[rt-button]',
   standalone: true,
-  template: `
-    <button
-      [type]="type()"
-      [disabled]="disabled() || loading()"
-      [class]="buttonClasses()"
-      [attr.aria-busy]="loading() || null"
-      [attr.aria-disabled]="disabled() || null"
-    >
-      @if (loading()) {
-        <span class="rt-btn__spinner" aria-hidden="true"></span>
-      }
-      <ng-content />
-    </button>
-  `,
+  templateUrl: './rt-button.html',
   styleUrl: './rt-button.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

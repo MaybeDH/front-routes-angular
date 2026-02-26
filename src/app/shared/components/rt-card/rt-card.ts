@@ -10,23 +10,7 @@ export type RtCardVariant = 'default' | 'static' | 'accent';
 @Component({
   selector: 'rt-card',
   standalone: true,
-  template: `
-    <div [class]="cardClasses()">
-      @if (hasHeader()) {
-        <div class="rt-card__header" [class.rt-card__header--accent]="variant() === 'accent'">
-          <ng-content select="[card-header]" />
-        </div>
-      }
-      <div class="rt-card__body">
-        <ng-content />
-      </div>
-      @if (hasFooter()) {
-        <div class="rt-card__footer">
-          <ng-content select="[card-footer]" />
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './rt-card.html',
   styleUrl: './rt-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

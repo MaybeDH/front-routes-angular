@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../../../store/auth.store';
-import { LucideAngularModule, Search, Bell } from 'lucide-angular';
+import { ThemeService } from '../../../../core/services/theme.service';
+import { LucideAngularModule, Search, Bell, Sun, Moon } from 'lucide-angular';
 
 @Component({
   selector: 'app-header',
@@ -11,9 +12,12 @@ import { LucideAngularModule, Search, Bell } from 'lucide-angular';
 export class Header {
   private authStore = inject(AuthStore);
   private router = inject(Router);
+  protected themeService = inject(ThemeService);
 
   readonly Search = Search;
   readonly Bell = Bell;
+  readonly Sun = Sun;
+  readonly Moon = Moon;
 
   logout() {
     this.authStore.logout();

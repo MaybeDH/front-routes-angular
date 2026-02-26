@@ -11,61 +11,20 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { LucideAngularModule, X } from 'lucide-angular';
 
 export type RtModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
 @Component({
   selector: 'rt-modal',
   standalone: true,
-  template: `
-    @if (open()) {
-      <div
-        class="rt-modal-overlay"
-        (click)="onOverlayClick($event)"
-        (keydown)="onKeydown($event)"
-        role="dialog"
-        [attr.aria-modal]="true"
-        [attr.aria-labelledby]="titleId()"
-      >
-        <div [class]="modalClasses()" tabindex="-1" #modalPanel>
-          <!-- Header -->
-          <div class="rt-modal__header">
-            <h2 [id]="titleId()" class="rt-modal__title">
-              <ng-content select="[modal-title]" />
-            </h2>
-            @if (dismissible()) {
-              <button
-                class="rt-modal__close"
-                (click)="close.emit()"
-                aria-label="Cerrar modal"
-                type="button"
-              >
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </button>
-            }
-          </div>
-
-          <!-- Body -->
-          <div class="rt-modal__body">
-            <ng-content />
-          </div>
-
-          <!-- Footer (opcional) -->
-          @if (hasFooter()) {
-            <div class="rt-modal__footer">
-              <ng-content select="[modal-footer]" />
-            </div>
-          }
-        </div>
-      </div>
-    }
-  `,
+  imports: [LucideAngularModule],
+  templateUrl: './rt-modal.html',
   styleUrl: './rt-modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RtModal implements AfterViewInit, OnDestroy {
+  protected readonly X = X;
   private readonly doc = inject(DOCUMENT);
   private readonly elRef = inject(ElementRef);
 

@@ -10,15 +10,7 @@ export type RtAvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 @Component({
   selector: 'rt-avatar',
   standalone: true,
-  template: `
-    <div [class]="avatarClasses()" [attr.aria-label]="alt() || name()">
-      @if (src()) {
-        <img [src]="src()" [alt]="alt() || name()" class="rt-avatar__img" />
-      } @else {
-        <span class="rt-avatar__initials" aria-hidden="true">{{ initials() }}</span>
-      }
-    </div>
-  `,
+  templateUrl: './rt-avatar.html',
   styleUrl: './rt-avatar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

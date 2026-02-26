@@ -1,0 +1,7 @@
+<div [class]="avatarClasses()" [attr.aria-label]="alt() || name()">
+  @if (src()) {
+    <img [src]="src()" [alt]="alt() || name()" class="rt-avatar__img" />
+  } @else {
+    <span class="rt-avatar__initials" aria-hidden="true">{{ initials() }}</span>
+  }
+</div>

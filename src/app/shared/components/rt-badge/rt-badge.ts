@@ -11,11 +11,7 @@ export type RtBadgeSize = 'sm' | 'md';
 @Component({
   selector: 'rt-badge',
   standalone: true,
-  template: `
-    <span [class]="badgeClasses()">
-      <ng-content />
-    </span>
-  `,
+  templateUrl: './rt-badge.html',
   styleUrl: './rt-badge.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

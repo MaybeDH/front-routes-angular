@@ -10,18 +10,7 @@ export type RtSkeletonVariant = 'text' | 'circle' | 'rect';
 @Component({
   selector: 'rt-skeleton',
   standalone: true,
-  template: `
-    <div aria-busy="true" aria-label="Cargando" role="status">
-      @for (line of linesArray(); track $index) {
-        <div
-          [class]="skeletonClasses()"
-          [style.width]="variant() === 'circle' ? height() : width()"
-          [style.height]="height()"
-          [style.border-radius]="variant() === 'circle' ? '50%' : ''"
-        ></div>
-      }
-    </div>
-  `,
+  templateUrl: './rt-skeleton.html',
   styleUrl: './rt-skeleton.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
