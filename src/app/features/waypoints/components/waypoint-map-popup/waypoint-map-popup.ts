@@ -10,8 +10,7 @@ import { Waypoint } from '../../../../models/waypoint/waypoint.model';
   templateUrl: './waypoint-map-popup.html',
 })
 export class WaypointMapPopup {
-
-  readonly waypoint = input.required<Waypoint>();
+  readonly waypoint = input.required<any>();
 
   private map: L.Map | null = null;
   private marker: L.Marker | null = null;
@@ -19,6 +18,7 @@ export class WaypointMapPopup {
   constructor() {
     effect(() => {
       const waypoint = this.waypoint();
+      console.log(waypoint);
 
       if (!this.map || !waypoint) return;
 
@@ -30,9 +30,7 @@ export class WaypointMapPopup {
 
       this.marker = L.marker([lat, lng]).addTo(this.map);
 
-      this.marker
-        .bindPopup(`<b>${waypoint.name}</b><br>${waypoint.address}`)
-        .openPopup();
+      this.marker.bindPopup(`<b>${waypoint.name}</b><br>${waypoint.address}`).openPopup();
 
       this.map.setView([lat, lng], 15);
     });
