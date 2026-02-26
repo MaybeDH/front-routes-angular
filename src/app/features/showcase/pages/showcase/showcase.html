@@ -1,0 +1,379 @@
+<div class="rt-container showcase">
+
+  <!-- ===== HEADER ===== -->
+  <div class="showcase__header">
+    <h1>Routes Theme Showcase</h1>
+    <p class="rt-text-secondary">Sistema de diseño — Tailwind CSS v4 + Angular 21</p>
+    <div class="showcase__theme-toggle">
+      <rt-button variant="ghost" size="sm" (click)="theme.cycle()">
+        Tema: {{ theme.mode() }}
+      </rt-button>
+    </div>
+  </div>
+
+  <!-- ===== COLORES ===== -->
+  <section class="showcase__section">
+    <h2>Colores</h2>
+
+    <h3>Primary</h3>
+    <div class="showcase__swatches">
+      <div class="showcase__swatch bg-rt-primary-50"><span>50</span></div>
+      <div class="showcase__swatch bg-rt-primary-100"><span>100</span></div>
+      <div class="showcase__swatch bg-rt-primary-200"><span>200</span></div>
+      <div class="showcase__swatch bg-rt-primary-300"><span>300</span></div>
+      <div class="showcase__swatch bg-rt-primary-400"><span>400</span></div>
+      <div class="showcase__swatch bg-rt-primary-500 text-white"><span>500</span></div>
+      <div class="showcase__swatch bg-rt-primary-600 text-white"><span>600</span></div>
+      <div class="showcase__swatch bg-rt-primary-700 text-white"><span>700</span></div>
+      <div class="showcase__swatch bg-rt-primary-800 text-white"><span>800</span></div>
+      <div class="showcase__swatch bg-rt-primary-900 text-white"><span>900</span></div>
+      <div class="showcase__swatch bg-rt-primary-950 text-white"><span>950</span></div>
+    </div>
+
+    <h3>Secondary</h3>
+    <div class="showcase__swatches">
+      <div class="showcase__swatch bg-rt-secondary-50"><span>50</span></div>
+      <div class="showcase__swatch bg-rt-secondary-100"><span>100</span></div>
+      <div class="showcase__swatch bg-rt-secondary-200"><span>200</span></div>
+      <div class="showcase__swatch bg-rt-secondary-300"><span>300</span></div>
+      <div class="showcase__swatch bg-rt-secondary-400"><span>400</span></div>
+      <div class="showcase__swatch bg-rt-secondary-500 text-white"><span>500</span></div>
+      <div class="showcase__swatch bg-rt-secondary-600 text-white"><span>600</span></div>
+      <div class="showcase__swatch bg-rt-secondary-700 text-white"><span>700</span></div>
+      <div class="showcase__swatch bg-rt-secondary-800 text-white"><span>800</span></div>
+      <div class="showcase__swatch bg-rt-secondary-900 text-white"><span>900</span></div>
+      <div class="showcase__swatch bg-rt-secondary-950 text-white"><span>950</span></div>
+    </div>
+
+    <h3>Accent</h3>
+    <div class="showcase__swatches">
+      <div class="showcase__swatch bg-rt-accent-50"><span>50</span></div>
+      <div class="showcase__swatch bg-rt-accent-100"><span>100</span></div>
+      <div class="showcase__swatch bg-rt-accent-200"><span>200</span></div>
+      <div class="showcase__swatch bg-rt-accent-300"><span>300</span></div>
+      <div class="showcase__swatch bg-rt-accent-400"><span>400</span></div>
+      <div class="showcase__swatch bg-rt-accent-500"><span>500</span></div>
+      <div class="showcase__swatch bg-rt-accent-600"><span>600</span></div>
+      <div class="showcase__swatch bg-rt-accent-700 text-white"><span>700</span></div>
+      <div class="showcase__swatch bg-rt-accent-800 text-white"><span>800</span></div>
+      <div class="showcase__swatch bg-rt-accent-900 text-white"><span>900</span></div>
+      <div class="showcase__swatch bg-rt-accent-950 text-white"><span>950</span></div>
+    </div>
+
+    <h3>Semánticos</h3>
+    <div class="showcase__swatches">
+      <div class="showcase__swatch bg-rt-danger-600 text-white"><span>Danger</span></div>
+      <div class="showcase__swatch bg-rt-success-600 text-white"><span>Success</span></div>
+      <div class="showcase__swatch bg-rt-warning-500 text-white"><span>Warning</span></div>
+      <div class="showcase__swatch bg-rt-info-600 text-white"><span>Info</span></div>
+    </div>
+  </section>
+
+  <!-- ===== TIPOGRAFÍA ===== -->
+  <section class="showcase__section">
+    <h2>Tipografía</h2>
+    <h1>Heading 1 — Inter 2rem</h1>
+    <h2>Heading 2 — Inter 1.75rem</h2>
+    <h3>Heading 3 — Inter 1.5rem</h3>
+    <h4>Heading 4 — Inter 1.25rem</h4>
+    <h5>Heading 5 — Inter 1.125rem</h5>
+    <h6>Heading 6 — Inter 1rem</h6>
+    <p>Body text (0.875rem) — El sistema de rutas permite gestionar waypoints, crear rutas optimizadas y asignar visitas de forma eficiente.</p>
+    <p class="rt-text-secondary">Texto secundario — Información complementaria con menor jerarquía visual.</p>
+    <p class="rt-text-muted">Texto muted — Detalles menores, timestamps, metadata.</p>
+    <p><a href="#">Enlace de ejemplo</a> — Con hover y focus ring.</p>
+  </section>
+
+  <!-- ===== BOTONES ===== -->
+  <section class="showcase__section">
+    <h2>Botones</h2>
+
+    <h3>Variantes</h3>
+    <div class="showcase__row">
+      <rt-button variant="primary">Primary</rt-button>
+      <rt-button variant="secondary">Secondary</rt-button>
+      <rt-button variant="accent">Accent</rt-button>
+      <rt-button variant="danger">Danger</rt-button>
+      <rt-button variant="ghost">Ghost</rt-button>
+    </div>
+
+    <h3>Tamaños</h3>
+    <div class="showcase__row">
+      <rt-button size="sm">Small</rt-button>
+      <rt-button size="md">Medium</rt-button>
+      <rt-button size="lg">Large</rt-button>
+    </div>
+
+    <h3>Estados</h3>
+    <div class="showcase__row">
+      <rt-button [disabled]="true">Disabled</rt-button>
+      <rt-button [loading]="isLoading()" (click)="simulateLoading()">
+        Click para loading
+      </rt-button>
+      <rt-button variant="danger" [loading]="true">Eliminando...</rt-button>
+    </div>
+
+    <h3>Full width</h3>
+    <rt-button [fullWidth]="true" variant="accent">Botón de ancho completo</rt-button>
+  </section>
+
+  <!-- ===== CARDS ===== -->
+  <section class="showcase__section">
+    <h2>Cards</h2>
+    <div class="showcase__grid">
+      <rt-card>
+        <h3>Card default</h3>
+        <p class="rt-text-secondary">Card con hover effect por defecto.</p>
+      </rt-card>
+
+      <rt-card variant="static">
+        <h3>Card static</h3>
+        <p class="rt-text-secondary">Sin hover ni transición.</p>
+      </rt-card>
+
+      <rt-card variant="accent">
+        <h3>Card accent</h3>
+        <p class="rt-text-secondary">Con borde superior dorado.</p>
+      </rt-card>
+
+      <rt-card [hasHeader]="true" [hasFooter]="true">
+        <div card-header>Header de card</div>
+        Contenido del body de la card.
+        <div card-footer>
+          <rt-button variant="ghost" size="sm">Cancelar</rt-button>
+          <rt-button size="sm">Aceptar</rt-button>
+        </div>
+      </rt-card>
+
+      <rt-card [hasHeader]="true" variant="accent">
+        <div card-header>Header accent</div>
+        <p>Card con header dorado y borde accent.</p>
+      </rt-card>
+    </div>
+  </section>
+
+  <!-- ===== INPUTS ===== -->
+  <section class="showcase__section">
+    <h2>Inputs</h2>
+    <div class="showcase__grid showcase__grid--2col">
+      <rt-input label="Nombre" placeholder="Escribe tu nombre" size="md" />
+      <rt-input label="Email" placeholder="correo@ejemplo.com" type="email" size="md" />
+      <rt-input label="Con error" placeholder="Campo requerido" [error]="true" errorMessage="Este campo es obligatorio" />
+      <rt-input label="Deshabilitado" placeholder="No editable" [disabled]="true" />
+      <rt-input label="Pequeño" placeholder="Tamaño sm" size="sm" />
+      <rt-input label="Grande" placeholder="Tamaño lg" size="lg" />
+    </div>
+  </section>
+
+  <!-- ===== BADGES ===== -->
+  <section class="showcase__section">
+    <h2>Badges</h2>
+    <div class="showcase__row">
+      <rt-badge variant="primary">Primary</rt-badge>
+      <rt-badge variant="secondary">Secondary</rt-badge>
+      <rt-badge variant="accent">Accent</rt-badge>
+      <rt-badge variant="success">Success</rt-badge>
+      <rt-badge variant="warning">Warning</rt-badge>
+      <rt-badge variant="danger">Danger</rt-badge>
+      <rt-badge variant="info">Info</rt-badge>
+      <rt-badge variant="neutral">Neutral</rt-badge>
+    </div>
+    <div class="showcase__row">
+      <rt-badge variant="primary" size="sm">Small</rt-badge>
+      <rt-badge variant="accent" size="sm">Small accent</rt-badge>
+      <rt-badge variant="danger" size="sm">Small danger</rt-badge>
+    </div>
+  </section>
+
+  <!-- ===== ALERTS ===== -->
+  <section class="showcase__section">
+    <h2>Alerts</h2>
+    <div class="showcase__stack">
+      <rt-alert variant="info" title="Información">
+        Esta es una alerta informativa con contenido relevante.
+      </rt-alert>
+      <rt-alert variant="success" title="Éxito">
+        La operación se completó correctamente.
+      </rt-alert>
+      <rt-alert variant="warning" title="Advertencia" [dismissible]="true">
+        Revisa los datos antes de continuar.
+      </rt-alert>
+      <rt-alert variant="danger" title="Error" [dismissible]="true">
+        No se pudo completar la acción solicitada.
+      </rt-alert>
+      <rt-alert variant="accent" title="Destacado">
+        Información importante resaltada con estilo accent.
+      </rt-alert>
+    </div>
+  </section>
+
+  <!-- ===== TABS ===== -->
+  <section class="showcase__section">
+    <h2>Tabs</h2>
+    <rt-tabs [tabs]="tabs" [activeTab]="activeTab()" (tabChange)="activeTab.set($event)" />
+    <div class="showcase__tab-content">
+      @switch (activeTab()) {
+        @case ('overview') { <p>Contenido de Vista general.</p> }
+        @case ('details') { <p>Contenido de Detalles.</p> }
+        @case ('settings') { <p>Contenido de Configuración.</p> }
+      }
+    </div>
+  </section>
+
+  <!-- ===== AVATARES ===== -->
+  <section class="showcase__section">
+    <h2>Avatares</h2>
+    <div class="showcase__row">
+      <rt-avatar name="Juan Pérez" size="sm" />
+      <rt-avatar name="Ana García" size="md" />
+      <rt-avatar name="Carlos López" size="lg" />
+      <rt-avatar name="María Sánchez" size="xl" />
+    </div>
+  </section>
+
+  <!-- ===== TOOLTIPS ===== -->
+  <section class="showcase__section">
+    <h2>Tooltips</h2>
+    <div class="showcase__row">
+      <rt-button rtTooltip="Tooltip arriba" rtTooltipPosition="top" variant="secondary">
+        Top
+      </rt-button>
+      <rt-button rtTooltip="Tooltip abajo" rtTooltipPosition="bottom" variant="secondary">
+        Bottom
+      </rt-button>
+      <rt-button rtTooltip="Tooltip izquierda" rtTooltipPosition="left" variant="secondary">
+        Left
+      </rt-button>
+      <rt-button rtTooltip="Tooltip derecha" rtTooltipPosition="right" variant="secondary">
+        Right
+      </rt-button>
+    </div>
+  </section>
+
+  <!-- ===== SKELETON ===== -->
+  <section class="showcase__section">
+    <h2>Skeleton</h2>
+    <div class="showcase__grid showcase__grid--2col">
+      <div>
+        <h3>Texto (3 líneas)</h3>
+        <rt-skeleton variant="text" [lines]="3" height="1rem" />
+      </div>
+      <div>
+        <h3>Rectángulo</h3>
+        <rt-skeleton variant="rect" width="100%" height="120px" />
+      </div>
+      <div>
+        <h3>Círculos</h3>
+        <div class="showcase__row">
+          <rt-skeleton variant="circle" width="40px" height="40px" />
+          <rt-skeleton variant="circle" width="56px" height="56px" />
+          <rt-skeleton variant="circle" width="72px" height="72px" />
+        </div>
+      </div>
+      <div>
+        <h3>Card skeleton</h3>
+        <rt-card variant="static">
+          <div class="showcase__row" style="margin-bottom: 12px;">
+            <rt-skeleton variant="circle" width="40px" height="40px" />
+            <div style="flex: 1;">
+              <rt-skeleton variant="text" width="60%" height="0.875rem" />
+              <div style="height: 6px;"></div>
+              <rt-skeleton variant="text" width="40%" height="0.75rem" />
+            </div>
+          </div>
+          <rt-skeleton variant="text" [lines]="2" height="0.75rem" />
+        </rt-card>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PROGRESS ===== -->
+  <section class="showcase__section">
+    <h2>Progress</h2>
+    <div class="showcase__stack">
+      <div>
+        <p class="rt-text-secondary">Primary — {{ progressValue() }}%</p>
+        <rt-progress [value]="progressValue()" variant="primary" size="md" />
+      </div>
+      <div>
+        <p class="rt-text-secondary">Success — 100%</p>
+        <rt-progress [value]="100" variant="success" size="md" />
+      </div>
+      <div>
+        <p class="rt-text-secondary">Warning animado — 45%</p>
+        <rt-progress [value]="45" variant="warning" size="lg" [animated]="true" />
+      </div>
+      <div>
+        <p class="rt-text-secondary">Danger — 20%</p>
+        <rt-progress [value]="20" variant="danger" size="sm" />
+      </div>
+      <div>
+        <p class="rt-text-secondary">Accent — 80%</p>
+        <rt-progress [value]="80" variant="accent" size="md" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MODAL ===== -->
+  <section class="showcase__section">
+    <h2>Modal</h2>
+    <rt-button (click)="showModal.set(true)">Abrir modal</rt-button>
+
+    @if (showModal()) {
+      <rt-modal
+        [open]="showModal()"
+        [hasFooter]="true"
+        (close)="showModal.set(false)"
+      >
+        <span modal-title>Modal de ejemplo</span>
+        <p>Este es el contenido del modal. Soporta focus trap, cierre con Escape y click fuera del panel.</p>
+        <p class="rt-text-secondary">El modal tiene animación de entrada (scale-in) y overlay con fade.</p>
+        <div modal-footer>
+          <rt-button variant="ghost" (click)="showModal.set(false)">Cancelar</rt-button>
+          <rt-button (click)="showModal.set(false)">Aceptar</rt-button>
+        </div>
+      </rt-modal>
+    }
+  </section>
+
+  <!-- ===== ANIMACIONES ===== -->
+  <section class="showcase__section">
+    <h2>Animaciones</h2>
+    <div class="showcase__grid">
+      <div class="showcase__anim-box rt-animate-fade-in-up">fade-in-up</div>
+      <div class="showcase__anim-box rt-animate-fade-in-down">fade-in-down</div>
+      <div class="showcase__anim-box rt-animate-slide-in-left">slide-in-left</div>
+      <div class="showcase__anim-box rt-animate-slide-in-right">slide-in-right</div>
+      <div class="showcase__anim-box rt-animate-scale-in">scale-in</div>
+      <div class="showcase__anim-box rt-animate-bounce">bounce</div>
+      <div class="showcase__anim-box rt-animate-pulse">pulse</div>
+      <div class="showcase__anim-box rt-animate-spin" style="width: 40px; height: 40px; border-radius: 50%;">spin</div>
+    </div>
+  </section>
+
+  <!-- ===== UTILIDADES SEMÁNTICAS ===== -->
+  <section class="showcase__section">
+    <h2>Superficies y bordes</h2>
+    <div class="showcase__grid">
+      <div class="showcase__surface rt-bg-page">rt-bg-page</div>
+      <div class="showcase__surface rt-bg-surface">rt-bg-surface</div>
+      <div class="showcase__surface rt-bg-surface-secondary">rt-bg-surface-secondary</div>
+      <div class="showcase__surface rt-bg-highlight">rt-bg-highlight</div>
+    </div>
+  </section>
+
+  <!-- ===== SPACING ===== -->
+  <section class="showcase__section">
+    <h2>Spacing tokens</h2>
+    <div class="showcase__stack">
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-xs);"></div> xs (0.25rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-sm);"></div> sm (0.5rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-md);"></div> md (1rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-lg);"></div> lg (1.5rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-xl);"></div> xl (2rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-2xl);"></div> 2xl (3rem)</div>
+      <div class="showcase__spacing-demo"><div class="showcase__spacing-bar" style="width: var(--spacing-rt-3xl);"></div> 3xl (4rem)</div>
+    </div>
+  </section>
+
+</div>

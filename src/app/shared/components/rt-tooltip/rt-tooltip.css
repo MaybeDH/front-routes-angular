@@ -1,0 +1,26 @@
+/* src/app/shared/components/rt-tooltip/rt-tooltip.css
+   NOTA: Estos estilos se inyectan globalmente porque el tooltip
+   se crea programáticamente en document.body.
+   Importar este archivo en tailwind.css o usar ViewEncapsulation.None */
+
+.rt-tooltip {
+  position: absolute;
+  z-index: var(--z-index-rt-tooltip, 600);
+  max-width: 250px;
+  padding: 6px 10px;
+  font-size: var(--font-size-rt-xs, 0.6875rem);
+  font-weight: var(--font-weight-rt-medium, 500);
+  line-height: var(--line-height-rt-normal, 1.5);
+  color: var(--color-rt-white, #fff);
+  background-color: var(--color-rt-neutral-800, #27272a);
+  border-radius: var(--radius-rt-md, 6px);
+  pointer-events: none;
+  animation: rt-fade-in 150ms ease-out both;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.dark .rt-tooltip {
+  background-color: var(--color-rt-neutral-200, #e4e4e7);
+  color: var(--color-rt-neutral-900, #1c1c1f);
+}

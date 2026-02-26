@@ -1,0 +1,115 @@
+<div class="w-full max-w-md">
+  <form
+    class="rt-bg-surface border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm"
+    [formGroup]="loginForm"
+    (ngSubmit)="onSubmit()"
+  >
+    <div class="p-rt-xl flex flex-col">
+      <div class="text-center mb-rt-xl">
+        <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Bienvenido</h2>
+        <p class="rt-text-secondary text-rt-sm">Inicia sesión en tu cuenta</p>
+      </div>
+
+      <div class="mb-rt-md flex flex-col">
+        <rt-input
+          label="Email"
+          placeholder="correo@ejemplo.com"
+          type="email"
+          size="lg"
+          formControlName="email"
+        />
+        @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
+          <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">
+            @if (loginForm.get('email')?.errors?.['required']) {
+              Requerido
+            }
+            @if (loginForm.get('email')?.errors?.['email']) {
+              Email inválido
+            }
+          </span>
+        }
+      </div>
+
+      <!-- Password Field -->
+      <div class="mb-rt-sm">
+        <div class="relative">
+          <rt-input
+            label="Contraseña"
+            placeholder="••••••••"
+            size="lg"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            class="absolute right-rt-md bottom-3 rt-text-muted hover:text-(--rt-text-primary) transition-colors"
+            tabindex="-1"
+          >
+            @if (showPassword()) {
+              <lucide-angular [img]="Eye" />
+            } @else {
+              <lucide-angular [img]="EyeClosed" />
+            }
+          </button>
+        </div>
+        @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
+          <span class="text-rt-danger-600 text-rt-xs">
+            @if (loginForm.get('password')?.errors?.['required']) {
+              Requerida
+            }
+            @if (loginForm.get('password')?.errors?.['minlength']) {
+              Mínimo 6 caracteres
+            }
+          </span>
+        }
+      </div>
+
+      <!-- Forgot Password Link -->
+      <div class="text-right mb-rt-lg">
+        <a href="#" class="text-rt-xs font-rt-medium"> ¿Olvidaste tu contraseña? </a>
+      </div>
+
+      <!-- Error Message -->
+      @if (hasError()) {
+        <div
+          class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-xs"
+        >
+          <lucide-angular [img]="TriangleAlert" />
+          <span class="text-rt-sm">{{ hasError() }}</span>
+        </div>
+      }
+
+      <rt-button
+        [loading]="isPosting()"
+        [disabled]="isPosting()"
+        type="submit"
+        variant="primary"
+        fullWidth
+      >
+        Iniciar Sesión
+      </rt-button>
+
+      <rt-button variant="ghost" fullWidth (click)="loginForm.reset()">
+        Limpiar formulario
+      </rt-button>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-3 my-rt-sm">
+        <hr class="rt-divider flex-1 m-0" />
+        <span class="rt-text-muted text-rt-xs">o</span>
+        <hr class="rt-divider flex-1 m-0" />
+      </div>
+
+      <div class="text-center text-rt-sm gap-rt-sm flex flex-col mt-rt-sm">
+        <a href="#" class="font-rt-medium">¿Olvidaste tu contraseña?</a>
+        <!-- <p class="rt-text-muted">
+            ¿No tienes cuenta?
+            <a href="/register" class="font-rt-semibold">
+              Regístrate aquí
+            </a>
+          </p> -->
+      </div>
+    </div>
+  </form>
+</div>

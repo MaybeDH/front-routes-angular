@@ -1,0 +1,61 @@
+/* src/app/shared/components/rt-tabs/rt-tabs.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-tabs {
+  @apply flex gap-1;
+  border-bottom: 2px solid var(--rt-border-light);
+}
+
+.rt-tabs__tab {
+  @apply px-rt-md py-rt-sm;
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-medium);
+  position: relative;
+  background: transparent;
+  border: none;
+  color: var(--rt-text-muted);
+  cursor: pointer;
+  transition:
+    color var(--rt-duration-fast) var(--rt-ease-default),
+    background-color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover:not(.rt-tabs__tab--active) {
+    color: var(--rt-text-secondary);
+    background-color: var(--rt-bg-surface-hover);
+    border-radius: var(--radius-rt-md) var(--radius-rt-md) 0 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+    border-radius: var(--radius-rt-md);
+  }
+
+  /* --- Indicador activo --- */
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: transparent;
+    transition: background-color var(--rt-duration-fast) var(--rt-ease-default);
+  }
+}
+
+.rt-tabs__tab--active {
+  color: var(--rt-interactive-default);
+
+  &::after {
+    background-color: var(--rt-interactive-default);
+  }
+
+  .dark & {
+    color: var(--color-rt-primary-300);
+
+    &::after {
+      background-color: var(--color-rt-primary-300);
+    }
+  }
+}

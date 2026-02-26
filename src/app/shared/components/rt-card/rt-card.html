@@ -1,0 +1,15 @@
+<div [class]="cardClasses()">
+  @if (hasHeader()) {
+    <div class="rt-card__header" [class.rt-card__header--accent]="variant() === 'accent'">
+      <ng-content select="[card-header]" />
+    </div>
+  }
+  <div class="rt-card__body">
+    <ng-content />
+  </div>
+  @if (hasFooter()) {
+    <div class="rt-card__footer">
+      <ng-content select="[card-footer]" />
+    </div>
+  }
+</div>

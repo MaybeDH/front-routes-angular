@@ -1,0 +1,101 @@
+/* src/app/shared/components/rt-alert/rt-alert.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-alert {
+  @apply flex items-start gap-rt-sm p-rt-md rounded-rt-md;
+  border-left: 4px solid transparent;
+}
+
+.rt-alert__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.rt-alert__title {
+  display: block;
+  font-weight: var(--font-weight-rt-semibold);
+  margin-bottom: var(--spacing-rt-xs);
+}
+
+.rt-alert__body {
+  font-size: var(--font-size-rt-sm);
+}
+
+.rt-alert__close {
+  @apply inline-flex items-center justify-center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: none;
+  border-radius: var(--radius-rt-sm);
+  background: transparent;
+  color: currentColor;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+/* --- Variantes --- */
+.rt-alert--info {
+  background-color: var(--color-rt-info-50);
+  border-left-color: var(--color-rt-info-600);
+  color: var(--color-rt-info-800);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-info-900) 30%, var(--color-rt-neutral-900));
+    color: var(--color-rt-info-200);
+  }
+}
+
+.rt-alert--success {
+  background-color: var(--color-rt-success-50);
+  border-left-color: var(--color-rt-success-600);
+  color: var(--color-rt-success-800);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-success-900) 30%, var(--color-rt-neutral-900));
+    color: var(--color-rt-success-200);
+  }
+}
+
+.rt-alert--warning {
+  background-color: var(--color-rt-warning-50);
+  border-left-color: var(--color-rt-warning-600);
+  color: var(--color-rt-warning-800);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-warning-900) 30%, var(--color-rt-neutral-900));
+    color: var(--color-rt-warning-200);
+  }
+}
+
+.rt-alert--danger {
+  background-color: var(--color-rt-danger-50);
+  border-left-color: var(--color-rt-danger-600);
+  color: var(--color-rt-danger-800);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-danger-900) 30%, var(--color-rt-neutral-900));
+    color: var(--color-rt-danger-200);
+  }
+}
+
+.rt-alert--accent {
+  background-color: var(--color-rt-accent-50);
+  border-left-color: var(--color-rt-accent-500);
+  color: var(--color-rt-accent-900);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-accent-900) 30%, var(--color-rt-neutral-900));
+    color: var(--color-rt-accent-200);
+  }
+}

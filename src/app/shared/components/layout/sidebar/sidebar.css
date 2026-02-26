@@ -1,0 +1,66 @@
+@reference "../../../../../styles/tailwind.css";
+
+/* --- Link de navegación --- */
+.rt-sidebar__link {
+  @apply flex items-center justify-center gap-0 rounded-rt-md px-0 py-rt-sm;
+  color: var(--rt-text-secondary);
+  font-size: var(--font-size-rt-base);
+  font-weight: var(--font-weight-rt-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  /* Expandido: alineación normal */
+  @variant sidebar {
+    justify-content: flex-start;
+    gap: var(--spacing-rt-sm);
+    padding-inline: var(--spacing-rt-sm);
+  }
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+.rt-sidebar__link--active {
+  background-color: color-mix(in srgb, var(--color-rt-primary-600) 12%, transparent);
+  color: var(--rt-interactive-default);
+  font-weight: var(--font-weight-rt-semibold);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-primary-400) 15%, transparent);
+    color: var(--color-rt-primary-300);
+  }
+}
+
+/* --- Botón toggle sidebar --- */
+.rt-sidebar__btn {
+  @apply flex items-center justify-center rounded-rt-md p-rt-sm;
+  color: var(--rt-text-muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}

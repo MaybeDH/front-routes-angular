@@ -1,1 +1,6 @@
-<p>waypoint-map-popup works!</p>,
+<div class="h-96">
+  <app-map-container
+    [options]="{ zoom: 15, height: '100%' }"
+    (mapReady)="onMapReady($event)"
+  />
+</div>

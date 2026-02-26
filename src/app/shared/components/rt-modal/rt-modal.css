@@ -1,0 +1,85 @@
+/* src/app/shared/components/rt-modal/rt-modal.css */
+@reference "../../../../styles/tailwind.css";
+
+/* --- Overlay --- */
+.rt-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-rt-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--rt-bg-overlay);
+  padding: var(--spacing-rt-md);
+  animation: rt-fade-in var(--rt-duration-fast) var(--rt-ease-out) both;
+}
+
+/* --- Panel del modal --- */
+.rt-modal {
+  background-color: var(--rt-bg-surface);
+  border-radius: var(--radius-rt-xl);
+  box-shadow: var(--shadow-rt-xl);
+  width: 100%;
+  max-height: calc(100vh - var(--spacing-rt-2xl));
+  display: flex;
+  flex-direction: column;
+  animation: rt-scale-in var(--rt-duration-normal) var(--rt-ease-spring) both;
+  outline: none;
+}
+
+/* --- Tamaños --- */
+.rt-modal--sm { max-width: 400px; }
+.rt-modal--md { max-width: 560px; }
+.rt-modal--lg { max-width: 768px; }
+.rt-modal--xl { max-width: 1024px; }
+
+/* --- Header --- */
+.rt-modal__header {
+  @apply flex items-center justify-between px-rt-lg py-rt-md;
+  border-bottom: 1px solid var(--rt-border-light);
+  flex-shrink: 0;
+}
+
+.rt-modal__title {
+  font-size: var(--font-size-rt-lg);
+  font-weight: var(--font-weight-rt-semibold);
+  color: var(--rt-text-primary);
+  margin: 0;
+}
+
+.rt-modal__close {
+  @apply inline-flex items-center justify-center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: var(--radius-rt-md);
+  background: transparent;
+  color: var(--rt-text-muted);
+  cursor: pointer;
+  transition: background-color var(--rt-duration-fast) var(--rt-ease-default),
+              color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+/* --- Body --- */
+.rt-modal__body {
+  @apply p-rt-lg;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* --- Footer --- */
+.rt-modal__footer {
+  @apply flex items-center justify-end gap-rt-sm px-rt-lg py-rt-md;
+  border-top: 1px solid var(--rt-border-light);
+  flex-shrink: 0;
+}
