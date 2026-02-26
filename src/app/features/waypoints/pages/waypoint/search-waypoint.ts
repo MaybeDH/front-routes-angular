@@ -52,7 +52,7 @@ export default class SearchWaypoint {
   selectedWaypoint = signal<Waypoint | null>(null);
   locate(waypoint: Waypoint) {
     this.selectedWaypoint.set(waypoint);
-    this.navigateTo(waypoint.id);
+    this.router.navigate(['..', waypoint.id, 'map'], { relativeTo: this.route });
   }
 
   closeMap() {

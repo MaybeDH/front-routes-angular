@@ -19,8 +19,6 @@ export interface MapOptions {
 @Component({
   selector: 'app-map-container',
   imports: [],
-  // styleUrls:["src/styles.scss"
-  // ],
   templateUrl: './map-container.html',
 })
 export class MapContainer implements OnDestroy {
@@ -30,11 +28,13 @@ export class MapContainer implements OnDestroy {
 
   private mapEl = viewChild.required<ElementRef>('mapEl');
   private map: L.Map | null = null;
+  private resizeObserver?: ResizeObserver;
 
   constructor() {
     // afterNextRender garantiza que el DOM existe antes de inicializar Leaflet
     afterNextRender(() => {
       this.initMap();
+      this.setupResizeObserver();
     });
   }
 
@@ -62,13 +62,23 @@ export class MapContainer implements OnDestroy {
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(this.map);
-
+    setTimeout(() => {
+      this.map?.invalidateSize();
+    }, 0);
     // Emite la instancia para que el padre agregue capas
     this.mapReady.emit(this.map);
+  }
+  private setupResizeObserver(): void {
+    this.resizeObserver = new ResizeObserver(() => {
+      this.map?.invalidateSize();
+    });
+
+    this.resizeObserver.observe(this.mapEl().nativeElement);
   }
 
   ngOnDestroy(): void {
     // Crítico: Leaflet no se limpia solo, esto evita memory leaks
+    this.resizeObserver?.disconnect();
     this.map?.remove();
     this.map = null;
   }
