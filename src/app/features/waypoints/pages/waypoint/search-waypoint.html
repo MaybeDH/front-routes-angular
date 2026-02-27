@@ -1,3 +1,7 @@
+@let loading = waypointsResource.isLoading();
+@let error = waypointsResource.error();
+@let term = searchTerm();
+
 <section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
   <!-- Header -->
   <div class="pt-6 pb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
@@ -21,20 +25,23 @@
 
   <!-- Buscador -->
   <div class="mt-4 mb-6 relative max-w-md">
+    <input
+      #searchInput
+      type="text"
+      placeholder="Buscar por nombre, contacto o dirección..."
+      [value]="term"
+      (input)="onSearchInput(searchInput.value)"
+      class="w-full py-2.5 pr-3.5 pl-10 border border-rt-neutral-200 rounded-rt-md text-rt-sm rt-text-primary bg-rt-white outline-none transition-colors duration-200 placeholder:text-rt-neutral-400 focus:border-rt-primary-600 dark:bg-rt-white dark:text-rt-neutral-900"
+    />
     <lucide-angular
       [img]="Search"
       [size]="18"
-      class="absolute left-3 top-1/2 -translate-y-1/2 rt-text-muted z-10"
-    />
-    <input
-      type="text"
-      placeholder="Buscar"
-      class="w-full py-2.5 pr-3.5 pl-10 border border-rt-neutral-200 rounded-rt-md text-rt-sm rt-text-primary bg-rt-white outline-none transition-colors duration-200 placeholder:text-rt-neutral-400 focus:border-rt-primary-600"
+      class="absolute left-2 top-1/2 -translate-y-1/2 rt-text-muted z-10"
     />
   </div>
 
   <!-- Loading -->
-  @if (waypointsResource.isLoading()) {
+  @if (loading) {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
       @for (item of [1, 2, 3, 4]; track item) {
         <rt-card>
@@ -48,7 +55,7 @@
   }
 
   <!-- Error -->
-  @if (waypointsResource.error(); as error) {
+  @if (error) {
     <div class="flex flex-col items-center justify-center py-12 text-center">
       <lucide-angular [img]="CircleAlert" [size]="48" class="text-rt-danger-400 mb-3" />
       <p class="text-rt-sm font-rt-semibold rt-text-secondary">Error al cargar los datos</p>
@@ -60,9 +67,10 @@
   }
 
   <!-- Grid de Tarjetas Responsivo -->
-  @if (!waypointsResource.isLoading() && !waypointsResource.error()) {
+  @if (!loading && !error) {
+    @let waypoints = waypointsResource.value()?.data ?? [];
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
-      @for (waypoint of waypointsResource.value(); track waypoint.id) {
+      @for (waypoint of waypoints; track waypoint.id) {
         <rt-card>
           <div class="flex justify-between items-start mb-3">
             <div class="min-w-0 flex-1">
@@ -130,11 +138,21 @@
       } @empty {
         <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
           <lucide-angular [img]="MapPin" [size]="48" class="text-rt-neutral-300 mb-3" />
-          <p class="text-rt-sm font-rt-semibold rt-text-muted">No hay waypoints registrados</p>
-          <p class="text-rt-xs rt-text-disabled mt-1">Crea uno nuevo para empezar</p>
+          @if (term) {
+            <p class="text-rt-sm font-rt-semibold rt-text-muted">
+              No se encontraron resultados para "{{ term }}"
+            </p>
+            <p class="text-rt-xs rt-text-disabled mt-1">Intenta con otro término de búsqueda</p>
+          } @else {
+            <p class="text-rt-sm font-rt-semibold rt-text-muted">No hay waypoints registrados</p>
+            <p class="text-rt-xs rt-text-disabled mt-1">Crea uno nuevo para empezar</p>
+          }
         </div>
       }
     </div>
+
+    <!-- Paginador -->
+    <rt-paginator [pagination]="pagination()" (pageChange)="onPageChange($event)" />
   }
 </section>
 

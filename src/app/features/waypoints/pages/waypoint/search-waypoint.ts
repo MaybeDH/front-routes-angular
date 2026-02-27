@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { WaypointService } from '../../services/waypoints.service';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WaypointMapPopup } from '../../components/waypoint-map-popup/waypoint-map-popup';
 import { Waypoint } from '../../../../models/waypoint/waypoint.model';
@@ -18,10 +18,13 @@ import {
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
+import { RtPaginator } from '../../../../shared/components/rt-paginator/rt-paginator';
+import { PageChangeEvent } from '../../../../shared/components/rt-paginator/interfaces/page-change-event.interface';
+import { debounceTime, distinctUntilChanged, tap } from 'rxjs';
 
 @Component({
   selector: 'app-search-waypoint',
-  imports: [WaypointMapPopup, LucideAngularModule, RtButton, RtCard, RtSkeleton],
+  imports: [WaypointMapPopup, LucideAngularModule, RtButton, RtCard, RtSkeleton, RtPaginator],
   templateUrl: './search-waypoint.html',
   styles: `
     :host {
@@ -45,11 +48,37 @@ export default class SearchWaypoint {
   protected readonly Phone = Phone;
   protected readonly Globe = Globe;
 
+  protected searchTerm = signal('');
+  protected currentPage = signal(1);
+  protected pageSize = signal(10);
+
+  private readonly debouncedTerm = toSignal(
+    toObservable(this.searchTerm).pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      tap(() => this.currentPage.set(1)),
+    ),
+    { initialValue: '' },
+  );
+
   protected waypointsResource = rxResource({
-    stream: () => this.waypointsService.getAll(),
+    params: () => ({
+      search: this.debouncedTerm(),
+      page: this.currentPage(),
+      limit: this.pageSize(),
+    }),
+    stream: ({ params }) =>
+      this.waypointsService.filter({
+        search: params.search || undefined,
+        page: params.page,
+        limit: params.limit,
+      }),
   });
 
+  protected pagination = computed(() => this.waypointsResource.value()?.pagination);
+
   selectedWaypoint = signal<Waypoint | null>(null);
+
   locate(waypoint: Waypoint) {
     this.selectedWaypoint.set(waypoint);
     this.router.navigate(['..', waypoint.id, 'map'], { relativeTo: this.route });
@@ -58,8 +87,18 @@ export default class SearchWaypoint {
   closeMap() {
     this.selectedWaypoint.set(null);
   }
+
   protected navigateTo(id: string = '0') {
     this.router.navigate(['..', id], { relativeTo: this.route });
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  protected onPageChange(event: PageChangeEvent): void {
+    this.currentPage.set(event.currentPage);
+    this.pageSize.set(event.pageSize);
   }
 
   protected delete(waypointId: string) {
