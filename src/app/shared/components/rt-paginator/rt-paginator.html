@@ -1,0 +1,74 @@
+<div class="rt-paginator-container" [class.rt-paginator-disabled]="disabled()">
+
+    <div class="rt-paginator-info">
+        @if (totalItems() > 0) {
+        <span>{{ itemRange().start }} - {{ itemRange().end }} de {{ totalItems() }}</span>
+        } @else {
+        <span>0 de 0</span>
+        }
+
+        <div class="rt-paginator-page-size">
+            <label for="rt-page-size-select">Elementos por página:</label>
+            <select id="rt-page-size-select" [value]="pageSize()"
+                (change)="changePageSize(+$any($event.target).value)" [disabled]="disabled()">
+                @for (size of pageSizeOptions(); track size) {
+                <option [value]="size">{{ size }}</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <nav class="rt-paginator-navigation" aria-label="Paginación">
+
+        @if (showFirstLastButtons()) {
+        <button type="button" class="rt-paginator-btn" [disabled]="!navigationState().canGoFirst"
+            (click)="goToFirstPage()" title="Primera página" aria-label="Primera página">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M11 19l-7-7 7-7M19 19l-7-7 7-7"></path>
+            </svg>
+        </button>
+        }
+
+        <button type="button" class="rt-paginator-btn" [disabled]="!navigationState().canGoPrevious"
+            (click)="goToPreviousPage()" title="Página anterior" aria-label="Página anterior">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+        </button>
+
+        <div class="rt-paginator-pages">
+            @for (page of visiblePages(); track page) {
+            @if (page === -1) {
+            <span class="rt-paginator-ellipsis" aria-hidden="true">...</span>
+            } @else {
+            <button type="button" class="rt-paginator-page-btn"
+                [class.rt-paginator-page-active]="page === pageIndex()" [disabled]="disabled()"
+                (click)="goToPage(page)" [title]="'Página ' + (page + 1)" [attr.aria-label]="'Página ' + (page + 1)"
+                [attr.aria-current]="page === pageIndex() ? 'page' : null">
+                {{ page + 1 }}
+            </button>
+            }
+            }
+        </div>
+
+        <button type="button" class="rt-paginator-btn" [disabled]="!navigationState().canGoNext"
+            (click)="goToNextPage()" title="Página siguiente" aria-label="Página siguiente">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+        </button>
+
+        @if (showFirstLastButtons()) {
+        <button type="button" class="rt-paginator-btn" [disabled]="!navigationState().canGoLast"
+            (click)="goToLastPage()" title="Última página" aria-label="Última página">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7">
+                </path>
+            </svg>
+        </button>
+        }
+
+    </nav>
+
+</div>
