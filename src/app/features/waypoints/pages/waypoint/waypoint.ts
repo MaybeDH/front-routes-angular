@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { form, FormField, required, minLength } from '@angular/forms/signals';
 import { WaypointService } from '../../services/waypoints.service';
 import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
-import { catchError, of, tap } from 'rxjs';
+import { catchError, map, of, tap } from 'rxjs';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { JsonPipe } from '@angular/common';
@@ -60,6 +60,7 @@ export default class Waypoint {
       }
 
       return this.waypointService.getById(params.id).pipe(
+        map((result) => result.data),
         tap((waypoint) => {
           this.model.set({
             ...this.model(),

@@ -75,7 +75,7 @@ export default class SearchWaypoint {
       }),
   });
 
-  protected pagination = computed(() => this.waypointsResource.value()?.pagination);
+  protected pagination = computed(() => this.waypointsResource.value()?.data);
 
   selectedWaypoint = signal<Waypoint | null>(null);
 
