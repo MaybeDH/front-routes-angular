@@ -41,7 +41,7 @@ export class RtPaginator {
     computation: (paginationData) => paginationData?.limit ?? 10,
   });
 
-  readonly totalPages = computed(() => this.pagination()?.pages ?? 0);
+  readonly totalPages = computed(() => this.pagination()?.totalPages ?? 0);
   readonly totalItems = computed(() => this.pagination()?.total ?? 0);
   readonly pageIndex = computed(() => this.currentPage() - 1);
 
