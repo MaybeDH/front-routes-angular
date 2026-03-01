@@ -2,13 +2,12 @@
 @let error = waypointsResource.error();
 @let term = searchTerm();
 
-<section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <!-- Header -->
-  <div class="pt-6 pb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+<section class="w-full max-w-7xl mx-auto px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <div
+    class="pt-rt-lg pb-rt-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
+  >
     <div>
-      <h1
-        class="text-rt-xl sm:text-rt-2xl lg:text-rt-3xl font-rt-bold rt-text-primary leading-tight"
-      >
+      <h1 class="text-rt-xl sm:text-rt-2xl lg:text-rt-3xl font-rt-bold leading-rt-tight">
         Gestión de Clientes
       </h1>
       <p class="text-rt-xs sm:text-rt-sm rt-text-muted mt-0.5">
@@ -16,22 +15,20 @@
       </p>
     </div>
 
-    <!-- Botón Nuevo -->
     <rt-button variant="primary" (click)="navigateTo()">
       <lucide-angular [img]="Plus" [size]="16" />
       Nuevo
     </rt-button>
   </div>
 
-  <!-- Buscador -->
-  <div class="mt-4 mb-6 relative max-w-md">
+  <div class="mt-rt-md mb-rt-lg relative max-w-md">
     <input
       #searchInput
       type="text"
       placeholder="Buscar por nombre, contacto o dirección..."
       [value]="term"
       (input)="onSearchInput(searchInput.value)"
-      class="w-full py-2.5 pr-3.5 pl-10 border border-rt-neutral-200 rounded-rt-md text-rt-sm rt-text-primary bg-rt-white outline-none transition-colors duration-200 placeholder:text-rt-neutral-400 focus:border-rt-primary-600 dark:bg-rt-white dark:text-rt-neutral-900"
+      class="w-full py-2.5 pr-3.5 pl-10 border border-(--rt-border-light) rounded-rt-md text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
     />
     <lucide-angular
       [img]="Search"
@@ -40,9 +37,8 @@
     />
   </div>
 
-  <!-- Loading -->
   @if (loading) {
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-rt-md pb-rt-xl">
       @for (item of [1, 2, 3, 4]; track item) {
         <rt-card>
           <rt-skeleton width="75%" height="1rem" />
@@ -54,44 +50,42 @@
     </div>
   }
 
-  <!-- Error -->
   @if (error) {
     <div class="flex flex-col items-center justify-center py-12 text-center">
-      <lucide-angular [img]="CircleAlert" [size]="48" class="text-rt-danger-400 mb-3" />
+      <lucide-angular [img]="CircleAlert" [size]="48" class="text-rt-danger-400 mb-rt-sm" />
       <p class="text-rt-sm font-rt-semibold rt-text-secondary">Error al cargar los datos</p>
       <p class="text-rt-xs rt-text-muted mt-1">Intenta recargar la página</p>
-      <rt-button variant="secondary" (click)="waypointsResource.reload()" class="mt-3">
+      <rt-button variant="secondary" (click)="waypointsResource.reload()" class="mt-rt-sm">
         Reintentar
       </rt-button>
     </div>
   }
 
-  <!-- Grid de Tarjetas Responsivo -->
   @if (!loading && !error) {
     @let waypoints = waypointsResource.value()?.data?.items || [];
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-rt-md pb-rt-xl">
       @for (waypoint of waypoints; track waypoint.id) {
         <rt-card>
-          <div class="flex justify-between items-start mb-3">
+          <div class="flex justify-between items-start mb-rt-sm">
             <div class="min-w-0 flex-1">
-              <div class="text-rt-base font-rt-bold rt-text-primary leading-snug truncate">
+              <div class="text-rt-base font-rt-bold leading-snug truncate">
                 {{ waypoint.name }}
               </div>
               <div class="text-rt-sm rt-text-muted font-rt-medium mt-px truncate">
                 {{ waypoint.contactName }}
               </div>
             </div>
-            <div class="flex gap-2 shrink-0 ml-3">
+            <div class="flex gap-2 shrink-0 ml-rt-sm">
               <button
                 (click)="navigateTo(waypoint.id)"
-                class="w-8.5 h-8.5 border border-rt-neutral-200 rounded-rt-lg bg-rt-white flex items-center justify-center cursor-pointer transition-all duration-200 rt-text-muted hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+                class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) rt-text-muted hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
                 title="Editar"
               >
                 <lucide-angular [img]="SquarePen" [size]="16" />
               </button>
               <button
                 (click)="delete(waypoint.id)"
-                class="w-8.5 h-8.5 border border-rt-neutral-200 rounded-rt-lg bg-rt-white flex items-center justify-center cursor-pointer transition-all duration-200 text-rt-danger-500 hover:border-rt-danger-500 hover:bg-rt-danger-50"
+                class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) text-rt-danger-500 hover:border-rt-danger-500 hover:bg-rt-danger-50"
                 title="Eliminar"
               >
                 <lucide-angular [img]="Trash2" [size]="16" />
@@ -109,13 +103,13 @@
             {{ waypoint.contactPhone }}
           </div>
 
-          <div class="flex justify-between mt-3.5 pt-3 border-t border-rt-neutral-200">
+          <div class="flex justify-between mt-3.5 pt-rt-sm border-t border-(--rt-border-light)">
             <div>
               <label
                 class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
                 >Visitas</label
               >
-              <span class="text-rt-sm font-rt-bold rt-text-primary">45</span>
+              <span class="text-rt-sm font-rt-bold">45</span>
             </div>
             <div>
               <label
@@ -123,13 +117,13 @@
               >
                 Última Visita
               </label>
-              <span class="text-rt-sm font-rt-bold rt-text-primary">19/01/2025</span>
+              <span class="text-rt-sm font-rt-bold">19/01/2025</span>
             </div>
           </div>
 
           <button
             (click)="locate(waypoint)"
-            class="flex items-center justify-center gap-1.5 w-full mt-3.5 py-2.5 border border-rt-neutral-200 rounded-rt-md bg-rt-white text-rt-sm font-rt-semibold rt-text-primary cursor-pointer transition-all duration-200 hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+            class="flex items-center justify-center gap-1.5 w-full mt-3.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
           >
             <lucide-angular [img]="Globe" [size]="16" />
             Ubicar
@@ -137,7 +131,7 @@
         </rt-card>
       } @empty {
         <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
-          <lucide-angular [img]="MapPin" [size]="48" class="text-rt-neutral-300 mb-3" />
+          <lucide-angular [img]="MapPin" [size]="48" class="text-rt-neutral-300 mb-rt-sm" />
           @if (term) {
             <p class="text-rt-sm font-rt-semibold rt-text-muted">
               No se encontraron resultados para "{{ term }}"
@@ -151,7 +145,6 @@
       }
     </div>
 
-    <!-- Paginador -->
     <rt-paginator [pagination]="pagination()" (pageChange)="onPageChange($event)" />
   }
 </section>

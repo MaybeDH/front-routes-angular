@@ -7,10 +7,11 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { JsonPipe } from '@angular/common';
 import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
+import { LucideAngularModule, Save } from 'lucide-angular';
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, JsonPipe],
+  imports: [FormField, JsonPipe, LucideAngularModule],
   templateUrl: './waypoint.html',
   styles: `
     :host {
@@ -23,6 +24,8 @@ export default class Waypoint {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+
+  public readonly Save = Save;
 
   protected readonly visitFrequencyLabelsList = Object.values(VisitFrequency).map((value) => ({
     value,
