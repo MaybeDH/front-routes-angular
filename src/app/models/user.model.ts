@@ -1,17 +1,19 @@
 export interface User {
   id: string;
-  tenantId: string;
   email: string;
   fullName: string;
   phone?: string;
-  role: UserRole;
+  platformRole: 'superadmin' | null;
   isActive: boolean;
   lastLogin?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export type UserRole = 'admin' | 'driver';
+export interface TenantSummary {
+  id: string;
+  name: string;
+}
 
 export interface AuthTokens {
   accessToken: string;

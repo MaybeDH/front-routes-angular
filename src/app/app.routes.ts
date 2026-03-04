@@ -1,10 +1,8 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { tenantGuard } from './core/guards/tenant.guard';
 
 export const routes: Routes = [
-  // {
-  //   path: 'auth',
-  //   loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
-  // },
   {
     path: 'auth',
     loadComponent: () => import('./layouts/auth-layout/auth-layout'),
@@ -13,15 +11,11 @@ export const routes: Routes = [
         path: '',
         loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
       },
-      // {
-      //   path: '**',
-      //   redirectTo: 'auth',
-      // },
     ],
   },
   {
     path: '',
-    // canActivate: [authGuard, roleGuard('admin')]
+    canActivate: [authGuard, tenantGuard],
     loadComponent: () => import('./layouts/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
       {

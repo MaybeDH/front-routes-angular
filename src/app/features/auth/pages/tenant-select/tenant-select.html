@@ -1,0 +1,48 @@
+<div class="w-full max-w-md">
+  <div class="rt-bg-surface border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-rt-xl flex flex-col gap-rt-lg">
+    <div class="text-center">
+      <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Selecciona tu organización</h2>
+      <p class="rt-text-secondary text-rt-sm">Elige la organización con la que quieres trabajar</p>
+    </div>
+
+    @if (isLoading()) {
+      <div class="flex flex-col gap-rt-sm">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="h-16 rounded-rt-md rt-bg-surface-alt animate-pulse"></div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm">
+        <lucide-angular [img]="TriangleAlert" />
+        <span class="text-rt-sm">{{ error() }}</span>
+      </div>
+    } @else if (tenants().length === 0) {
+      <div class="text-center rt-text-muted py-rt-lg">
+        <p class="text-rt-sm">No tienes organizaciones asignadas.</p>
+        <p class="text-rt-xs mt-rt-xs">Contacta con un administrador.</p>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-rt-sm">
+        @for (tenant of tenants(); track tenant.id) {
+          <button
+            type="button"
+            (click)="selectTenant(tenant.id)"
+            class="flex items-center gap-rt-md p-rt-md rounded-rt-md border border-(--rt-border-light) hover:border-(--rt-primary-400) hover:bg-rt-primary-50 transition-colors text-left cursor-pointer"
+          >
+            <div class="shrink-0 w-10 h-10 rounded-rt-md bg-rt-primary-100 flex items-center justify-center rt-text-primary">
+              <lucide-angular [img]="Building2" [size]="20" />
+            </div>
+            <span class="font-rt-medium rt-text-primary">{{ tenant.name }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="pt-rt-sm border-t border-(--rt-border-light)">
+      <rt-button variant="ghost" fullWidth (click)="logout()">
+        <lucide-angular [img]="LogOut" [size]="16" />
+        Cerrar sesión
+      </rt-button>
+    </div>
+  </div>
+</div>
