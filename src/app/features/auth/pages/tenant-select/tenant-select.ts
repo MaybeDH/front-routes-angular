@@ -27,6 +27,11 @@ export class TenantSelect implements OnInit {
   ngOnInit(): void {
     this.tenantApi.getMyTenants().subscribe({
       next: (res) => {
+        const hasSingleTenant = res.data.length === 1;
+        if (hasSingleTenant) {
+          this.selectTenant(res.data[0].id);
+          return;
+        }
         this.tenants.set(res.data);
         this.isLoading.set(false);
       },
