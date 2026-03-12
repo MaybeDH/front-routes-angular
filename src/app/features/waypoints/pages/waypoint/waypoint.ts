@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { form, FormField, required, minLength } from '@angular/forms/signals';
 import { WaypointService } from '../../services/waypoints.service';
 import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
@@ -8,10 +8,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { JsonPipe } from '@angular/common';
 import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
 import { LucideAngularModule, Save } from 'lucide-angular';
+import { LocationPicker, LatLng } from '../../../../shared/components/maps/location-picker/location-picker';
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, JsonPipe, LucideAngularModule],
+  imports: [FormField, JsonPipe, LucideAngularModule,LocationPicker],
   templateUrl: './waypoint.html',
   styles: `
     :host {
@@ -86,6 +87,21 @@ export default class Waypoint {
     },
   });
 
+  protected initialLocation = computed<LatLng | null>(() => {
+    const { latitude, longitude } = this.model();
+    if (!latitude || !longitude) return null;
+    return { lat: latitude, lng: longitude };
+  });
+
+  protected onLocationSelected(loc: LatLng): void {
+    this.model.update(c => ({ ...c, latitude: loc.lat, longitude: loc.lng }));
+  }
+
+  protected onLocationCleared(): void {
+    this.model.update(c => ({ ...c, latitude: 0, longitude: 0 }));
+  }
+
+
   protected onSubmit(event: Event) {
     event.preventDefault();
     if (!this.waypointForm().valid()) {
@@ -109,8 +125,8 @@ export default class Waypoint {
     return {
       name: data.name,
       address: data.address,
-      latitude: Number(data.latitude),
-      longitude: Number(data.longitude),
+      latitude: Number(Number(data.latitude).toFixed(8)),
+      longitude: Number(Number(data.longitude).toFixed(8)),
       ...(data.contactName && { contactName: data.contactName }),
       ...(data.contactPhone && { contactPhone: data.contactPhone }),
       ...(data.zone && { zone: data.zone }),

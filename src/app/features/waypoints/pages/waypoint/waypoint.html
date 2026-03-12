@@ -54,7 +54,7 @@
           }
         </div>
 
-        <div>
+        <!-- <div>
           <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Latitud </label>
           <input
             type="number"
@@ -72,7 +72,16 @@
             placeholder="Ej: -58.381592"
             class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
-        </div>
+        </div> -->
+        <!-- Dentro del form, donde quieras que aparezca el mapa -->
+         <div class="sm:col-span-4">
+           <app-location-picker
+             [initialLocation]="initialLocation()"
+             height="320px"
+             (locationSelected)="onLocationSelected($event)"
+             (locationCleared)="onLocationCleared()"
+           />
+         </div>
 
         <div class="sm:col-span-2 lg:col-span-3">
           <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
