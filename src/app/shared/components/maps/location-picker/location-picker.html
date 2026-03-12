@@ -7,7 +7,12 @@
     [disabled]="gpsLoading()"
     (click)="useMyLocation()"
   >
+  @if (selectedLocation()){
+    Editar Ubicacion
+  }@else{
+
     Capturar Ubicación
+  }
   </rt-button>
 
   <dialog
@@ -75,7 +80,7 @@
       </div>
     </div>
 
-    <div class="flex gap-3 p-5 border-t border-base-200 *:flex-1">
+    <div class="flex gap-1 p-3  *:flex-1">
       <rt-button
         [fullWidth]="true"
         variant="ghost"
