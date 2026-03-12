@@ -1,19 +1,15 @@
 <div class="flex flex-col">
   <rt-button
-    [fullWidth]="true"
-    variant="accent"
-    [disabled]="gpsLoading()"
-    (click)="openDialog()"
-    [disabled]="gpsLoading()"
-    (click)="useMyLocation()"
-  >
-  @if (selectedLocation()){
-    Editar Ubicacion
-  }@else{
-
+  [fullWidth]="true"
+  [variant]="selectedLocation() ? 'primary' : 'accent'"
+  (click)="openDialog()"
+>
+  @if (selectedLocation()) {
+    Editar Ubicación
+  } @else {
     Capturar Ubicación
   }
-  </rt-button>
+</rt-button>
 
   <dialog
     #dialog
@@ -27,7 +23,7 @@
         </p>
       </div>
       <button type="button" class="btn btn-ghost btn-sm btn-circle" (click)="closeDialog()">
-        ✕
+        <lucide-angular [img]="X" [size]="18" class="text-zinc-400" />
       </button>
     </div>
 
@@ -78,23 +74,26 @@
           </div>
         }
       </div>
+      @if (gpsError()) {
+        <p class="text-xs text-red-500 text-center">{{ gpsError() }}</p>
+      }
     </div>
 
-    <div class="flex gap-1 p-3  *:flex-1">
+    <div class="flex gap-1 p-3 *:flex-1">
       <rt-button
         [fullWidth]="true"
         variant="ghost"
         [disabled]="gpsLoading()"
         (click)="useMyLocation()"
       >
-        Re-ubicar GPS
+        Ubicar GPS
       </rt-button>
 
       <rt-button
         [fullWidth]="true"
         variant="accent"
         [disabled]="!selectedLocation()"
-        (click)="closeDialog()"
+        (click)="saveAndClose()"
       >
         Guardar Ubicación
       </rt-button>
