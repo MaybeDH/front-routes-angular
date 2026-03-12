@@ -5,9 +5,9 @@
   (click)="openDialog()"
 >
   @if (selectedLocation()) {
-    Editar Ubicación
+    Cambiar ubicación
   } @else {
-    Capturar Ubicación
+    Seleccionar ubicación
   }
 </rt-button>
 
@@ -86,7 +86,7 @@
         [disabled]="gpsLoading()"
         (click)="useMyLocation()"
       >
-        Ubicar GPS
+        Ubicación actual
       </rt-button>
 
       <rt-button
