@@ -1,6 +1,8 @@
 <section class="w-full px-rt-md sm:px-rt-lg lg:px-rt-xl">
   <!-- Header -->
-  <div class="pt-rt-lg pb-rt-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md">
+  <div
+    class="pt-rt-lg pb-rt-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
+  >
     <div>
       <h1 class="text-rt-xl sm:text-rt-2xl lg:text-rt-3xl font-rt-bold leading-rt-tight">
         {{ waypointId() === '0' ? 'Crear nuevo waypoint' : 'Editar waypoint' }}
@@ -16,7 +18,9 @@
   </div>
 
   <!-- Formulario -->
-  <div class="w-full rt-bg-surface-secondary border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm">
+  <div
+    class="w-full rt-bg-surface-secondary border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm"
+  >
     <form
       (submit)="onSubmit($event)"
       class="rt-bg-surface border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm"
@@ -40,7 +44,9 @@
         </div>
 
         <div class="sm:col-span-2 lg:col-span-3">
-          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Dirección </label>
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
+            Dirección
+          </label>
           <input
             type="text"
             [formField]="waypointForm.address"
@@ -53,35 +59,14 @@
             }
           }
         </div>
-
-        <!-- <div>
-          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Latitud </label>
-          <input
-            type="number"
-            [formField]="waypointForm.latitude"
-            placeholder="Ej: -34.603722"
-            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
+        <div class="sm:col-span-4">
+          <app-location-picker
+            [initialLocation]="initialLocation()"
+            height="320px"
+            (locationSelected)="onLocationSelected($event)"
+            (locationCleared)="onLocationCleared()"
           />
         </div>
-
-        <div>
-          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Longitud </label>
-          <input
-            type="number"
-            [formField]="waypointForm.longitude"
-            placeholder="Ej: -58.381592"
-            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
-          />
-        </div> -->
-        <!-- Dentro del form, donde quieras que aparezca el mapa -->
-         <div class="sm:col-span-4">
-           <app-location-picker
-             [initialLocation]="initialLocation()"
-             height="320px"
-             (locationSelected)="onLocationSelected($event)"
-             (locationCleared)="onLocationCleared()"
-           />
-         </div>
 
         <div class="sm:col-span-2 lg:col-span-3">
           <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
@@ -170,7 +155,9 @@
       </div>
 
       <!-- Botones -->
-      <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg pt-rt-lg border-t border-(--rt-border-light)">
+      <div
+        class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg pt-rt-lg border-t border-(--rt-border-light)"
+      >
         <button
           type="submit"
           class="inline-flex items-center justify-center gap-1.5 px-rt-lg py-2.5 bg-(--rt-interactive-default) text-(--rt-text-inverse) border-none rounded-rt-lg text-rt-sm font-rt-semibold cursor-pointer transition-colors duration-(--rt-duration-fast) hover:bg-(--rt-interactive-hover) disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text) disabled:cursor-not-allowed"
