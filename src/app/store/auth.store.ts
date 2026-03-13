@@ -1,20 +1,14 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { User, AuthTokens } from '../models/user.model';
-
-const STORAGE_KEYS = {
-  ACCESS_TOKEN: 'access_token',
-  REFRESH_TOKEN: 'refresh_token',
-  USER: 'user',
-  ACTIVE_TENANT_ID: 'active_tenant_id',
-};
+import { StorageKey } from '../models/enums/storage-key.enum';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   // State
   private _user = signal<User | null>(this.loadUser());
-  private _accessToken = signal<string | null>(this.loadToken(STORAGE_KEYS.ACCESS_TOKEN));
-  private _refreshToken = signal<string | null>(this.loadToken(STORAGE_KEYS.REFRESH_TOKEN));
-  private _activeTenantId = signal<string | null>(this.loadToken(STORAGE_KEYS.ACTIVE_TENANT_ID));
+  private _accessToken = signal<string | null>(this.loadToken(StorageKey.ACCESS_TOKEN));
+  private _refreshToken = signal<string | null>(this.loadToken(StorageKey.REFRESH_TOKEN));
+  private _activeTenantId = signal<string | null>(this.loadToken(StorageKey.ACTIVE_TENANT_ID));
   private _isLoading = signal<boolean>(false);
 
   // Selectors
@@ -37,18 +31,18 @@ export class AuthStore {
     this._accessToken.set(tokens.accessToken);
     this._refreshToken.set(tokens.refreshToken);
 
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, tokens.refreshToken);
+    localStorage.setItem(StorageKey.ACCESS_TOKEN, tokens.accessToken);
+    localStorage.setItem(StorageKey.REFRESH_TOKEN, tokens.refreshToken);
   }
 
   setUser(user: User): void {
     this._user.set(user);
-    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+    localStorage.setItem(StorageKey.USER, JSON.stringify(user));
   }
   
   setActiveTenant(tenantId: string): void {
     this._activeTenantId.set(tenantId);
-    localStorage.setItem(STORAGE_KEYS.ACTIVE_TENANT_ID, tenantId);
+    localStorage.setItem(StorageKey.ACTIVE_TENANT_ID, tenantId);
   }
 
   setLoading(loading: boolean): void {
@@ -61,10 +55,10 @@ export class AuthStore {
     this._refreshToken.set(null);
     this._activeTenantId.set(null);
 
-    localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.USER);
-    localStorage.removeItem(STORAGE_KEYS.ACTIVE_TENANT_ID);
+    localStorage.removeItem(StorageKey.ACCESS_TOKEN);
+    localStorage.removeItem(StorageKey.REFRESH_TOKEN);
+    localStorage.removeItem(StorageKey.USER);
+    localStorage.removeItem(StorageKey.ACTIVE_TENANT_ID);
   }
   
   // Helpers
@@ -75,7 +69,7 @@ export class AuthStore {
   
   private loadUser(): User | null {
     if (typeof window === 'undefined') return null;
-    const userJson = localStorage.getItem(STORAGE_KEYS.USER);
+    const userJson = localStorage.getItem(StorageKey.USER);
     return userJson ? JSON.parse(userJson) : null;
   }
 }
