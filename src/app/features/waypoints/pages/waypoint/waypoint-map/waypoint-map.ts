@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, input } from '@angular/core';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WaypointService } from '../../../services/waypoints.service';
@@ -37,12 +37,13 @@ export default class WaypointMap {
 
   protected waypoint = rxResource({
     params: () => ({ id: this.waypointId() }),
-    stream: ({ params }) => { 
+    stream: ({ params }) => {
       if (!params.id || params.id === '0') {
         return of(null);
       }
 
       return this.waypointService.getById(params.id).pipe(
+        map((result) => result.data),
         catchError(() => {
           this.goBack();
           return of(null);

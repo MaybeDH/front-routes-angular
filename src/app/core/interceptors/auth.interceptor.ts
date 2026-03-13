@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, map, switchMap, throwError } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
 import { AuthApiService } from '../../features/auth/services/auth-api.service';
 
@@ -29,6 +29,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
         if (refreshToken) {
           return authApi.refreshToken(refreshToken).pipe(
+            map((response) => response.data),
             switchMap((tokens) => {
               authStore.setTokens(tokens);
 

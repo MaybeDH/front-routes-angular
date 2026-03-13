@@ -1,11 +1,12 @@
-<section class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-  <!-- Header -->
-  <div class="pt-6 pb-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+<section class="w-full px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <div
+    class="pt-rt-lg pb-rt-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
+  >
     <div>
-      <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 leading-tight">
+      <h1 class="text-rt-xl sm:text-rt-2xl lg:text-rt-3xl font-rt-bold leading-rt-tight">
         {{ waypointId() === '0' ? 'Crear nuevo waypoint' : 'Editar waypoint' }}
       </h1>
-      <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+      <p class="rt-text-muted text-rt-xs sm:text-rt-sm mt-1">
         {{
           waypointId() === '0'
             ? 'Completa los datos del nuevo punto'
@@ -15,122 +16,113 @@
     </div>
   </div>
 
-  <!-- Formulario -->
-  <div class="max-w-2xl">
+  <div
+    class="w-full rt-bg-surface-secondary border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm"
+  >
     <form
       (submit)="onSubmit($event)"
-      class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm"
+      class="rt-bg-surface border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm"
       novalidate
       autocomplete="off"
     >
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Nombre </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-rt-lg">
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Nombre </label>
           <input
             type="text"
             [formField]="waypointForm.name"
             placeholder="Ej: Kiosco Doña Carmen"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.name().touched() && !waypointForm.name().valid()) {
             @for (error of waypointForm.name().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Dirección </label>
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
+            Dirección
+          </label>
           <input
             type="text"
             [formField]="waypointForm.address"
             placeholder="Ej: Av. Corrientes 1234, CABA"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.address().touched() && !waypointForm.address().valid()) {
             @for (error of waypointForm.address().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
-
-        <div>
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Latitud </label>
-          <input
-            type="number"
-            [formField]="waypointForm.latitude"
-            placeholder="Ej: -34.603722"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+        <div class="sm:col-span-4">
+          <app-location-picker
+            [initialLocation]="initialLocation()"
+            height="320px"
+            (locationSelected)="onLocationSelected($event)"
+            (locationCleared)="onLocationCleared()"
           />
         </div>
 
-        <div>
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Longitud </label>
-          <input
-            type="number"
-            [formField]="waypointForm.longitude"
-            placeholder="Ej: -58.381592"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
-          />
-        </div>
-
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5">
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
             Nombre del contacto
           </label>
           <input
             type="text"
             [formField]="waypointForm.contactName"
             placeholder="Ej: Juan Pérez"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.contactName().touched() && !waypointForm.contactName().valid()) {
             @for (error of waypointForm.contactName().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5">
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
             Numero del contacto
           </label>
           <input
             type="tel"
             [formField]="waypointForm.contactPhone"
             placeholder="Ej: +54 9 11 1234 5678"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.contactPhone().touched() && !waypointForm.contactPhone().valid()) {
             @for (error of waypointForm.contactPhone().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Zona </label>
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Zona </label>
           <input
-            type="tel"
+            type="text"
             [formField]="waypointForm.zone"
-            placeholder="Ej: +54 9 11 1234 5678"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            placeholder="Ej: Zona Norte"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.zone().touched() && !waypointForm.zone().valid()) {
             @for (error of waypointForm.zone().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5">
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
             Frecuencia de visita
           </label>
 
           <select
             [formField]="waypointForm.visitFrequency"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           >
             @for (visitFrequency of visitFrequencyLabelsList; track visitFrequency.value) {
               <option [value]="visitFrequency.value">{{ visitFrequency.label }}</option>
@@ -139,52 +131,41 @@
 
           @if (waypointForm.visitFrequency().touched() && !waypointForm.visitFrequency().valid()) {
             @for (error of waypointForm.visitFrequency().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
 
-        <div class="sm:col-span-2">
-          <label class="block text-[13px] text-slate-600 font-semibold mb-1.5"> Notas </label>
+        <div class="sm:col-span-2 lg:col-span-3">
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5"> Notas </label>
           <input
             type="text"
             [formField]="waypointForm.notes"
-            placeholder="Ej: +54 9 11 1234 5678"
-            class="w-full py-2.5 px-3.5 border border-slate-200 rounded-lg text-sm text-slate-900 bg-white outline-none transition-colors duration-200 placeholder:text-slate-400 focus:border-indigo-600"
+            placeholder="Ej: Entregar por puerta lateral"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
           />
           @if (waypointForm.notes().touched() && !waypointForm.notes().valid()) {
             @for (error of waypointForm.notes().errors(); track error) {
-              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
             }
           }
         </div>
       </div>
 
-      <!-- Botones -->
-      <div class="flex flex-col sm:flex-row gap-3 mt-6 pt-5 border-t border-slate-200">
+      <div
+        class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg pt-rt-lg border-t border-(--rt-border-light)"
+      >
         <button
           type="submit"
-          class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-indigo-600 text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors duration-200 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed"
+          class="inline-flex items-center justify-center gap-1.5 px-rt-lg py-2.5 bg-(--rt-interactive-default) text-(--rt-text-inverse) border-none rounded-rt-lg text-rt-sm font-rt-semibold cursor-pointer transition-colors duration-(--rt-duration-fast) hover:bg-(--rt-interactive-hover) disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text) disabled:cursor-not-allowed"
         >
-          <svg
-            class="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-            <polyline points="17 21 17 13 7 13 7 21" />
-            <polyline points="7 3 7 8 15 8" />
-          </svg>
+          <lucide-angular [img]="Save" />
           Guardar
         </button>
         <button
           type="button"
           (click)="goBack()"
-          class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 hover:border-slate-300 hover:bg-slate-50"
+          class="inline-flex items-center justify-center gap-1.5 px-rt-lg py-2.5 bg-(--rt-bg-surface) rt-text-secondary border border-(--rt-border-light) rounded-rt-lg text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-(--rt-border-default) hover:bg-(--rt-bg-surface-hover)"
         >
           Cancelar
         </button>

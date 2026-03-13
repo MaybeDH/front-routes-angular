@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthTokens, LoginCredentials, User } from '../../../models/user.model';
+import { ApiSuccessResponse } from '../../../models/api-response.model';
 
 const baseUrl = `${environment.baseUrl}/auth`;
 
@@ -10,24 +11,27 @@ const baseUrl = `${environment.baseUrl}/auth`;
 export class AuthApiService {
   private readonly http = inject(HttpClient);
 
-  login(credentials: LoginCredentials): Observable<AuthTokens> {
-    return this.http.post<AuthTokens>(`${baseUrl}/login`, credentials);
+  login(credentials: LoginCredentials): Observable<ApiSuccessResponse<AuthTokens>> {
+    return this.http.post<ApiSuccessResponse<AuthTokens>>(`${baseUrl}/login`, credentials);
   }
 
-  refreshToken(refreshToken: string): Observable<AuthTokens> {
-    return this.http.post<AuthTokens>(`${baseUrl}/refresh`, { refreshToken });
+  refreshToken(refreshToken: string): Observable<ApiSuccessResponse<AuthTokens>> {
+    return this.http.post<ApiSuccessResponse<AuthTokens>>(`${baseUrl}/refresh`, { refreshToken });
   }
 
-  logout(): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${baseUrl}/logout`, {});
+  logout(): Observable<ApiSuccessResponse<{ message: string }>> {
+    return this.http.post<ApiSuccessResponse<{ message: string }>>(`${baseUrl}/logout`, {});
   }
 
-  getMe(): Observable<User> {
-    return this.http.get<User>(`${baseUrl}/me`);
+  getMe(): Observable<ApiSuccessResponse<User>> {
+    return this.http.get<ApiSuccessResponse<User>>(`${baseUrl}/me`);
   }
 
-  changePassword(oldPassword: string, newPassword: string): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(`${baseUrl}/change-password`, {
+  changePassword(
+    oldPassword: string,
+    newPassword: string,
+  ): Observable<ApiSuccessResponse<{ message: string }>> {
+    return this.http.put<ApiSuccessResponse<{ message: string }>>(`${baseUrl}/change-password`, {
       oldPassword,
       newPassword,
     });

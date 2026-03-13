@@ -1,0 +1,182 @@
+@reference "../../../../styles/tailwind.css";
+
+:host {
+  display: block;
+}
+
+.rt-paginator-container {
+  @apply flex items-center justify-between p-rt-md;
+  background-color: var(--rt-bg-surface);
+  border-top: 1px solid var(--rt-border-light);
+
+  &.rt-paginator-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.rt-paginator-info {
+  @apply flex items-center gap-rt-md;
+  font-size: var(--font-size-rt-base);
+  color: var(--rt-text-secondary);
+}
+
+.rt-paginator-page-size {
+  @apply flex items-center gap-rt-sm;
+
+  & label {
+    font-size: var(--font-size-rt-base);
+    color: var(--rt-text-secondary);
+    margin: 0;
+  }
+
+  & select {
+    background-color: var(--rt-bg-surface);
+    border: 1px solid var(--rt-border-default);
+    border-radius: var(--radius-rt-md);
+    padding: var(--spacing-rt-xs) var(--spacing-rt-sm);
+    color: var(--rt-text-primary);
+    width: auto;
+    min-width: 70px;
+    font-size: var(--font-size-rt-base);
+    cursor: pointer;
+    transition:
+      border-color var(--rt-duration-fast) var(--rt-ease-default),
+      box-shadow var(--rt-duration-fast) var(--rt-ease-default);
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--rt-border-focus);
+      box-shadow: var(--rt-ring-focus);
+    }
+
+    &:disabled {
+      background-color: var(--rt-interactive-disabled-bg);
+      color: var(--rt-interactive-disabled-text);
+      cursor: not-allowed;
+    }
+  }
+}
+
+.rt-paginator-navigation {
+  @apply flex items-center gap-rt-xs;
+}
+
+.rt-paginator-btn {
+  @apply inline-flex items-center justify-center;
+  width: 32px;
+  height: 32px;
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-default);
+  border-radius: var(--radius-rt-md);
+  color: var(--rt-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    border-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--rt-bg-surface-hover);
+    border-color: var(--rt-interactive-default);
+    color: var(--rt-interactive-default);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--rt-border-focus);
+    box-shadow: var(--rt-ring-focus);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: var(--rt-interactive-disabled-bg);
+    color: var(--rt-interactive-disabled-text);
+  }
+}
+
+.rt-paginator-pages {
+  @apply flex items-center gap-rt-xs;
+}
+
+.rt-paginator-ellipsis {
+  padding: var(--spacing-rt-xs) var(--spacing-rt-sm);
+  color: var(--rt-text-muted);
+  font-size: var(--font-size-rt-base);
+}
+
+.rt-paginator-page-btn {
+  @apply inline-flex items-center justify-center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--spacing-rt-sm);
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-default);
+  border-radius: var(--radius-rt-md);
+  color: var(--rt-text-secondary);
+  font-size: var(--font-size-rt-base);
+  font-weight: var(--font-weight-rt-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    border-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover:not(:disabled):not(.rt-paginator-page-active) {
+    background-color: var(--rt-bg-surface-hover);
+    border-color: var(--rt-interactive-default);
+    color: var(--rt-interactive-default);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--rt-border-focus);
+    box-shadow: var(--rt-ring-focus);
+  }
+
+  &:disabled:not(.rt-paginator-page-active) {
+    cursor: not-allowed;
+  }
+
+  &.rt-paginator-page-active {
+    background-color: var(--rt-interactive-default);
+    border-color: var(--rt-interactive-default);
+    color: var(--rt-text-inverse);
+    cursor: default;
+
+    &:hover {
+      background-color: var(--rt-interactive-hover);
+      border-color: var(--rt-interactive-hover);
+    }
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .rt-paginator-container {
+    @apply flex-col gap-rt-md p-rt-sm;
+  }
+
+  .rt-paginator-info {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .rt-paginator-navigation {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .rt-paginator-page-size {
+    & label {
+      font-size: var(--font-size-rt-sm);
+    }
+  }
+}
