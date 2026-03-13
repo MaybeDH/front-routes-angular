@@ -16,8 +16,6 @@ export class LocationPicker {
   initialLocation = input<LatLng | null>(null);
   locationSelected = output<LatLng>();
   locationCleared = output<void>();
-  // height = input<string>('300px');
-  // showError = input<boolean>(false);
 
   protected selectedLocation = signal<LatLng | null>(null);
   protected locationConfirmed = signal(false);
