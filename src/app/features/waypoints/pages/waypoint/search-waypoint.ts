@@ -21,6 +21,8 @@ import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleto
 import { RtPaginator } from '../../../../shared/components/rt-paginator/rt-paginator';
 import { PageChangeEvent } from '../../../../shared/components/rt-paginator/interfaces/page-change-event.interface';
 import { debounceTime, distinctUntilChanged, tap } from 'rxjs';
+import { DialogService } from '../../../../shared/dialog/dialog.service';
+import { DialogVariant } from '../../../../shared/dialog/dialog.models';
 
 @Component({
   selector: 'app-search-waypoint',
@@ -33,6 +35,8 @@ import { debounceTime, distinctUntilChanged, tap } from 'rxjs';
   `,
 })
 export default class SearchWaypoint {
+  readonly #dialogService = inject(DialogService);
+
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly waypointsService = inject(WaypointService);
@@ -101,10 +105,21 @@ export default class SearchWaypoint {
     this.pageSize.set(event.pageSize);
   }
 
-  protected delete(waypointId: string) {
-    this.waypointsService
-      .delete(waypointId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.waypointsResource.reload());
+  protected onDelete(waypointId: string): void {
+    this.#dialogService
+      .confirm({
+        title: 'Eliminar elemento',
+        message: '¿Estás seguro de que quieres eliminar este elemento?',
+        variant: DialogVariant.Danger,
+        confirmText: 'Eliminar',
+      })
+      .onClose((confirmed) => {
+        if (confirmed) {
+          this.waypointsService
+            .delete(waypointId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.waypointsResource.reload());
+        }
+      });
   }
 }

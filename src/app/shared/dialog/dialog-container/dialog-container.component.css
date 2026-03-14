@@ -1,0 +1,35 @@
+@reference "../../../../styles/tailwind.css";
+
+dialog {
+  margin: auto;
+  border: none;
+  padding: 0;
+  border-radius: var(--radius-rt-lg);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+  background: var(--rt-bg-surface);
+  color: var(--rt-text-primary);
+  max-width: min(90vw, 560px);
+  width: 100%;
+
+  animation: rt-dialog-enter var(--rt-duration-normal) var(--rt-ease-out);
+
+  &::backdrop {
+    background: var(--rt-bg-overlay);
+    backdrop-filter: blur(2px);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+@keyframes rt-dialog-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}

@@ -5,7 +5,7 @@
 .rt-btn {
   @apply inline-flex items-center justify-center gap-rt-xs
          rounded-rt-md cursor-pointer select-none
-         border-0;
+         border-0 w-full;
   font-weight: var(--font-weight-rt-medium);
   font-size: var(--font-size-rt-base);
 
