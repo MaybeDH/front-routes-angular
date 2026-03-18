@@ -3,6 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { Observable } from 'rxjs';
 import { CreateRouteDto } from '../../../models/route/dtos/request/create-route.dto';
+import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
+import { DataFilter, Route, RoutesPaginatedResponse } from '../../../models/route/route.model';
 
 const baseUrl = `${environment.baseUrl}/route`;
 
@@ -12,9 +14,16 @@ const baseUrl = `${environment.baseUrl}/route`;
 export class RouteService {
   private readonly http = inject(HttpClient);
 
-  // public getAll(): Observable<Waypoint[]> {
-  //   return this.http.get<Waypoint[]>(`${baseUrl}`);
-  // }
+  // TODO: Cambiar RoutesPaginatedResponse por ApiPaginatedResponse<Route>
+  //       cuando el backend estandarice el campo 'routes' → 'items'
+  public getAll(filters: DataFilter): Observable<ApiSuccessResponse<RoutesPaginatedResponse>> {
+    return this.http.get<ApiSuccessResponse<RoutesPaginatedResponse>>(`${baseUrl}`, {
+      params: {
+        page: filters.page ?? 1,
+        limit: filters.limit ?? 10,
+      },
+    });
+  }
 
   // public getById(id: string): Observable<Waypoint> {
   //   return this.http.get<Waypoint>(`${baseUrl}/${id}`);

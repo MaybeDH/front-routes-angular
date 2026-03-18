@@ -1,14 +1,171 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { tap } from 'rxjs';
+import { Route } from '../../../../models/route/route.model';
+import { RouteService } from '../../services/route.service';
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import {
+  ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+  ListFilterPlus, LucideAngularModule, Plus,
+} from 'lucide-angular';
 
 @Component({
   selector: 'app-search-route',
-  imports: [],
+  imports: [RtButton, LucideAngularModule],
   templateUrl: './search-route.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  styles: `:host { display: block; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export default class SearchRoute {}
+export default class SearchRoute {
+
+  // ── Servicios ────────────────────────────────────────────────────────────
+
+  private readonly routeService = inject(RouteService);
+
+  // ── Lucide icons ──────────────────────────────────────────────────────────
+
+  protected readonly Plus           = Plus;
+  protected readonly ListFilterPlus = ListFilterPlus;
+  protected readonly ChevronLeft    = ChevronLeft;
+  protected readonly ChevronRight   = ChevronRight;
+  protected readonly ChevronDown    = ChevronDown;
+  protected readonly ChevronUp      = ChevronUp;
+
+  // ── ViewChild (signal-based, Angular 17+) ────────────────────────────────
+
+  private readonly tabsContainer = viewChild<ElementRef<HTMLDivElement>>('tabsContainer');
+
+  // ── Estado: selección ─────────────────────────────────────────────────────
+
+  protected selectedRoute = signal<Route | null>(null);
+  protected selectedStop  = signal<any | null>(null);
+  protected isCardCollapsed = signal(false);
+
+  // ── Estado: búsqueda y filtros ────────────────────────────────────────────
+
+  protected searchTerm        = signal('');
+  protected isFilterPanelOpen = signal(false);
+  protected availableStatuses = signal<string[]>(['planned', 'activa', 'inactiva']);
+  protected selectedStatuses  = signal<string[]>([]);
+
+  protected hasActiveFilters = computed(() => this.selectedStatuses().length > 0);
+
+  // ── Estado: carrusel ──────────────────────────────────────────────────────
+
+  protected canScrollLeft  = signal(false);
+  protected canScrollRight = signal(false);
+
+  // ── Data ──────────────────────────────────────────────────────────────────
+
+  protected routesResource = rxResource({
+    params: () => ({ page: 1, limit: 20 }),
+    stream: ({ params }) =>
+      this.routeService.getAll({ page: params.page, limit: params.limit }).pipe(
+        tap((res) => {
+          if (res.data?.routes?.length) {
+            this.selectedRoute.set(res.data.routes[0]);
+          }
+        }),
+      ),
+  });
+
+  // ── Rutas filtradas (derivado reactivo) ───────────────────────────────────
+
+  protected filteredRoutes = computed(() => {
+    const routes: Route[] = this.routesResource.value()?.data?.routes ?? [];
+    const term     = this.searchTerm().toLowerCase();
+    const statuses = this.selectedStatuses();
+
+    return routes.filter(route => {
+      const matchesSearch = !term || route.name.toLowerCase().includes(term);
+      const matchesStatus = statuses.length === 0 || statuses.includes(route.status);
+      return matchesSearch && matchesStatus;
+    });
+  });
+
+  // ── Búsqueda ──────────────────────────────────────────────────────────────
+
+  protected onSearch(event: Event): void {
+    this.searchTerm.set((event.target as HTMLInputElement).value);
+  }
+
+  // ── Filtros ───────────────────────────────────────────────────────────────
+
+  protected toggleFilterPanel(): void {
+    this.isFilterPanelOpen.update(v => !v);
+  }
+
+  protected toggleStatusFilter(status: string): void {
+    this.selectedStatuses.update(current => {
+      const exists = current.includes(status);
+      return exists ? current.filter(s => s !== status) : [...current, status];
+    });
+  }
+
+  protected applyFilters(): void {
+    this.isFilterPanelOpen.set(false);
+  }
+
+  protected clearFilters(): void {
+    this.selectedStatuses.set([]);
+    this.isFilterPanelOpen.set(false);
+  }
+
+  // ── Carrusel de tabs ──────────────────────────────────────────────────────
+
+  protected scrollTabs(direction: 'left' | 'right'): void {
+    const el = this.tabsContainer()?.nativeElement;
+    if (!el) return;
+    el.scrollBy({ left: direction === 'left' ? -200 : 200, behavior: 'smooth' });
+  }
+
+  protected updateScrollState(): void {
+    const el = this.tabsContainer()?.nativeElement;
+    if (!el) return;
+    this.canScrollLeft.set(el.scrollLeft > 0);
+    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }
+
+  // ── Selección ─────────────────────────────────────────────────────────────
+
+  protected selectRoute(route: Route): void {
+    this.selectedRoute.set(route);
+    this.selectedStop.set(null);
+  }
+
+  protected selectStop(stop: any): void {
+    this.selectedStop.set(stop);
+    // TODO: comunicar al mapa → mapComponent.focusStop(stop)
+  }
+
+  protected toggleCard(): void {
+    this.isCardCollapsed.update(v => !v);
+  }
+
+  // ── Acciones del card ─────────────────────────────────────────────────────
+
+  protected navigateTo(): void {
+    // this.router.navigate(['/rutas/nueva']);
+    throw new Error('Method not implemented.');
+  }
+
+  protected editRoute(route: Route): void {
+    // this.router.navigate(['/rutas', route.id, 'editar']);
+    throw new Error('Method not implemented.');
+  }
+
+  protected assignRoute(route: Route): void {
+    // this.dialog.open(AsignarRutaComponent, { data: route });
+    throw new Error('Method not implemented.');
+  }
+
+  protected viewRouteDetail(route: Route): void {
+    // this.router.navigate(['/rutas', route.id]);
+    throw new Error('Method not implemented.');
+  }
+
+  protected addStop(route: Route): void {
+    // this.dialog.open(AgregarParadaComponent, { data: { routeId: route.id } });
+    throw new Error('Method not implemented.');
+  }
+}
