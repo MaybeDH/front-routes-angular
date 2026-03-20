@@ -34,13 +34,6 @@ export interface Route {
   stopsCount: number;
 }
 
-export interface RoutesPaginatedResponse {
-  routes: Route[]; // El backend devuelve 'routes' en vez de 'items'
-  total: number;
-  page: number;
-  totalPages: number;
-}
-
 export interface AssignedUser {
   createdAt: Date;
   updatedAt: Date;
