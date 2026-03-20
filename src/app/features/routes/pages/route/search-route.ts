@@ -58,12 +58,11 @@ export default class SearchRoute {
   // ── Data ──────────────────────────────────────────────────────────────────
 
   protected routesResource = rxResource({
-    params: () => ({ page: 1, limit: 20 }),
-    stream: ({ params }) =>
-      this.routeService.getAll({ page: params.page, limit: params.limit }).pipe(
+    stream: () =>
+      this.routeService.getAll().pipe(
         tap((res) => {
-          if (res.data?.routes?.length) {
-            this.selectedRoute.set(res.data.routes[0]);
+          if (res.data?.length) {
+            this.selectedRoute.set(res.data[0]);
           }
         }),
       ),
@@ -72,7 +71,7 @@ export default class SearchRoute {
   // ── Rutas filtradas (derivado reactivo) ───────────────────────────────────
 
   protected filteredRoutes = computed(() => {
-    const routes: Route[] = this.routesResource.value()?.data?.routes ?? [];
+    const routes: Route[] = this.routesResource.value()?.data ?? [];
     const term     = this.searchTerm().toLowerCase();
     const statuses = this.selectedStatuses();
 

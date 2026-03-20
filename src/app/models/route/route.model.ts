@@ -1,6 +1,10 @@
-export interface DataFilter {
-  page: number;
-  limit: number;
+export interface RouteFilter {
+  search?: string;
+  scheduledDate?: string;
+  assignedUserId?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
 }
 
 export interface Route {
