@@ -1,35 +1,51 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { tap } from 'rxjs';
+import { EMPTY, tap } from 'rxjs';
 import { Route } from '../../../../models/route/route.model';
 import { RouteService } from '../../services/route.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import {
-  ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  ListFilterPlus, LucideAngularModule, Plus,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ListFilterPlus,
+  LucideAngularModule,
+  Plus,
 } from 'lucide-angular';
 
 @Component({
   selector: 'app-search-route',
   imports: [RtButton, LucideAngularModule],
   templateUrl: './search-route.html',
-  styles: `:host { display: block; }`,
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SearchRoute {
-
   // ── Servicios ────────────────────────────────────────────────────────────
 
   private readonly routeService = inject(RouteService);
 
   // ── Lucide icons ──────────────────────────────────────────────────────────
 
-  protected readonly Plus           = Plus;
+  protected readonly Plus = Plus;
   protected readonly ListFilterPlus = ListFilterPlus;
-  protected readonly ChevronLeft    = ChevronLeft;
-  protected readonly ChevronRight   = ChevronRight;
-  protected readonly ChevronDown    = ChevronDown;
-  protected readonly ChevronUp      = ChevronUp;
+  protected readonly ChevronLeft = ChevronLeft;
+  protected readonly ChevronRight = ChevronRight;
+  protected readonly ChevronDown = ChevronDown;
+  protected readonly ChevronUp = ChevronUp;
 
   // ── ViewChild (signal-based, Angular 17+) ────────────────────────────────
 
@@ -38,21 +54,26 @@ export default class SearchRoute {
   // ── Estado: selección ─────────────────────────────────────────────────────
 
   protected selectedRoute = signal<Route | null>(null);
-  protected selectedStop  = signal<any | null>(null);
+  protected selectedStop = signal<any | null>(null);
   protected isCardCollapsed = signal(false);
 
   // ── Estado: búsqueda y filtros ────────────────────────────────────────────
 
-  protected searchTerm        = signal('');
+  protected searchTerm = signal('');
   protected isFilterPanelOpen = signal(false);
-  protected availableStatuses = signal<string[]>(['planned', 'activa', 'inactiva']);
-  protected selectedStatuses  = signal<string[]>([]);
+  protected availableStatuses = signal<string[]>([
+    'planned',
+    'in_progress',
+    'completed',
+    'cancelled',
+  ]);
+  protected selectedStatuses = signal<string[]>([]);
 
   protected hasActiveFilters = computed(() => this.selectedStatuses().length > 0);
 
   // ── Estado: carrusel ──────────────────────────────────────────────────────
 
-  protected canScrollLeft  = signal(false);
+  protected canScrollLeft = signal(false);
   protected canScrollRight = signal(false);
 
   // ── Data ──────────────────────────────────────────────────────────────────
@@ -67,15 +88,21 @@ export default class SearchRoute {
         }),
       ),
   });
-
+  protected routeDetailResource = rxResource({
+    params: () => ({ id: this.selectedRoute()?.id }),
+    stream: ({ params }) => {
+      if (!params.id) return EMPTY;
+      return this.routeService.getById(params.id);
+    },
+  });
   // ── Rutas filtradas (derivado reactivo) ───────────────────────────────────
 
   protected filteredRoutes = computed(() => {
     const routes: Route[] = this.routesResource.value()?.data ?? [];
-    const term     = this.searchTerm().toLowerCase();
+    const term = this.searchTerm().toLowerCase();
     const statuses = this.selectedStatuses();
 
-    return routes.filter(route => {
+    return routes.filter((route) => {
       const matchesSearch = !term || route.name.toLowerCase().includes(term);
       const matchesStatus = statuses.length === 0 || statuses.includes(route.status);
       return matchesSearch && matchesStatus;
@@ -91,13 +118,13 @@ export default class SearchRoute {
   // ── Filtros ───────────────────────────────────────────────────────────────
 
   protected toggleFilterPanel(): void {
-    this.isFilterPanelOpen.update(v => !v);
+    this.isFilterPanelOpen.update((v) => !v);
   }
 
   protected toggleStatusFilter(status: string): void {
-    this.selectedStatuses.update(current => {
+    this.selectedStatuses.update((current) => {
       const exists = current.includes(status);
-      return exists ? current.filter(s => s !== status) : [...current, status];
+      return exists ? current.filter((s) => s !== status) : [...current, status];
     });
   }
 
@@ -138,7 +165,7 @@ export default class SearchRoute {
   }
 
   protected toggleCard(): void {
-    this.isCardCollapsed.update(v => !v);
+    this.isCardCollapsed.update((v) => !v);
   }
 
   // ── Acciones del card ─────────────────────────────────────────────────────

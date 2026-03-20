@@ -28,9 +28,9 @@ export class RouteService {
     });
   }
 
-  // public getById(id: string): Observable<Waypoint> {
-  //   return this.http.get<Waypoint>(`${baseUrl}/${id}`);
-  // }
+  public getById(id: string): Observable<ApiSuccessResponse<Route>> {
+    return this.http.get<ApiSuccessResponse<Route>>(`${baseUrl}/${id}`);
+  }
 
   public save(dto: CreateRouteDto): Observable<any> {
     // todo: cambiar el any, ojo no es any, any esta mal, no ahi ayudaaaa
