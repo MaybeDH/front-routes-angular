@@ -1,3 +1,5 @@
+import { Waypoint } from "../waypoint/waypoint.model";
+
 export interface RouteFilter {
   search?: string;
   scheduledDate?: string;
@@ -8,33 +10,47 @@ export interface RouteFilter {
 }
 
 export interface Route {
-  createdAt: Date;
-  updatedAt: Date;
-  createdBy: null;
-  updatedBy: null;
   id: string;
   tenantId: string;
   name: string;
-  description: string;
-  scheduledDate: Date;
-  assignedUserId: string;
-  status: string;
-  estimatedDistance: number;
-  estimatedDuration: number;
-  actualDistance: null;
-  actualDuration: null;
-  geometry: null;
-  startLatitude: null;
-  startLongitude: null;
-  startedAt: null;
-  completedAt: null;
-  notes: null | string;
-  cancelReason: null;
-  assignedUser: AssignedUser;
-  stopsCount: number;
+  description?: string | null;
+  scheduledDate: string;
+  status: 'planned' | 'in_progress' | 'completed' | 'cancelled';
+
+  assignedUserId?: string | null;
+  assignedUser?: RouteAssignedUser | null;  // solo en getById
+
+  estimatedDistance?: number | null;
+  estimatedDuration?: number | null;
+  actualDistance?: number | null;
+  actualDuration?: number | null;
+
+  geometry?: string | null;
+  startLatitude?: number | null;
+  startLongitude?: number | null;
+
+  startedAt?: string | null;
+  completedAt?: string | null;
+  notes?: string | null;
+  cancelReason?: string | null;
+
+  stops: RouteStop[];           // solo en getById, getAll devuelve []
 }
 
-export interface AssignedUser {
+export interface RouteStop {
+  id: string;
+  routeId: string;
+  waypointId: string;
+  stopOrder: number;
+  status: 'pending' | 'visited' | 'skipped';
+  estimatedArrival?: string | null;
+  distanceFromPrevious?: number | null;
+  arrivedAt?: string | null;
+  notes?: string | null;
+  waypoint: Waypoint;          // siempre presente en getById
+}
+
+export interface RouteAssignedUser {
   createdAt: Date;
   updatedAt: Date;
   createdBy: null;
