@@ -1,4 +1,4 @@
-import { Waypoint } from "../waypoint/waypoint.model";
+import { Waypoint } from '../waypoint/waypoint.model';
 
 export interface RouteFilter {
   search?: string;
@@ -18,7 +18,7 @@ export interface Route {
   status: 'planned' | 'in_progress' | 'completed' | 'cancelled';
 
   assignedUserId?: string | null;
-  assignedUser?: RouteAssignedUser | null;  // solo en getById
+  assignedUser?: RouteAssignedUser | null; // solo en getById
 
   estimatedDistance?: number | null;
   estimatedDuration?: number | null;
@@ -34,7 +34,7 @@ export interface Route {
   notes?: string | null;
   cancelReason?: string | null;
 
-  stops: RouteStop[];           // solo en getById, getAll devuelve []
+  stops: RouteStop[]; // solo en getById, getAll devuelve []
 }
 
 export interface RouteStop {
@@ -47,7 +47,7 @@ export interface RouteStop {
   distanceFromPrevious?: number | null;
   arrivedAt?: string | null;
   notes?: string | null;
-  waypoint: Waypoint;          // siempre presente en getById
+  waypoint: Waypoint; // siempre presente en getById
 }
 
 export interface RouteAssignedUser {
