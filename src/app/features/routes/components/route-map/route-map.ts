@@ -6,10 +6,11 @@ import {
   MapContainer,
   MapOptions,
 } from '../../../../shared/components/maps/map-container/map-container';
+import { LucideAngularModule, Map } from 'lucide-angular';
 
 @Component({
   selector: 'app-route-map',
-  imports: [MapContainer],
+  imports: [MapContainer, LucideAngularModule],
   templateUrl: './route-map.html',
   styles: `
     :host {
@@ -20,6 +21,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RouteMap {
+  protected readonly Map = Map;
   // ── Inputs ────────────────────────────────────────────────────────────────
 
   stops = input<RouteStop[]>([]);
