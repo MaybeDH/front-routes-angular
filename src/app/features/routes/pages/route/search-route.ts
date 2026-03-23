@@ -21,10 +21,11 @@ import {
   LucideAngularModule,
   Plus,
 } from 'lucide-angular';
+import { RouteMap } from '../../components/route-map/route-map';
 
 @Component({
   selector: 'app-search-route',
-  imports: [RtButton, LucideAngularModule],
+  imports: [RtButton, LucideAngularModule, RouteMap],
   templateUrl: './search-route.html',
   styles: `
     :host {

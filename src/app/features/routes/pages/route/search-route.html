@@ -127,13 +127,8 @@
 @if (selectedRoute(); as route) {
   <div class="flex flex-col lg:flex-row gap-4">
     <!-- MAPA -->
-    <div
-      class="order-first lg:order-last lg:flex-1 rounded-xl bg-gray-100 flex items-center justify-center text-gray-400 transition-all duration-300"
-      [class.h-48]="!isCardCollapsed()"
-      [class.h-72]="isCardCollapsed()"
-      [class.lg:h-[600px]]="true"
-    >
-      Mapa aquí
+    <div class="order-first lg:order-last lg:flex-1 rounded-xl overflow-hidden h-72 lg:h-[600px]">
+      <app-route-map [stops]="routeDetailResource.value()?.data?.stops ?? []" />
     </div>
 
     <!-- CARD -->
