@@ -18,6 +18,12 @@ export interface MapOptions {
 
 @Component({
   selector: 'app-map-container',
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+    }
+  `,
   imports: [],
   templateUrl: './map-container.html',
 })
