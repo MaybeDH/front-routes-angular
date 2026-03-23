@@ -17,8 +17,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ClipboardList,
+  Edit,
   ListFilterPlus,
   LucideAngularModule,
+  MapPin,
+  Pencil,
   Plus,
 } from 'lucide-angular';
 import { RouteMap } from '../../components/route-map/route-map';
@@ -47,6 +51,9 @@ export default class SearchRoute {
   protected readonly ChevronRight = ChevronRight;
   protected readonly ChevronDown = ChevronDown;
   protected readonly ChevronUp = ChevronUp;
+  protected readonly Pencil = Pencil;
+  protected readonly ClipboardList = ClipboardList;
+  protected readonly MapPin = MapPin;
 
   // ── ViewChild (signal-based, Angular 17+) ────────────────────────────────
 

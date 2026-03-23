@@ -7,7 +7,11 @@ import {
   MapOptions,
 } from '../../../../shared/components/maps/map-container/map-container';
 import { LucideAngularModule, Map } from 'lucide-angular';
-import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
+import {
+  DEFAULT_MAP_OPTIONS,
+  GEOJSON_LAT_INDEX,
+  GEOJSON_LNG_INDEX,
+} from '../../../../core/constants/map.constants';
 
 @Component({
   selector: 'app-route-map',
@@ -60,8 +64,8 @@ export class RouteMap {
 
   private drawRoute(map: L.Map, stops: RouteStop[]): void {
     const coords: L.LatLngExpression[] = stops.map((stop) => [
-      stop.waypoint.location.coordinates[1], // latitud — GeoJSON: [lng, lat], Leaflet: [lat, lng]
-      stop.waypoint.location.coordinates[0], // longitud
+      stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX], // latitud — GeoJSON: [lng, lat], Leaflet: [lat, lng]
+      stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX], // longitud
     ]);
 
     // Polyline punteada amarilla
