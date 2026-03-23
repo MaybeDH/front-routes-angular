@@ -60,8 +60,8 @@ export class RouteMap {
 
   private drawRoute(map: L.Map, stops: RouteStop[]): void {
     const coords: L.LatLngExpression[] = stops.map((stop) => [
-      stop.waypoint.location.coordinates[1], // lat
-      stop.waypoint.location.coordinates[0], // lng
+      stop.waypoint.location.coordinates[1], // latitud — GeoJSON: [lng, lat], Leaflet: [lat, lng]
+      stop.waypoint.location.coordinates[0], // longitud
     ]);
 
     // Polyline punteada amarilla
