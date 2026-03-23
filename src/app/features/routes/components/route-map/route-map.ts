@@ -7,6 +7,7 @@ import {
   MapOptions,
 } from '../../../../shared/components/maps/map-container/map-container';
 import { LucideAngularModule, Map } from 'lucide-angular';
+import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
 
 @Component({
   selector: 'app-route-map',
@@ -26,10 +27,7 @@ export class RouteMap {
 
   stops = input<RouteStop[]>([]);
 
-  mapOptions = input<MapOptions>({
-    center: [-17.3895, -66.1568],
-    zoom: 13,
-  });
+  mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
 
   // ── Estado interno ────────────────────────────────────────────────────────
 
