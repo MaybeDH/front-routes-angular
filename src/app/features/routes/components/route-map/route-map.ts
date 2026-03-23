@@ -54,7 +54,6 @@ export class RouteMap {
 
   protected onMapReady(map: L.Map): void {
     this.map.set(map);
-    setTimeout(() => map.invalidateSize(), 0);
   }
 
   // ── Dibujar ruta ──────────────────────────────────────────────────────────
