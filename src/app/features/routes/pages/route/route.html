@@ -1,7 +1,16 @@
 <form (submit)="onSubmit($event)" autocomplete="off" novalidate>
   <!-- Nombre -->
-  <label for="name">Nombre de la ruta *</label>
-  <input [formField]="routeForm.name" type="text" id="name" />
+  <div>
+    
+    <label for="name">Nombre de la ruta *</label>
+    <input [formField]="routeForm.name" type="text" id="name" />
+    @if (routeForm.name().touched() && !routeForm.name().valid()) {
+            @for (error of routeForm.name().errors(); track error) {
+              <p class="text-rt-xs text-rt-danger-500 mt-1">{{ error.message }}</p>
+            }
+          }
+  </div>
+
 
   <!-- Descripción -->
   <label for="description">Descripción</label>

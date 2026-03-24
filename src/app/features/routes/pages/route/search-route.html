@@ -195,7 +195,8 @@
 
           <!-- Acciones -->
           <div class="flex gap-2">
-            <rt-button variant="secondary" size="sm" class="flex-1" (click)="editRoute(detail)">
+            <rt-button variant="secondary" size="sm" class="flex-1" (click)="navigateTo(detail.id)">
+
               <lucide-angular [img]="Pencil" [size]="14" /> Editar
             </rt-button>
             <rt-button variant="secondary" size="sm" class="flex-1" (click)="assignRoute(detail)">

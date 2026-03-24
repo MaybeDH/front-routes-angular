@@ -29,6 +29,7 @@ import {
   Plus,
 } from 'lucide-angular';
 import { RouteMap } from '../../components/route-map/route-map';
+import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-search-route',
@@ -41,6 +42,8 @@ export default class SearchRoute {
   // ── Servicios ────────────────────────────────────────────────────────────
 
   private readonly routeService = inject(RouteService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   // ── Lucide icons ──────────────────────────────────────────────────────────
 
@@ -177,9 +180,8 @@ export default class SearchRoute {
 
   // ── Acciones del card ─────────────────────────────────────────────────────
 
-  protected navigateTo(): void {
-    // this.router.navigate(['/rutas/nueva']);
-    throw new Error('Method not implemented.');
+  protected navigateTo(id: string = '0'): void {
+    this.router.navigate(['..', id], { relativeTo: this.route });
   }
 
   protected editRoute(route: Route): void {

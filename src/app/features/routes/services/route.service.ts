@@ -37,9 +37,9 @@ export class RouteService {
     return this.http.post<any>(`${baseUrl}`, dto);
   }
 
-  // public update(id: string, dto: CreateWaypointDto): Observable<Waypoint> {
-  //   return this.http.put<Waypoint>(`${baseUrl}/${id}`, dto);
-  // }
+  public update(id: string, dto: CreateRouteDto): Observable<ApiSuccessResponse<Route>> {
+    return this.http.put<ApiSuccessResponse<Route>>(`${baseUrl}/${id}`, dto);
+  }
 
   public delete(id: string): Observable<void> {
     return this.http.delete<void>(`${baseUrl}/${id}`);
