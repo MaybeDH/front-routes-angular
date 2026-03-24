@@ -1,8 +1,8 @@
 <!-- HEADER -->
 <div class="flex items-center justify-between mb-4">
   <div>
-    <h1 class="text-xl font-bold">Gestión de Rutas</h1>
-    <p class="text-sm text-gray-500">Administra de manera fácil tus rutas</p>
+    <h1 class="text-xl font-bold text-(--rt-text-primary)">Gestión de Rutas</h1>
+    <p class="text-sm text-(--rt-text-muted)">Administra de manera fácil tus rutas</p>
   </div>
   <rt-button variant="primary" (click)="navigateTo()">
     <lucide-angular [img]="Plus" [size]="16" />
@@ -16,72 +16,67 @@
     <input
       type="text"
       placeholder="Buscar por nombre"
-      class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
+      class="rt-input rt-input--md w-full"
       [value]="searchTerm()"
       (input)="onSearch($event)"
     />
   </div>
 
   <!-- Botón filtro -->
-  <button
-    class="flex items-center p-2 rounded-lg border border-gray-200 transition-colors hover:bg-gray-50"
-    [class.border-blue-400]="hasActiveFilters()"
-    [class.text-blue-500]="hasActiveFilters()"
-    [class.text-gray-400]="!hasActiveFilters()"
+  <rt-button
+    [variant]="hasActiveFilters() ? 'primary' : 'ghost'"
+    size="sm"
     (click)="toggleFilterPanel()"
   >
     <lucide-angular [img]="ListFilterPlus" [size]="18" />
-  </button>
+  </rt-button>
 
   <!-- PANEL DE FILTROS -->
   @if (isFilterPanelOpen()) {
-    <div
-      class="absolute right-0 top-12 z-1000 bg-white border border-gray-200 rounded-xl shadow-lg p-4 w-64"
-    >
+    <rt-card variant="static" class="absolute right-0 top-12 z-1000 w-64">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-semibold">Filtros</span>
-        <button class="text-xs text-blue-500 hover:underline" (click)="clearFilters()">
+        <span class="text-sm font-semibold text-(--rt-text-primary)">Filtros</span>
+        <button
+          class="text-xs text-(--rt-text-link) hover:text-(--rt-text-link-hover) hover:underline"
+          (click)="clearFilters()"
+        >
           Limpiar filtros
         </button>
       </div>
 
       <!-- Filtro por estado -->
       <div class="mb-4">
-        <p class="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wider">Estado</p>
+        <p class="text-xs font-medium text-(--rt-text-muted) mb-2 uppercase tracking-wider">
+          Estado
+        </p>
         <div class="flex flex-col gap-1.5">
           @for (status of availableStatuses(); track status) {
-            <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
+            <label
+              class="flex items-center gap-2 text-sm cursor-pointer select-none text-(--rt-text-primary)"
+            >
               <input
                 type="checkbox"
                 class="rounded"
                 [checked]="selectedStatuses().includes(status)"
                 (change)="toggleStatusFilter(status)"
               />
-              <span
-                class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-              >
+              <rt-badge variant="success" size="sm">
                 {{ status }}
-              </span>
+              </rt-badge>
             </label>
           }
         </div>
       </div>
 
-      <button
-        class="w-full bg-blue-500 text-white rounded-lg py-2 text-sm font-medium hover:bg-blue-600 transition-colors"
-        (click)="applyFilters()"
-      >
-        Aplicar
-      </button>
-    </div>
+      <rt-button variant="primary" class="w-full" (click)="applyFilters()"> Aplicar </rt-button>
+    </rt-card>
   }
 </div>
 
 <!-- TABS -->
-<!-- Fix 2551: filteredRoutes() es un computed signal, no un método -->
-<div class="flex items-center border-b border-gray-200 mb-4">
+<div class="flex items-center border-b border-(--rt-border-light) mb-4">
   <button
-    class="p-1 rounded transition-colors hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+    class="p-1 rounded transition-colors text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) disabled:opacity-30 disabled:cursor-not-allowed"
     [disabled]="!canScrollLeft()"
     (click)="scrollTabs('left')"
   >
@@ -90,31 +85,32 @@
 
   <div
     #tabsContainer
-    class="w-full flex overflow-x-auto gap-2 py-2 scrollbar-hide"
+    class="w-full flex overflow-x-auto gap-2 py-2 rt-scrollbar-thin"
     (scroll)="updateScrollState()"
   >
     @for (route of filteredRoutes(); track route.id) {
       <button
-        class="flex items-center gap-2 px-4 py-2 rounded-t border text-sm whitespace-nowrap transition-all"
+        class="flex items-center gap-2 px-4 py-2 rounded-t border border-(--rt-border-light) text-sm whitespace-nowrap transition-all text-(--rt-text-primary)"
         [class.bg-white]="selectedRoute()?.id === route.id"
+        [class.dark:bg-[var(--rt-bg-surface)]]="selectedRoute()?.id === route.id"
         [class.font-semibold]="selectedRoute()?.id === route.id"
-        [class.bg-gray-100]="selectedRoute()?.id !== route.id"
+        [class.bg-(--rt-bg-surface-secondary)]="selectedRoute()?.id !== route.id"
         (click)="selectRoute(route)"
       >
         {{ route.name }}
-        <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+        <rt-badge variant="success" size="sm">
           {{ route.status }}
-        </span>
+        </rt-badge>
       </button>
     }
 
     @if (filteredRoutes().length === 0) {
-      <span class="text-sm text-gray-400 py-2 px-4">Sin resultados</span>
+      <span class="text-sm text-(--rt-text-disabled) py-2 px-4">Sin resultados</span>
     }
   </div>
 
   <button
-    class="p-1 rounded transition-colors hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+    class="p-1 rounded transition-colors text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) disabled:opacity-30 disabled:cursor-not-allowed"
     [disabled]="!canScrollRight()"
     (click)="scrollTabs('right')"
   >
@@ -122,11 +118,14 @@
   </button>
 </div>
 
-<!-- Fix 2345: alias "as route" → dentro del bloque, route es Route (no Route|null) -->
+<!-- DETALLE -->
 @if (selectedRoute(); as route) {
   <div class="flex flex-col lg:flex-row gap-4">
     <!-- MAPA -->
-    <div id="route-map" class="order-first lg:order-last lg:flex-1 rounded-xl overflow-hidden h-72 lg:h-[600px]">
+    <div
+      id="route-map"
+      class="order-first lg:order-last lg:flex-1 rounded-rt-xl overflow-hidden h-72 lg:h-[600px]"
+    >
       <app-route-map
         [stops]="routeDetailResource.value()?.data?.stops ?? []"
         [geometry]="routeDetailResource.value()?.data?.geometry ?? null"
@@ -135,13 +134,11 @@
 
     <!-- CARD -->
     @if (routeDetailResource.value()?.data; as detail) {
-      <div
-        class="order-last lg:order-first lg:w-[380px] flex flex-col gap-4 border rounded-xl p-4 shadow-sm bg-white"
-      >
+      <rt-card variant="static" class="order-last lg:order-first lg:w-[380px]">
         <!-- Colapsar mobile -->
         <button
           (click)="toggleCard()"
-          class="w-full flex items-center justify-center lg:hidden hover:bg-gray-50 transition-colors rounded"
+          class="w-full flex items-center justify-center lg:hidden hover:bg-(--rt-bg-surface-hover) transition-colors rounded text-(--rt-text-muted)"
         >
           @if (!isCardCollapsed()) {
             <lucide-angular [img]="ChevronDown" [size]="18" />
@@ -158,68 +155,68 @@
           <!-- Header -->
           <div class="flex justify-between items-start">
             <div>
-              <h2 class="text-xl font-bold">{{ detail.name }}</h2>
-              <p class="text-sm text-gray-500">{{ detail.description }}</p>
-              <p class="text-sm mt-1">
+              <h2 class="text-xl font-bold text-(--rt-text-primary)">{{ detail.name }}</h2>
+              <p class="text-sm text-(--rt-text-muted)">{{ detail.description }}</p>
+              <p class="text-sm mt-1 text-(--rt-text-secondary)">
                 Conductor por defecto:
                 <strong>{{ detail.assignedUser?.fullName ?? '—' }}</strong>
               </p>
             </div>
-            <span
-              class="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 shrink-0"
-            >
+            <rt-badge variant="success" size="sm">
               {{ detail.status }}
-            </span>
+            </rt-badge>
           </div>
 
           <!-- Stats -->
-          <div class="grid grid-cols-4 gap-2 text-center border rounded-lg p-3 bg-gray-50">
+          <div
+            class="grid grid-cols-4 gap-2 text-center border border-(--rt-border-light) rounded-rt-lg p-3 bg-(--rt-bg-surface-secondary)"
+          >
             <div>
-              <p class="text-lg font-bold">{{ detail.stops.length }}</p>
-              <p class="text-xs text-gray-500">paradas</p>
+              <p class="text-lg font-bold text-(--rt-text-primary)">{{ detail.stops.length }}</p>
+              <p class="text-xs text-(--rt-text-muted)">paradas</p>
             </div>
             <div>
-              <p class="text-lg font-bold">{{ detail.estimatedDistance ?? '—' }}</p>
-              <p class="text-xs text-gray-500">km est.</p>
+              <p class="text-lg font-bold text-(--rt-text-primary)">
+                {{ detail.estimatedDistance ?? '—' }}
+              </p>
+              <p class="text-xs text-(--rt-text-muted)">km est.</p>
             </div>
             <div>
-              <p class="text-lg font-bold">
+              <p class="text-lg font-bold text-(--rt-text-primary)">
                 {{ detail.estimatedDuration ? detail.estimatedDuration + 'min' : '—' }}
               </p>
-              <p class="text-xs text-gray-500">tiempo</p>
+              <p class="text-xs text-(--rt-text-muted)">tiempo</p>
             </div>
             <div>
-              <p class="text-lg font-bold">—</p>
-              <p class="text-xs text-gray-500">asignac.</p>
+              <p class="text-lg font-bold text-(--rt-text-primary)">—</p>
+              <p class="text-xs text-(--rt-text-muted)">asignac.</p>
             </div>
           </div>
 
           <!-- Acciones -->
           <div class="flex gap-2">
-            <button
-              class="flex-1 flex items-center justify-center gap-1 border rounded-lg px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
-              (click)="editRoute(detail)"
-            >
+            <rt-button variant="secondary" size="sm" class="flex-1" (click)="editRoute(detail)">
               <lucide-angular [img]="Pencil" [size]="14" /> Editar
-            </button>
-            <button
-              class="flex-1 flex items-center justify-center gap-1 border rounded-lg px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
-              (click)="assignRoute(detail)"
-            >
+            </rt-button>
+            <rt-button variant="secondary" size="sm" class="flex-1" (click)="assignRoute(detail)">
               <lucide-angular [img]="ClipboardList" [size]="14" /> Asignar
-            </button>
-            <button
-              class="flex-1 flex items-center justify-center gap-1 border rounded-lg px-3 py-2 text-sm hover:bg-gray-50 transition-colors"
+            </rt-button>
+            <rt-button
+              variant="secondary"
+              size="sm"
+              class="flex-1"
               (click)="viewRouteDetail(detail)"
             >
               <lucide-angular [img]="MapPin" [size]="14" /> Ver detalle
-            </button>
+            </rt-button>
           </div>
 
           <!-- Paradas base -->
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-semibold text-gray-500 tracking-widest">PARADAS BASE</span>
+              <span class="text-xs font-semibold text-(--rt-text-muted) tracking-widest"
+                >PARADAS BASE</span
+              >
               <rt-button variant="secondary" size="sm" (click)="addStop(detail)">
                 <lucide-angular [img]="Plus" [size]="16" />
                 Agregar
@@ -227,44 +224,47 @@
             </div>
 
             @if (detail.stops.length === 0) {
-              <p class="text-sm text-gray-400 text-center py-4">Sin paradas registradas</p>
+              <p class="text-sm text-(--rt-text-disabled) text-center py-4">
+                Sin paradas registradas
+              </p>
             } @else {
               <ul class="flex flex-col max-h-[300px] overflow-y-auto pr-1">
                 @for (stop of detail.stops; track stop.id) {
                   <li
-                    class="flex items-start gap-3 py-3 border-b last:border-0 rounded px-1 cursor-pointer transition-colors hover:bg-gray-50"
-                    [class.bg-blue-50]="selectedStop()?.id === stop.id"
+                    class="flex items-start gap-3 py-3 border-b border-(--rt-border-light) last:border-0 rounded px-1 cursor-pointer transition-colors hover:bg-(--rt-bg-surface-hover)"
+                    [class.bg-rt-primary-50]="selectedStop()?.id === stop.id"
+                    [class.dark:bg-rt-primary-900]="selectedStop()?.id === stop.id"
                     (click)="selectStop(stop)"
                   >
                     <!-- Número -->
                     <span
                       class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0 transition-colors"
-                      [class.border-blue-400]="selectedStop()?.id === stop.id"
-                      [class.text-blue-600]="selectedStop()?.id === stop.id"
-                      [class.border-gray-300]="selectedStop()?.id !== stop.id"
+                      [class.border-rt-primary-400]="selectedStop()?.id === stop.id"
+                      [class.text-rt-primary-600]="selectedStop()?.id === stop.id"
+                      [class.dark:text-rt-primary-300]="selectedStop()?.id === stop.id"
+                      [class.border-(--rt-border-default)]="selectedStop()?.id !== stop.id"
                     >
                       {{ stop.stopOrder }}
                     </span>
 
                     <!-- Info -->
                     <div class="flex flex-col gap-0.5 flex-1">
-                      <strong class="text-sm">{{ stop.waypoint.name }}</strong>
-                      <span class="text-xs text-gray-500">
+                      <strong class="text-sm text-(--rt-text-primary)">{{
+                        stop.waypoint.name
+                      }}</strong>
+                      <span class="text-xs text-(--rt-text-muted)">
                         {{ stop.waypoint.address }}
                       </span>
-                      <span class="text-xs text-gray-400">
+                      <span class="text-xs text-(--rt-text-disabled)">
                         {{ stop.waypoint.zone }} · {{ stop.waypoint.visitFrequency }}
                       </span>
                       <!-- Tag frecuencia -->
-                      <span
-                        class="text-xs px-2 py-0.5 rounded-full w-fit mt-0.5"
-                        [class.bg-gray-100]="stop.waypoint.visitFrequency !== 'daily'"
-                        [class.text-gray-600]="stop.waypoint.visitFrequency !== 'daily'"
-                        [class.bg-orange-100]="stop.waypoint.visitFrequency === 'daily'"
-                        [class.text-orange-700]="stop.waypoint.visitFrequency === 'daily'"
+                      <rt-badge
+                        [variant]="stop.waypoint.visitFrequency === 'daily' ? 'warning' : 'neutral'"
+                        size="sm"
                       >
                         {{ stop.waypoint.visitFrequency === 'daily' ? 'prioritario' : 'regular' }}
-                      </span>
+                      </rt-badge>
                     </div>
                   </li>
                 }
@@ -272,18 +272,16 @@
             }
           </div>
         </div>
-      </div>
+      </rt-card>
     } @else if (routeDetailResource.isLoading()) {
       <!-- Skeleton -->
-      <div
-        class="order-last lg:order-first lg:w-[380px] border rounded-xl p-4 animate-pulse bg-white"
-      >
-        <div class="h-5 bg-gray-200 rounded w-3/4 mb-3"></div>
-        <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
-        <div class="h-20 bg-gray-100 rounded mb-3"></div>
-        <div class="h-8 bg-gray-200 rounded mb-2"></div>
-        <div class="h-8 bg-gray-200 rounded"></div>
-      </div>
+      <rt-card variant="static" class="order-last lg:order-first lg:w-[380px]">
+        <rt-skeleton width="75%" height="1.25rem" />
+        <rt-skeleton width="50%" height="1rem" />
+        <rt-skeleton variant="rect" height="5rem" />
+        <rt-skeleton height="2rem" />
+        <rt-skeleton height="2rem" />
+      </rt-card>
     }
   </div>
 }

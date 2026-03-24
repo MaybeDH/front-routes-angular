@@ -12,6 +12,10 @@ import { EMPTY, tap } from 'rxjs';
 import { Route } from '../../../../models/route/route.model';
 import { RouteService } from '../../services/route.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
+import { RtCard } from '../../../../shared/components/rt-card/rt-card';
+
+import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 import {
   ChevronDown,
   ChevronLeft,
@@ -29,7 +33,7 @@ import { RouteMap } from '../../components/route-map/route-map';
 
 @Component({
   selector: 'app-search-route',
-  imports: [RtButton, LucideAngularModule, RouteMap],
+  imports: [RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, RouteMap],
   templateUrl: './search-route.html',
   styles: `
     :host {
