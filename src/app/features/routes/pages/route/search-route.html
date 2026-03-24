@@ -36,7 +36,7 @@
   <!-- PANEL DE FILTROS -->
   @if (isFilterPanelOpen()) {
     <div
-      class="absolute right-0 top-12 z-50 bg-white border border-gray-200 rounded-xl shadow-lg p-4 w-64"
+      class="absolute right-0 top-12 z-1000 bg-white border border-gray-200 rounded-xl shadow-lg p-4 w-64"
     >
       <div class="flex items-center justify-between mb-3">
         <span class="text-sm font-semibold">Filtros</span>
@@ -90,7 +90,7 @@
 
   <div
     #tabsContainer
-    class="flex overflow-x-auto gap-2 py-2 scrollbar-hide"
+    class="w-full flex overflow-x-auto gap-2 py-2 scrollbar-hide"
     (scroll)="updateScrollState()"
   >
     @for (route of filteredRoutes(); track route.id) {
@@ -126,7 +126,7 @@
 @if (selectedRoute(); as route) {
   <div class="flex flex-col lg:flex-row gap-4">
     <!-- MAPA -->
-    <div class="order-first lg:order-last lg:flex-1 rounded-xl overflow-hidden h-72 lg:h-[600px]">
+    <div id="route-map" class="order-first lg:order-last lg:flex-1 rounded-xl overflow-hidden h-72 lg:h-[600px]">
       <app-route-map
         [stops]="routeDetailResource.value()?.data?.stops ?? []"
         [geometry]="routeDetailResource.value()?.data?.geometry ?? null"
