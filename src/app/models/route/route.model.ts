@@ -1,10 +1,11 @@
 import { Waypoint } from '../waypoint/waypoint.model';
+import { RouteStatus } from './route-status.enum';
 
 export interface RouteFilter {
   search?: string;
   scheduledDate?: string;
   assignedUserId?: string;
-  status?: string;
+  status?: RouteStatus;
   page?: number;
   limit?: number;
 }
@@ -15,7 +16,7 @@ export interface Route {
   name: string;
   description?: string | null;
   scheduledDate: string;
-  status: 'planned' | 'in_progress' | 'completed' | 'cancelled';
+  status: RouteStatus;
 
   assignedUserId?: string | null;
   assignedUser?: RouteAssignedUser | null; // solo en getById

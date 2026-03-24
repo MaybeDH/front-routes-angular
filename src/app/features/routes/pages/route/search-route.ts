@@ -10,6 +10,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EMPTY, tap } from 'rxjs';
 import { Route } from '../../../../models/route/route.model';
+import { RouteStatus, RouteStatusBadge, RouteStatusLabel } from '../../../../models/route/route-status.enum';
 import { RouteService } from '../../services/route.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
@@ -56,6 +57,8 @@ export default class SearchRoute {
   protected readonly Pencil = Pencil;
   protected readonly ClipboardList = ClipboardList;
   protected readonly MapPin = MapPin;
+  protected readonly RouteStatusLabel = RouteStatusLabel;
+  protected readonly RouteStatusBadge = RouteStatusBadge;
 
   // ── ViewChild (signal-based, Angular 17+) ────────────────────────────────
 
@@ -71,13 +74,8 @@ export default class SearchRoute {
 
   protected searchTerm = signal('');
   protected isFilterPanelOpen = signal(false);
-  protected availableStatuses = signal<string[]>([
-    'planned',
-    'in_progress',
-    'completed',
-    'cancelled',
-  ]);
-  protected selectedStatuses = signal<string[]>([]);
+  protected availableStatuses = signal<RouteStatus[]>(Object.values(RouteStatus));
+  protected selectedStatuses = signal<RouteStatus[]>([]);
 
   protected hasActiveFilters = computed(() => this.selectedStatuses().length > 0);
 
@@ -131,7 +129,7 @@ export default class SearchRoute {
     this.isFilterPanelOpen.update((v) => !v);
   }
 
-  protected toggleStatusFilter(status: string): void {
+  protected toggleStatusFilter(status: RouteStatus): void {
     this.selectedStatuses.update((current) => {
       const exists = current.includes(status);
       return exists ? current.filter((s) => s !== status) : [...current, status];
