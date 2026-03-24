@@ -22,7 +22,6 @@ import {
   ChevronRight,
   ChevronUp,
   ClipboardList,
-  Edit,
   ListFilterPlus,
   LucideAngularModule,
   MapPin,
@@ -35,11 +34,7 @@ import { RouteMap } from '../../components/route-map/route-map';
   selector: 'app-search-route',
   imports: [RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, RouteMap],
   templateUrl: './search-route.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SearchRoute {

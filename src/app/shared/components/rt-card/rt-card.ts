@@ -12,6 +12,7 @@ export type RtCardVariant = 'default' | 'static' | 'accent';
   standalone: true,
   templateUrl: './rt-card.html',
   styleUrl: './rt-card.css',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RtCard {

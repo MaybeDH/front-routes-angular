@@ -120,11 +120,11 @@
 
 <!-- DETALLE -->
 @if (selectedRoute(); as route) {
-  <div class="flex flex-col lg:flex-row gap-4">
+  <div class="flex flex-col lg:flex-row gap-4 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
     <!-- MAPA -->
     <div
       id="route-map"
-      class="order-first lg:order-last lg:flex-1 rounded-rt-xl overflow-hidden h-72 lg:h-[600px]"
+      class="order-first lg:order-last lg:flex-1 rounded-rt-xl overflow-hidden h-72 lg:h-auto"
     >
       <app-route-map
         [stops]="routeDetailResource.value()?.data?.stops ?? []"
@@ -228,7 +228,7 @@
                 Sin paradas registradas
               </p>
             } @else {
-              <ul class="flex flex-col max-h-[300px] overflow-y-auto pr-1">
+              <ul class="flex flex-col overflow-y-auto pr-1">
                 @for (stop of detail.stops; track stop.id) {
                   <li
                     class="flex items-start gap-3 py-3 border-b border-(--rt-border-light) last:border-0 rounded px-1 cursor-pointer transition-colors hover:bg-(--rt-bg-surface-hover)"
