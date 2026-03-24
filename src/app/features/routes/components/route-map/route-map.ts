@@ -12,6 +12,7 @@ import {
   GEOJSON_LAT_INDEX,
   GEOJSON_LNG_INDEX,
 } from '../../../../core/constants/map.constants';
+import * as polylineDecoder from '@mapbox/polyline';
 
 @Component({
   selector: 'app-route-map',
@@ -30,7 +31,7 @@ export class RouteMap {
   // ── Inputs ────────────────────────────────────────────────────────────────
 
   stops = input<RouteStop[]>([]);
-
+  geometry = input<any>(null);
   mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
 
   // ── Estado interno ────────────────────────────────────────────────────────
@@ -43,6 +44,7 @@ export class RouteMap {
   constructor() {
     effect(() => {
       const currentStops = this.stops();
+      const currentGeometry = this.geometry();
       const currentMap = this.map();
       if (!currentMap) return;
 
@@ -50,7 +52,7 @@ export class RouteMap {
 
       if (currentStops.length === 0) return;
 
-      this.drawRoute(currentMap, currentStops);
+      this.drawRoute(currentMap, currentStops, currentGeometry);
     });
   }
 
@@ -62,21 +64,32 @@ export class RouteMap {
 
   // ── Dibujar ruta ──────────────────────────────────────────────────────────
 
-  private drawRoute(map: L.Map, stops: RouteStop[]): void {
+  private drawRoute(map: L.Map, stops: RouteStop[], geometry: string | null): void {
     const coords: L.LatLngExpression[] = stops.map((stop) => [
       stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX], // latitud — GeoJSON: [lng, lat], Leaflet: [lat, lng]
       stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX], // longitud
     ]);
 
-    // Polyline punteada amarilla
-    const polyline = L.polyline(coords, {
-      color: '#FACC15',
-      weight: 3,
-      dashArray: '8, 8',
-      opacity: 0.9,
-    }).addTo(map);
-
-    this.layers.push(polyline);
+    if (geometry) {
+      const decoded = polylineDecoder.decode(geometry);
+      const geoLayer = L.polyline(decoded, {
+          color: '#3B82F6',
+          weight: 3,
+          // dashArray: '8, 8',
+          opacity: 0.9,
+        
+      }).addTo(map);
+      this.layers.push(geoLayer);
+    } else {
+      // Fallback: línea recta entre stops (geometry aún no calculado)
+      const polyline = L.polyline(coords, {
+        color: '#FACC15',
+        weight: 3,
+        dashArray: '8, 8',
+        opacity: 0.9,
+      }).addTo(map);
+      this.layers.push(polyline);
+    }
 
     // Markers numerados
     stops.forEach((stop, index) => {

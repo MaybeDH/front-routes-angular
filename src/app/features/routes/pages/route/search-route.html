@@ -127,7 +127,10 @@
   <div class="flex flex-col lg:flex-row gap-4">
     <!-- MAPA -->
     <div class="order-first lg:order-last lg:flex-1 rounded-xl overflow-hidden h-72 lg:h-[600px]">
-      <app-route-map [stops]="routeDetailResource.value()?.data?.stops ?? []" />
+      <app-route-map
+        [stops]="routeDetailResource.value()?.data?.stops ?? []"
+        [geometry]="routeDetailResource.value()?.data?.geometry ?? null"
+      />
     </div>
 
     <!-- CARD -->
