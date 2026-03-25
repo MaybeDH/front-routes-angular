@@ -10,7 +10,11 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EMPTY, tap } from 'rxjs';
 import { Route } from '../../../../models/route/route.model';
-import { RouteStatus, RouteStatusBadge, RouteStatusLabel } from '../../../../models/route/route-status.enum';
+import {
+  RouteStatus,
+  RouteStatusBadge,
+  RouteStatusLabel,
+} from '../../../../models/route/route-status.enum';
 import { RouteService } from '../../services/route.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
@@ -31,12 +35,19 @@ import {
 } from 'lucide-angular';
 import { RouteMap } from '../../components/route-map/route-map';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DialogService } from '../../../../shared/dialog/dialog.service';
+import { AddStopsDialogData } from './components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
+import { AddStopsDialog } from './components/add-stops-dialog/add-stops-dialog';
+// import { AddStopsDialog } from './components/dialog-add-stops/add-stops-dialog';
+// import { AddStopsDialogData } from './components/dialog-add-stops/interfaces/add-stops-dialog-data.interface';
 
 @Component({
   selector: 'app-search-route',
   imports: [RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, RouteMap],
   templateUrl: './search-route.html',
-  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md' },
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SearchRoute {
@@ -45,6 +56,7 @@ export default class SearchRoute {
   private readonly routeService = inject(RouteService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly #dialogService = inject(DialogService);
 
   // ── Lucide icons ──────────────────────────────────────────────────────────
 
@@ -198,7 +210,14 @@ export default class SearchRoute {
   }
 
   protected addStop(route: Route): void {
-    // this.dialog.open(AgregarParadaComponent, { data: { routeId: route.id } });
-    throw new Error('Method not implemented.');
+    const ref = this.#dialogService.open<AddStopsDialogData, boolean>(AddStopsDialog, {
+      data: { routeId: route.id },
+    });
+
+    ref.onClose((hasChanges) => {
+      if (hasChanges) {
+        this.routeDetailResource.reload();
+      }
+    });
   }
 }
