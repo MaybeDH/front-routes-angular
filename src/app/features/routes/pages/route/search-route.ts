@@ -38,8 +38,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DialogService } from '../../../../shared/dialog/dialog.service';
 import { AddStopsDialogData } from './components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
 import { AddStopsDialog } from './components/add-stops-dialog/add-stops-dialog';
-// import { AddStopsDialog } from './components/dialog-add-stops/add-stops-dialog';
-// import { AddStopsDialogData } from './components/dialog-add-stops/interfaces/add-stops-dialog-data.interface';
 
 @Component({
   selector: 'app-search-route',
