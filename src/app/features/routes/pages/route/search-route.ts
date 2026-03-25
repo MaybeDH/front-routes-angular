@@ -10,15 +10,23 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EMPTY, tap } from 'rxjs';
 import { Route } from '../../../../models/route/route.model';
+import {
+  RouteStatus,
+  RouteStatusBadge,
+  RouteStatusLabel,
+} from '../../../../models/route/route-status.enum';
 import { RouteService } from '../../services/route.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
+import { RtCard } from '../../../../shared/components/rt-card/rt-card';
+
+import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   ClipboardList,
-  Edit,
   ListFilterPlus,
   LucideAngularModule,
   MapPin,
@@ -26,22 +34,27 @@ import {
   Plus,
 } from 'lucide-angular';
 import { RouteMap } from '../../components/route-map/route-map';
+import { ActivatedRoute, Router } from '@angular/router';
+import { DialogService } from '../../../../shared/dialog/dialog.service';
+import { AddStopsDialogData } from './components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
+import { AddStopsDialog } from './components/add-stops-dialog/add-stops-dialog';
 
 @Component({
   selector: 'app-search-route',
-  imports: [RtButton, LucideAngularModule, RouteMap],
+  imports: [RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, RouteMap],
   templateUrl: './search-route.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SearchRoute {
   // ── Servicios ────────────────────────────────────────────────────────────
 
   private readonly routeService = inject(RouteService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly #dialogService = inject(DialogService);
 
   // ── Lucide icons ──────────────────────────────────────────────────────────
 
@@ -54,6 +67,8 @@ export default class SearchRoute {
   protected readonly Pencil = Pencil;
   protected readonly ClipboardList = ClipboardList;
   protected readonly MapPin = MapPin;
+  protected readonly RouteStatusLabel = RouteStatusLabel;
+  protected readonly RouteStatusBadge = RouteStatusBadge;
 
   // ── ViewChild (signal-based, Angular 17+) ────────────────────────────────
 
@@ -69,13 +84,8 @@ export default class SearchRoute {
 
   protected searchTerm = signal('');
   protected isFilterPanelOpen = signal(false);
-  protected availableStatuses = signal<string[]>([
-    'planned',
-    'in_progress',
-    'completed',
-    'cancelled',
-  ]);
-  protected selectedStatuses = signal<string[]>([]);
+  protected availableStatuses = signal<RouteStatus[]>(Object.values(RouteStatus));
+  protected selectedStatuses = signal<RouteStatus[]>([]);
 
   protected hasActiveFilters = computed(() => this.selectedStatuses().length > 0);
 
@@ -129,7 +139,7 @@ export default class SearchRoute {
     this.isFilterPanelOpen.update((v) => !v);
   }
 
-  protected toggleStatusFilter(status: string): void {
+  protected toggleStatusFilter(status: RouteStatus): void {
     this.selectedStatuses.update((current) => {
       const exists = current.includes(status);
       return exists ? current.filter((s) => s !== status) : [...current, status];
@@ -178,9 +188,8 @@ export default class SearchRoute {
 
   // ── Acciones del card ─────────────────────────────────────────────────────
 
-  protected navigateTo(): void {
-    // this.router.navigate(['/rutas/nueva']);
-    throw new Error('Method not implemented.');
+  protected navigateTo(id: string = '0'): void {
+    this.router.navigate(['..', id], { relativeTo: this.route });
   }
 
   protected editRoute(route: Route): void {
@@ -199,7 +208,14 @@ export default class SearchRoute {
   }
 
   protected addStop(route: Route): void {
-    // this.dialog.open(AgregarParadaComponent, { data: { routeId: route.id } });
-    throw new Error('Method not implemented.');
+    const ref = this.#dialogService.open<AddStopsDialogData, boolean>(AddStopsDialog, {
+      data: { routeId: route.id },
+    });
+
+    ref.onClose((hasChanges) => {
+      if (hasChanges) {
+        this.routeDetailResource.reload();
+      }
+    });
   }
 }

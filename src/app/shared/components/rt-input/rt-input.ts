@@ -5,6 +5,7 @@ import {
   computed,
   output,
   forwardRef,
+  signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
@@ -37,7 +38,7 @@ export class RtInput implements ControlValueAccessor {
   readonly inputId = computed(() => `rt-input-${this.instanceId}`);
   readonly errorId = computed(() => `rt-input-error-${this.instanceId}`);
 
-  value = '';
+  value = signal('');
   onChange: (value: string) => void = () => {};
   onTouched: () => void = () => {};
 
@@ -51,12 +52,12 @@ export class RtInput implements ControlValueAccessor {
 
   onInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    this.value = target.value;
-    this.onChange(this.value);
+    this.value.set(target.value);
+    this.onChange(this.value());
   }
 
   writeValue(value: string): void {
-    this.value = value ?? '';
+    this.value.set(value ?? '');
   }
 
   registerOnChange(fn: (value: string) => void): void {

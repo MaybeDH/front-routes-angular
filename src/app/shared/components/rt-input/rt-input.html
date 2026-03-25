@@ -10,7 +10,7 @@
     [class]="inputClasses()"
     [attr.aria-invalid]="error() || null"
     [attr.aria-describedby]="error() && errorMessage() ? errorId() : null"
-    [value]="value"
+    [value]="value()"
     (input)="onInput($event)"
     (blur)="onTouched()"
   />

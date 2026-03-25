@@ -1,0 +1,71 @@
+@reference "../../../../../../../styles/tailwind.css";
+
+.asd-shell {
+  @apply relative w-full p-6 rounded-2xl;
+  background: var(--rt-bg-surface);
+  box-shadow: var(--shadow-rt-xl);
+}
+
+.asd-close-btn {
+  @apply absolute top-5 right-5 transition-colors;
+  color: var(--rt-text-muted);
+
+  &:hover {
+    color: var(--rt-text-secondary);
+  }
+}
+
+.asd-title {
+  @apply text-xl font-semibold mb-5;
+  color: var(--rt-text-primary);
+}
+
+/* Selected chips area */
+.asd-selected {
+  @apply flex flex-wrap gap-2 mb-4 p-3 rounded-xl border;
+  background: var(--rt-bg-surface-secondary);
+  border-color: var(--rt-border-light);
+}
+
+/* Waypoint list */
+.asd-list {
+  @apply space-y-3 mb-6 max-h-72 overflow-y-auto pr-1;
+}
+
+.asd-item {
+  @apply flex items-center justify-between rounded-xl px-4 py-3.5 border transition-colors;
+  border-color: var(--rt-border-light);
+
+  &:hover {
+    border-color: var(--rt-border-default);
+  }
+}
+
+.asd-item__info {
+  @apply flex items-start gap-2.5;
+  color: var(--rt-text-secondary);
+}
+
+.asd-item__name {
+  @apply text-sm font-medium leading-tight;
+  color: var(--rt-text-primary);
+}
+
+.asd-item__address {
+  @apply text-xs mt-0.5;
+  color: var(--rt-text-muted);
+}
+
+.asd-skeleton-row {
+  @apply flex items-center justify-between rounded-xl px-4 py-3.5 border;
+  border-color: var(--rt-border-light);
+}
+
+.asd-empty {
+  @apply flex justify-center py-8 text-sm;
+  color: var(--rt-text-muted);
+}
+
+.asd-footer {
+  @apply flex gap-3;
+}

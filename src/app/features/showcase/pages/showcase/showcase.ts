@@ -30,6 +30,7 @@ import { ThemeService } from '../../../../core/services/theme.service';
   ],
   templateUrl: './showcase.html',
   styleUrl: './showcase.css',
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class Showcase {

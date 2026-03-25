@@ -1,47 +1,211 @@
-<form (submit)="onSubmit($event)" autocomplete="off" novalidate>
-  <!-- Nombre -->
-  <label for="name">Nombre de la ruta *</label>
-  <input [formField]="routeForm.name" type="text" id="name" />
+<div class="h-full overflow-y-auto">
+  <div class="px-5 pt-5 pb-2">
+    <h4>
+      {{ routeId() === '0' ? 'Nueva ruta' : 'Editar ruta' }}
+    </h4>
+    <p class="rt-text-secondary">
+      {{
+        routeId() === '0' ? 'Completa los datos de la nueva ruta' : 'Modifica los datos de la ruta'
+      }}
+    </p>
+  </div>
+  <form (submit)="onSubmit($event)" autocomplete="off" novalidate>
+    <!-- Header Section: DATOS GENERALES -->
+    <div class="px-5 pt-5 pb-4">
+      <p class="text-[10px] font-bold tracking-widest uppercase mb-4">Datos Generales</p>
 
-  <!-- Descripción -->
-  <label for="description">Descripción</label>
-  <textarea [formField]="routeForm.description" id="description" ></textarea>
+      <!-- Nombre de la ruta -->
+      <div class="mb-4">
+        <rt-input
+          [formField]="routeForm.name"
+          type="text"
+          label="Nombre de la ruta"
+          placeholder="Ej. Ruta Miércoles"
+          size="md"
+        />
+        @if (routeForm.name().touched() && !routeForm.name().valid()) {
+          @for (error of routeForm.name().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
+      </div>
 
-  <!-- Fecha programada -->
-  <label for="scheduledDate">Fecha programada *</label>
-  <input [formField]="routeForm.scheduledDate" type="date" id="scheduledDate" />
+      <!-- Fecha programada -->
+      <div class="mb-2">
+        <rt-input
+          [formField]="routeForm.scheduledDate"
+          type="date"
+          label="Fecha programada"
+          size="md"
+        />
+        @if (routeForm.scheduledDate().touched() && !routeForm.scheduledDate().valid()) {
+          @for (error of routeForm.scheduledDate().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
+      </div>
 
-  <!-- Usuario asignado -->
-  <label for="assignedUserId">Usuario asignado</label>
-  <input [formField]="routeForm.assignedUserId" type="text" id="assignedUserId" />
+      <!-- Conductor por defecto -->
+      <div class="mb-4 relative">
+        <rt-input
+          [formField]="routeForm.assignedUserName"
+          type="text"
+          label="Conductor de defecto"
+          placeholder="Sin asignar"
+          size="md"
+          (click)="showUserSelector.set(!showUserSelector())"
+        />
 
-  <!-- Waypoints (IDs separados por coma) -->
-  <!-- <label for="waypointIds">Waypoints (IDs separados por coma)</label> -->
-  <!-- <input [formField]="routeForm.waypointIds" type="text" id="waypointIds" placeholder="wp1, wp2, wp3" /> -->
+        <!-- Botón limpiar selección -->
+        @if (selectedUser()) {
+          <button type="button" (click)="clearUser()" class="absolute right-3 top-[34px]">
+            <lucide-angular [img]="X" [size]="14" />
+          </button>
+        }
 
-  <!-- Optimizar orden -->
-  <label>
-    <input [formField]="routeForm.optimizeOrder" type="checkbox" id="optimizeOrder"/>
-    Optimizar orden
-  </label>
+        @if (routeForm.assignedUserId().touched() && !routeForm.assignedUserId().valid()) {
+          @for (error of routeForm.assignedUserId().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
 
-  <!-- Latitud inicial -->
-  <label for="startLatitud">Latitud inicial</label>
-  <input [formField]="routeForm.startLatitud" type="number" id="startLatitud" step="any" />
+        <!-- Dropdown -->
+        @if (showUserSelector()) {
+          <div
+            class="absolute z-10 mt-1 w-full rt-bg-surface border border-rt-primary-200 dark:border-rt-primary-800 rounded-md shadow-lg max-h-52 overflow-y-auto"
+          >
+            @if (usersData.isLoading()) {
+              <p class="px-3 py-3 text-sm text-gray-400">Cargando usuarios...</p>
+            } @else if (usersData.error()) {
+              <p class="px-3 py-3 text-sm text-red-500">Error al cargar usuarios</p>
+            } @else {
+              @for (user of usersData.value(); track user.id) {
+                <button
+                  type="button"
+                  (click)="selectUser(user)"
+                  class="w-full text-left px-3 py-2 text-sm transition-colors"
+                  [class.bg-yellow-50]="selectedUser()?.id === user.id"
+                  [class.font-medium]="selectedUser()?.id === user.id"
+                >
+                  {{ user.fullName }}
+                  <span class="block text-xs">{{ user.email }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
 
-  <!-- Longitud inicial -->
-  <label for="startLongitud">Longitud inicial</label>
-  <input [formField]="routeForm.startLongitud" type="number" id="startLongitud" step="any" />
+    <!-- PARADAS BASE Section -->
+    <div class="px-5 pt-5 pb-4">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-[10px] font-bold tracking-widest uppercase">Paradas Base</p>
+        <div class="flex gap-2">
+          <rt-button variant="accent" size="sm" class="flex">
+            <lucide-angular [img]="Plus" [size]="14" />
+            Agregar Punto de Partida</rt-button>
+        </div>
+      </div>
 
-  <!-- Notas -->
-  <label for="notes">Notas</label>
-  <textarea [formField]="routeForm.notes" id="notes" ></textarea>
+      <!-- Coordenadas -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <rt-input
+            [formField]="routeForm.startLatitude"
+            type="number"
+            label="Latitud inicial"
+            placeholder="0.000000"
+            size="md"
+          />
+          @if (routeForm.startLatitude().touched() && !routeForm.startLatitude().valid()) {
+            @for (error of routeForm.startLatitude().errors(); track error) {
+              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+            }
+          }
+        </div>
+        <div>
+          <rt-input
+            [formField]="routeForm.startLongitude"
+            type="number"
+            label="Longitud inicial"
+            placeholder="0.000000"
+            size="md"
+          />
+          @if (routeForm.startLongitude().touched() && !routeForm.startLongitude().valid()) {
+            @for (error of routeForm.startLongitude().errors(); track error) {
+              <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+            }
+          }
+        </div>
+      </div>
 
-  <!-- Enviar -->
-  <button type="submit">Crear ruta</button>
-</form>
+      <!-- Optimizar orden -->
 
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="flex items-center text-sm font-medium gap-1">
+            <lucide-angular [img]="Sparkle" [size]="14" />
+            Optimizar orden
+          </span>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            id="optimizeOrder"
+            class="sr-only peer"
+            [checked]="routeForm.optimizeOrder().value()"
+            (change)="toggleOptimizeOrder($any($event.target).checked)"
+          />
+          <div
+            class="w-10 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-yellow-400 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-200 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-yellow-400"
+          ></div>
+        </label>
+      </div>
+    </div>
 
-<pre>
+    <!-- Descripción y Notas -->
+    <div class="px-5 pt-4 pb-4">
+      <div class="mb-3">
+        <rt-input
+          [formField]="routeForm.description"
+          type="textarea"
+          label="Descripción"
+          placeholder="Ruta que cubre capitona y itapalla"
+          size="md"
+        />
+        @if (routeForm.description().touched() && !routeForm.description().valid()) {
+          @for (error of routeForm.description().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
+      </div>
+
+      <div>
+        <rt-input
+          [formField]="routeForm.notes"
+          type="textarea"
+          label="Notas"
+          placeholder="Observaciones adicionales..."
+          size="md"
+        />
+        @if (routeForm.notes().touched() && !routeForm.notes().valid()) {
+          @for (error of routeForm.notes().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Footer: Acciones -->
+    <div class="flex items-center gap-3 px-5 py-4">
+      <rt-button variant="secondary" size="md" class="flex-1" (click)="goBack()"
+        >Cancelar</rt-button
+      >
+      <rt-button variant="accent" size="md" class="flex-1" type="submit">Guardar</rt-button>
+    </div>
+  </form>
+  <pre>
   {{routeForm().value() | json}}
 </pre>
+</div>

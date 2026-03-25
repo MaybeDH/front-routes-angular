@@ -2,6 +2,9 @@
 @reference "../../../../styles/tailwind.css";
 
 .rt-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   background-color: var(--rt-bg-surface);
   border: 1px solid var(--rt-border-light);
   border-radius: var(--radius-rt-lg);
@@ -36,6 +39,9 @@
 
 .rt-card__body {
   @apply p-rt-md;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .rt-card__footer {

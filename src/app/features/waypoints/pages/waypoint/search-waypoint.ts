@@ -28,11 +28,7 @@ import { DialogVariant } from '../../../../shared/dialog/dialog.models';
   selector: 'app-search-waypoint',
   imports: [WaypointMapPopup, LucideAngularModule, RtButton, RtCard, RtSkeleton, RtPaginator],
   templateUrl: './search-waypoint.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })
 export default class SearchWaypoint {
   readonly #dialogService = inject(DialogService);

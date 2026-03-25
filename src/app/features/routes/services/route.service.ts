@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { CreateRouteDto } from '../../../models/route/dtos/request/create-route.dto';
 import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
 import { RouteFilter, Route } from '../../../models/route/route.model';
+import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
 
 const baseUrl = `${environment.baseUrl}/route`;
 
@@ -37,11 +38,29 @@ export class RouteService {
     return this.http.post<any>(`${baseUrl}`, dto);
   }
 
-  // public update(id: string, dto: CreateWaypointDto): Observable<Waypoint> {
-  //   return this.http.put<Waypoint>(`${baseUrl}/${id}`, dto);
-  // }
+  public update(id: string, dto: CreateRouteDto): Observable<ApiSuccessResponse<Route>> {
+    return this.http.put<ApiSuccessResponse<Route>>(`${baseUrl}/${id}`, dto);
+  }
 
   public delete(id: string): Observable<void> {
     return this.http.delete<void>(`${baseUrl}/${id}`);
+  }
+
+  public getAvailableWaypoints(
+    routeId: string,
+  ): Observable<ApiSuccessResponse<AvailableWaypoint[]>> {
+    return this.http.get<ApiSuccessResponse<AvailableWaypoint[]>>(
+      `${baseUrl}/${routeId}/available-waypoints`,
+    );
+  }
+
+  public addStop(
+    routeId: string,
+    waypointId: string,
+  ): Observable<ApiSuccessResponse<{ id: string }>> {
+    return this.http.post<ApiSuccessResponse<{ id: string }>>(
+      `${baseUrl}/${routeId}/stops/${waypointId}`,
+      {},
+    );
   }
 }
