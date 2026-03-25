@@ -15,11 +15,13 @@ import { catchError, map, of, tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
-import { LucideAngularModule, Plus, Sparkle } from 'lucide-angular';
+import { LucideAngularModule, Plus, Sparkle, X } from 'lucide-angular';
+import { UserService } from '../../../tenant/service/user.service';
+import { User } from '../../../../models/user.model';
 
 @Component({
   selector: 'route-page',
-  imports: [FormField, RtButton, RtInput, LucideAngularModule],
+  imports: [FormField, RtButton, RtInput, LucideAngularModule, JsonPipe],
   templateUrl: './route.html',
   styles: `
     :host {
@@ -33,22 +35,28 @@ export default class Route {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly routeService = inject(RouteService);
+  private readonly userService = inject(UserService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly routeId = input.required<string>();
 
   protected readonly Plus = Plus;
   protected readonly Sparkle = Sparkle;
+  protected readonly X = X;
   protected model = signal({
     name: '',
     scheduledDate: '',
     description: '',
     assignedUserId: '',
+    assignedUserName: '',
     optimizeOrder: false,
     startLatitude: 0,
     startLongitude: 0,
     notes: '',
   });
+
+  protected showUserSelector = signal(false);
+  protected selectedUser = signal<User | null>(null);
 
   protected routeForm = form(this.model, (path) => {
     required(path.name, {
@@ -90,6 +98,25 @@ export default class Route {
     },
   });
 
+  protected usersData = rxResource({
+    stream: () => this.userService.getAll().pipe(map((r) => r.data.users)),
+  });
+
+
+  protected selectUser(user: User): void {
+    this.selectedUser.set(user);
+    this.model.update((m) => ({ 
+    ...m, 
+    assignedUserId: user.id,    // ← el ID va al modelo (se envía al backend)
+    assignedUserName: user.fullName  // ← necesitás agregar este campo al modelo
+  }));this.showUserSelector.set(false);
+  }
+
+  protected clearUser(): void {
+    this.selectedUser.set(null);
+    this.model.update((m) => ({ ...m, assignedUserId: '' }));
+  }
+
   goBack() {
     this.router.navigate(['/route/search-route'], { relativeTo: this.route });
   }
@@ -126,13 +153,14 @@ export default class Route {
     };
   }
 
-  private save(): void {
+  private save() {
     this.routeService
       .save(this.buildDto())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response) => {
+        next: (response) =>  {
           console.log('Ruta guardada:', response);
+          this.goBack()
         },
         error: (error) => {
           console.error('Error al guardar la ruta:', error);

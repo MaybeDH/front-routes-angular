@@ -30,22 +30,6 @@
         }
       </div>
 
-      <!-- TODO: decidir ocmo se agregara al Usuario asignado -->
-      <div class="mb-4">
-        <rt-input
-          [formField]="routeForm.assignedUserId"
-          type="text"
-          label="Conductor de defecto"
-          placeholder="Sin asignar"
-          size="md"
-        />
-        @if (routeForm.assignedUserId().touched() && !routeForm.assignedUserId().valid()) {
-          @for (error of routeForm.assignedUserId().errors(); track error) {
-            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
-          }
-        }
-      </div>
-
       <!-- Fecha programada -->
       <div class="mb-2">
         <rt-input
@@ -60,6 +44,57 @@
           }
         }
       </div>
+
+      <!-- Conductor por defecto -->
+      <div class="mb-4 relative">
+        <rt-input
+          [formField]="routeForm.assignedUserName"
+          type="text"
+          label="Conductor de defecto"
+          placeholder="Sin asignar"
+          size="md"
+          (click)="showUserSelector.set(!showUserSelector())"
+        />
+
+        <!-- Botón limpiar selección -->
+        @if (selectedUser()) {
+          <button type="button" (click)="clearUser()" class="absolute right-3 top-[34px]">
+            <lucide-angular [img]="X" [size]="14" />
+          </button>
+        }
+
+        @if (routeForm.assignedUserId().touched() && !routeForm.assignedUserId().valid()) {
+          @for (error of routeForm.assignedUserId().errors(); track error) {
+            <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+          }
+        }
+
+        <!-- Dropdown -->
+        @if (showUserSelector()) {
+          <div
+            class="absolute z-10 mt-1 w-full rt-bg-surface border border-rt-primary-200 dark:border-rt-primary-800 rounded-md shadow-lg max-h-52 overflow-y-auto"
+          >
+            @if (usersData.isLoading()) {
+              <p class="px-3 py-3 text-sm text-gray-400">Cargando usuarios...</p>
+            } @else if (usersData.error()) {
+              <p class="px-3 py-3 text-sm text-red-500">Error al cargar usuarios</p>
+            } @else {
+              @for (user of usersData.value(); track user.id) {
+                <button
+                  type="button"
+                  (click)="selectUser(user)"
+                  class="w-full text-left px-3 py-2 text-sm transition-colors"
+                  [class.bg-yellow-50]="selectedUser()?.id === user.id"
+                  [class.font-medium]="selectedUser()?.id === user.id"
+                >
+                  {{ user.fullName }}
+                  <span class="block text-xs">{{ user.email }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
     </div>
 
     <!-- PARADAS BASE Section -->
@@ -69,12 +104,7 @@
         <div class="flex gap-2">
           <rt-button variant="accent" size="sm" class="flex">
             <lucide-angular [img]="Plus" [size]="14" />
-            Agregar Punto de Partida</rt-button
-          >
-          <rt-button variant="accent" size="sm" class="flex-1">
-            <lucide-angular [img]="Plus" [size]="14" />
-            Agregar Nuevo</rt-button
-          >
+            Agregar Punto de Partida</rt-button>
         </div>
       </div>
 
@@ -175,4 +205,7 @@
       <rt-button variant="accent" size="md" class="flex-1" type="submit">Guardar</rt-button>
     </div>
   </form>
+  <pre>
+  {{routeForm().value() | json}}
+</pre>
 </div>

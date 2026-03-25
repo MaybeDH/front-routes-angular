@@ -3,7 +3,7 @@ export interface User {
   email: string;
   fullName: string;
   phone?: string;
-  platformRole: 'superadmin' | null;
+  platformRole?: 'superadmin' | null;
   isActive: boolean;
   lastLogin?: string;
   createdAt: string;
@@ -23,4 +23,9 @@ export interface AuthTokens {
 export interface LoginCredentials {
   email: string;
   password: string;
+}
+
+export interface UsersData {
+  users: User[];
+  total: number;
 }
