@@ -36,6 +36,7 @@ export interface Route {
   cancelReason?: string | null;
 
   stops: RouteStop[]; // solo en getById, getAll devuelve []
+  optimizeOrder?: boolean;
 }
 
 export interface RouteStop {

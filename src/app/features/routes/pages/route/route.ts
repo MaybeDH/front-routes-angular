@@ -13,16 +13,20 @@ import { CreateRouteDto } from '../../../../models/route/dtos/request/create-rou
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, of, tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { RtInput } from '../../../../shared/components/rt-input/rt-input';
+import { LucideAngularModule, Plus, Sparkle } from 'lucide-angular';
 
 @Component({
   selector: 'route-page',
-  imports: [FormField, JsonPipe],
+  imports: [FormField, RtButton, RtInput, LucideAngularModule],
   templateUrl: './route.html',
   styles: `
     :host {
       display: block;
     }
   `,
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class Route {
@@ -33,15 +37,16 @@ export default class Route {
 
   readonly routeId = input.required<string>();
 
+  protected readonly Plus = Plus;
+  protected readonly Sparkle = Sparkle;
   protected model = signal({
     name: '',
     scheduledDate: '',
     description: '',
     assignedUserId: '',
-    // stops: [],
     optimizeOrder: false,
-    startLatitud: 0,
-    startLongitud: 0,
+    startLatitude: 0,
+    startLongitude: 0,
     notes: '',
   });
 
@@ -71,10 +76,9 @@ export default class Route {
             scheduledDate: route.scheduledDate,
             description: route.description ?? '',
             assignedUserId: route.assignedUserId ?? '',
-            // waypointIds: route.stops ?? [],
-            // optimizeOrder: route.contactPhone ?? '',
-            // startLatitud: route.zone ?? '',
-            // startLongitud: route.visitFrequency as VisitFrequency,
+            optimizeOrder: route.optimizeOrder ?? false,
+            startLatitude: route.startLatitude ?? 0,
+            startLongitude: route.startLongitude ?? 0,
             notes: route.notes ?? '',
           });
         }),
@@ -88,15 +92,16 @@ export default class Route {
 
   goBack() {
     this.router.navigate(['/route/search-route'], { relativeTo: this.route });
-    throw new Error('Method not implemented.');
+  }
+  protected toggleOptimizeOrder(checked: boolean): void {
+    this.model.update((m) => ({ ...m, optimizeOrder: checked }));
   }
 
-  onSubmit(event: SubmitEvent) {
+  onSubmit(event: SubmitEvent): void {
     event.preventDefault();
 
-    if (!this.routeForm().valid()) {
-      return;
-    }
+    if (!this.routeForm().valid()) return;
+
     const routeId = this.routeId();
 
     if (!routeId || routeId === '0') {
@@ -114,23 +119,25 @@ export default class Route {
       scheduledDate: data.scheduledDate,
       ...(data.description && { description: data.description }),
       ...(data.assignedUserId && { assignedUserId: data.assignedUserId }),
-      // ...(data.stops && { waypointIds: data.stops }),
       ...(data.optimizeOrder && { optimizeOrder: data.optimizeOrder }),
-      ...(data.startLatitud && { startLatitud: data.startLatitud }),
-      ...(data.startLongitud && { startLongitud: data.startLongitud }),
+      ...(data.startLatitude && { startLatitud: data.startLatitude }),
+      ...(data.startLongitude && { startLongitud: data.startLongitude }),
       ...(data.notes && { notes: data.notes }),
     };
   }
 
-  private save() {
-    this.routeService.save(this.buildDto()).subscribe({
-      next: (response) => {
-        console.log('Ruta guardada:', response);
-      },
-      error: (error) => {
-        console.error('Error al guardar la ruta:', error);
-      },
-    });
+  private save(): void {
+    this.routeService
+      .save(this.buildDto())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          console.log('Ruta guardada:', response);
+        },
+        error: (error) => {
+          console.error('Error al guardar la ruta:', error);
+        },
+      });
   }
 
   private update(id: string) {
@@ -140,6 +147,7 @@ export default class Route {
       .subscribe({
         next: () => this.goBack(),
         error: (err) => {
+          console.error('Error al actualizar:', err);
           // mostrar toast/snackbar con el error
         },
       });
