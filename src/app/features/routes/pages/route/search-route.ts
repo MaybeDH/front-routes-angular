@@ -187,19 +187,19 @@ export default class SearchRoute {
   }
 
   // ── Acciones del card ─────────────────────────────────────────────────────
+  protected navigateTo(): void {
+    // this.router.navigate(['/rutas/nueva']);
+    throw new Error('Method not implemented.');
+  }
 
-  protected navigateTo(id: string = '0'): void {
+  protected navigateToRoute(id: string = '0'): void {
     this.router.navigate(['..', id], { relativeTo: this.route });
   }
 
-  protected editRoute(route: Route): void {
-    // this.router.navigate(['/rutas', route.id, 'editar']);
-    throw new Error('Method not implemented.');
-  }
-
-  protected assignRoute(route: Route): void {
+  protected assignRoute(id: string): void {
+    this.router.navigate(['..', id, 'assign'], { relativeTo: this.route });
     // this.dialog.open(AsignarRutaComponent, { data: route });
-    throw new Error('Method not implemented.');
+    // throw new Error('Method not implemented.');
   }
 
   protected viewRouteDetail(route: Route): void {

@@ -1,0 +1,216 @@
+<div class="rt-container rt-bg-page min-h-screen px-4 py-6 space-y-6">
+  <!-- Page Header -->
+  <div class="flex items-center gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-rt-text-primary">Create Assignment</h1>
+      <p class="rt-text-secondary text-sm">Generates an execution for a specific date</p>
+    </div>
+  </div>
+
+  <form (submit)="onSubmit($event)">
+    <!-- ===== STEPPER ===== -->
+    <div class="flex items-center gap-3 mb-6">
+      <div class="flex items-center gap-2">
+        <div
+          class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
+          [class]="
+            currentStep() >= 1
+              ? 'bg-rt-accent-500 text-rt-text-primary'
+              : 'bg-rt-surface-secondary rt-text-muted border border-rt-border'
+          "
+        >
+          1
+        </div>
+        <span
+          class="text-sm font-medium"
+          [class]="currentStep() === 1 ? 'text-rt-text-primary' : 'rt-text-muted'"
+          >Route &amp; Driver</span
+        >
+      </div>
+
+      <div class="flex-1 h-px bg-rt-border mx-1"></div>
+
+      <div class="flex items-center gap-2">
+        <div
+          class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
+          [class]="
+            currentStep() >= 2
+              ? 'bg-rt-accent-500 text-rt-text-primary'
+              : 'bg-rt-surface-secondary rt-text-muted border border-rt-border'
+          "
+        >
+          2
+        </div>
+        <span
+          class="text-sm font-medium"
+          [class]="currentStep() === 2 ? 'text-rt-text-primary' : 'rt-text-muted'"
+          >Effective Stops</span
+        >
+      </div>
+    </div>
+
+    @if (currentStep() === 1) {
+      <rt-card variant="static">
+        <div class="space-y-4">
+          <div class="flex flex-col gap-1">
+            <label class="flex text-sm font-medium text-rt-text-primary">
+              Base Route
+              <span class="text-rt-danger-600">
+                <lucide-angular [img]="Asterisk" [size]="14" />
+              </span>
+            </label>
+            <div class="relative">
+              <select
+                class="w-full rt-bg-surface border rounded-lg px-3 py-2 text-sm text-rt-text-primary appearance-none focus:outline-none focus:ring-2 focus:ring-rt-primary-500 focus:border-transparent transition-all"
+                [class]="
+                  routeTouched() && !selectedRouteId() ? 'border-rt-danger-500' : 'border-rt-border'
+                "
+                [value]="selectedRouteId()"
+                (change)="onRouteChange($event)"
+                (blur)="routeTouched.set(true)"
+              >
+                <option value="" disabled>Select a route...</option>
+                @for (route of availableRoutes(); track route.id) {
+                  <option [value]="route.id">
+                    {{ route.name }} ({{ route.stopsCount }} stops)
+                  </option>
+                }
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                <lucide-angular [img]="ChevronDown" [size]="14" />
+              </div>
+            </div>
+            @if (routeTouched() && !selectedRouteId()) {
+              <p class="text-xs text-rt-danger-500 mt-0.5">ruta base es requerido</p>
+            }
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <rt-input
+              name="executionDate"
+              [formField]="assignmentForm.executionDate"
+              label="Fecha de ejecución"
+              type="date"
+              size="md"
+              [ngModel]="executionDate()"
+              (ngModelChange)="onDateChange($event)"
+            />
+            <div class="flex flex-col gap-1">
+              <label class="flex text-sm font-medium text-rt-text-primary">
+                Driver
+                <span class="text-rt-danger-600">
+                  <lucide-angular [img]="Asterisk" [size]="14" />
+                </span>
+              </label>
+              <div class="relative">
+                <select
+                  class="w-full rt-bg-surface border rounded-lg px-3 py-2 text-sm text-rt-text-primary appearance-none focus:outline-none focus:ring-2 focus:ring-rt-primary-500 focus:border-transparent transition-all"
+                  [class]="
+                    driverTouched() && !selectedDriverId()
+                      ? 'border-rt-danger-500'
+                      : 'border-rt-border'
+                  "
+                  [value]="selectedDriverId()"
+                  (change)="onDriverChange($event)"
+                  (blur)="driverTouched.set(true)"
+                >
+                  <option value="" disabled>Select a driver...</option>
+                  @for (driver of availableDrivers(); track driver.id) {
+                    <option [value]="driver.id">
+                      {{ driver.fullName }}{{ driver.isDefault ? ' (default)' : '' }}
+                    </option>
+                  }
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                  <lucide-angular [img]="ChevronDown" [size]="14" />
+                </div>
+              </div>
+              @if (driverTouched() && !selectedDriverId()) {
+                <p class="text-xs text-rt-danger-500 mt-0.5">usuario asignado es requerido</p>
+              }
+            </div>
+          </div>
+
+          @if (selectedDriverId() && driverAvailability() === 'available') {
+            <rt-alert variant="success">
+              ✓ {{ selectedDriverName() }} is available on {{ executionDate() }}
+            </rt-alert>
+          }
+          @if (driverAvailability() === 'unavailable') {
+            <rt-alert variant="danger" title="Driver Unavailable">
+              {{ selectedDriverName() }} is not available on the selected date.
+            </rt-alert>
+          }
+          @if (driverAvailability() === 'checking') {
+            <rt-skeleton variant="rect" width="100%" height="44px" />
+          }
+          <rt-input
+            name="notes"
+            label="Notes"
+            type="text"
+            size="md"
+            placeholder="Optional notes..."
+            [ngModel]="model().notes"
+            (ngModelChange)="onNotesChange($event)"
+          />
+        </div>
+
+        <div class="flex justify-end pt-4 mt-4">
+          <rt-button variant="primary" [disabled]="!isStep1Valid()" (click)="onNextStep()">
+            Next <lucide-angular [img]="MoveRight" [size]="14" />
+          </rt-button>
+        </div>
+      </rt-card>
+    }
+
+    @if (currentStep() === 2) {
+      <rt-card variant="static">
+        <div class="space-y-4">
+          <p class="rt-text-secondary text-sm">
+            Select which stops to include in this execution of
+            <strong>{{ selectedRouteName() }}</strong
+            >.
+          </p>
+
+          @for (stop of routeStops(); track stop.id; let i = $index) {
+            <label
+              class="flex items-center gap-3 p-3 rounded-lg border border-rt-border rt-bg-surface cursor-pointer hover:rt-bg-highlight transition-colors"
+            >
+              <input
+                type="checkbox"
+                class="accent-rt-primary-500 w-4 h-4"
+                [checked]="stop.included"
+                (change)="onToggleStop(stop.id)"
+              />
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-rt-text-primary truncate">{{ stop.name }}</p>
+                <p class="rt-text-muted text-xs truncate">{{ stop.address }}</p>
+              </div>
+              <rt-badge variant="neutral" size="sm">#{{ i + 1 }}</rt-badge>
+            </label>
+          }
+
+          @if (routeStops().length > 0 && !isStep2Valid()) {
+            <p class="text-xs text-rt-danger-500">Select at least one stop to continue.</p>
+          }
+        </div>
+
+        <div class="flex justify-between pt-4 mt-4">
+          <rt-button variant="ghost" (click)="onPrevStep()">
+            <lucide-angular [img]="MoveLeft" [size]="14" />
+
+            Back</rt-button
+          >
+          <rt-button
+            variant="accent"
+            type="submit"
+            [loading]="isSaving()"
+            [disabled]="!isStep2Valid()"
+          >
+            Create Assignment
+          </rt-button>
+        </div>
+      </rt-card>
+    }
+  </form>
+</div>

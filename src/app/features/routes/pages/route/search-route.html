@@ -4,7 +4,7 @@
     <h1 class="text-xl font-bold text-(--rt-text-primary)">Gestión de Rutas</h1>
     <p class="text-sm text-(--rt-text-muted)">Administra de manera fácil tus rutas</p>
   </div>
-  <rt-button variant="primary" (click)="navigateTo()">
+  <rt-button variant="primary" (click)="navigateToRoute()">
     <lucide-angular [img]="Plus" [size]="16" />
     Nuevo
   </rt-button>
@@ -198,10 +198,10 @@
 
           <!-- Acciones -->
           <div class="flex gap-2" [class.hidden]="isCardCollapsed()">
-            <rt-button variant="secondary" size="sm" class="flex-1" (click)="navigateTo(detail.id)">
+            <rt-button variant="secondary" size="sm" class="flex-1" (click)="navigateToRoute(detail.id)">
               <lucide-angular [img]="Pencil" [size]="14" /> Editar
             </rt-button>
-            <rt-button variant="secondary" size="sm" class="flex-1" (click)="assignRoute(detail)">
+            <rt-button variant="secondary" size="sm" class="flex-1" (click)="assignRoute(detail.id)">
               <lucide-angular [img]="ClipboardList" [size]="14" /> Asignar
             </rt-button>
             <rt-button

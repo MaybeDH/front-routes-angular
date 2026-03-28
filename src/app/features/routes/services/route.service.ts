@@ -63,4 +63,13 @@ export class RouteService {
       {},
     );
   }
+
+  public getStops(
+    routeId: string,
+  ): Observable<ApiSuccessResponse<any[]>> {
+    console.log('el id', routeId)
+    return this.http.get<ApiSuccessResponse<any[]>>(
+      `${baseUrl}/${routeId}/stops`,
+    );
+  }
 }
