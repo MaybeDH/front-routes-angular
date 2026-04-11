@@ -9,6 +9,10 @@ export const routesRoutes: Routes = [
     path: ':routeId',
     loadComponent: () => import('./pages/route/route'),
   },
+  {
+    path: ':routeId/assign',
+    loadComponent: () => import('./pages/route/assign-route'),
+  },
 
   {
     path: '**',
