@@ -1,42 +1,80 @@
-import { Component, ElementRef, computed, input, output, signal, ViewChild } from '@angular/core';
-import L from 'leaflet';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import * as L from 'leaflet';
 import { MapContainer } from '../map-container/map-container';
 import { RtButton } from '../../rt-button/rt-button';
 import { LucideAngularModule, ChevronDown, ChevronUp, Info, MapPin, X } from 'lucide-angular';
+import { DecimalPipe } from '@angular/common';
+
 export interface LatLng {
   lat: number;
   lng: number;
 }
+
+/**
+ * Selector de ubicación geográfica sobre un mapa Leaflet.
+ *
+ * - El mapa se carga con `@defer (when dialogOpen())` para que Leaflet no esté
+ *   en el bundle inicial: solo se descarga cuando el usuario abre el diálogo.
+ * - GPS opcional mediante la Geolocation API del navegador.
+ * - Emite `locationSelected` en cada cambio y `locationCleared` al borrar.
+ */
 @Component({
   selector: 'app-location-picker',
-  imports: [MapContainer, RtButton, LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MapContainer, RtButton, LucideAngularModule, DecimalPipe],
   templateUrl: './location-picker.html',
 })
 export class LocationPicker {
-  initialLocation = input<LatLng | null>(null);
-  locationSelected = output<LatLng>();
-  locationCleared = output<void>();
+  // ── Inputs / Outputs ───────────────────────────────────────────────────────
 
-  protected selectedLocation = signal<LatLng | null>(null);
-  protected locationConfirmed = signal(false);
-  protected showHelp = signal(false);
-  protected gpsLoading = signal(false);
-  protected gpsError = signal<string | null>(null);
+  readonly initialLocation = input<LatLng | null>(null);
+  readonly locationSelected = output<LatLng>();
+  readonly locationCleared = output<void>();
+
+  // ── Estado interno ─────────────────────────────────────────────────────────
+
+  protected readonly selectedLocation = signal<LatLng | null>(null);
+  protected readonly locationConfirmed = signal(false);
+  protected readonly showHelp = signal(false);
+  protected readonly gpsLoading = signal(false);
+  protected readonly gpsError = signal<string | null>(null);
+  /** Controla `@defer (when dialogOpen())` en el template. */
+  protected readonly dialogOpen = signal(false);
+
+  // ── Computed ───────────────────────────────────────────────────────────────
+
+  protected readonly initialCenter = computed((): L.LatLngExpression => {
+    const loc = this.initialLocation();
+    return loc ? [loc.lat, loc.lng] : [-17.3895, -66.1568];
+  });
+
+  // ── Referencias al DOM ─────────────────────────────────────────────────────
+
+  private readonly dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  // ── Iconos ─────────────────────────────────────────────────────────────────
 
   protected readonly ChevronDown = ChevronDown;
   protected readonly ChevronUp = ChevronUp;
   protected readonly Info = Info;
   protected readonly MapPin = MapPin;
-  protected readonly X  = X;
+  protected readonly X = X;
 
-  protected initialCenter = computed((): L.LatLngExpression => {
-    const loc = this.initialLocation();
-    return loc ? [loc.lat, loc.lng] : [-17.3895, -66.1568];
-  });
-  @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
+  // ── Estado Leaflet (sin signal: referencias imperativas de la librería) ────
 
   private map: L.Map | null = null;
   private marker: L.Marker | null = null;
+
+  // ── Callbacks del mapa ─────────────────────────────────────────────────────
 
   protected onMapReady(map: L.Map): void {
     this.map = map;
@@ -49,27 +87,21 @@ export class LocationPicker {
     });
   }
 
-  private placeMarker(lat: number, lng: number, emitEvent: boolean): void {
-    const location: LatLng = { lat, lng };
-    
-    if (this.marker) {
-      this.marker.setLatLng([lat, lng]);
-    } else {
-      this.marker = L.marker([lat, lng], {
-        draggable: true,
-      }).addTo(this.map!);
-      
-      this.marker.on('dragend', (e: L.DragEndEvent) => {
-        const pos = (e.target as L.Marker).getLatLng();
-        const dragged: LatLng = { lat: pos.lat, lng: pos.lng };
-        this.selectedLocation.set(dragged);
-        this.locationSelected.emit(dragged);
-      });
-    }
-    
-    this.selectedLocation.set(location);
-    
-    if (emitEvent) this.locationSelected.emit(location);
+  // ── Acciones ───────────────────────────────────────────────────────────────
+
+  openDialog(): void {
+    this.dialogOpen.set(true);
+    // El `@defer` necesita un tick para renderizar el mapa antes de mostrarlo.
+    setTimeout(() => this.dialogRef().nativeElement.showModal(), 0);
+  }
+
+  closeDialog(): void {
+    this.dialogRef().nativeElement.close();
+  }
+
+  protected saveAndClose(): void {
+    this.locationConfirmed.set(true);
+    this.closeDialog();
   }
 
   protected clearLocation(): void {
@@ -79,6 +111,7 @@ export class LocationPicker {
     this.locationConfirmed.set(false);
     this.locationCleared.emit();
   }
+
   protected useMyLocation(): void {
     if (!navigator.geolocation) {
       this.gpsError.set('Tu navegador no soporta geolocalización.');
@@ -107,18 +140,28 @@ export class LocationPicker {
     );
   }
 
-  protected saveAndClose(): void {
-    this.locationConfirmed.set(true);
-    this.closeDialog();
-  }
-  openDialog(): void {
-    this.dialog.nativeElement.showModal();
-  }
-  
-  closeDialog(): void {
-    this.dialog.nativeElement.close();
-  }
   flyTo(lat: number, lng: number, zoom = 16): void {
     this.map?.flyTo([lat, lng], zoom, { animate: true, duration: 1 });
+  }
+
+  // ── Helpers privados ───────────────────────────────────────────────────────
+
+  private placeMarker(lat: number, lng: number, emitEvent: boolean): void {
+    const location: LatLng = { lat, lng };
+
+    if (this.marker) {
+      this.marker.setLatLng([lat, lng]);
+    } else {
+      this.marker = L.marker([lat, lng], { draggable: true }).addTo(this.map!);
+      this.marker.on('dragend', (e: L.DragEndEvent) => {
+        const pos = (e.target as L.Marker).getLatLng();
+        const dragged: LatLng = { lat: pos.lat, lng: pos.lng };
+        this.selectedLocation.set(dragged);
+        this.locationSelected.emit(dragged);
+      });
+    }
+
+    this.selectedLocation.set(location);
+    if (emitEvent) this.locationSelected.emit(location);
   }
 }
