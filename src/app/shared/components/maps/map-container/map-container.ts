@@ -49,7 +49,8 @@ export class MapContainer implements OnDestroy {
     afterNextRender(async () => {
       // Importación dinámica: Leaflet solo se descarga cuando el componente
       // es realmente necesario (especialmente útil con @defer en el padre).
-      const L = await import('leaflet');
+      const leafletModule = await import('leaflet');
+      const L = (leafletModule.default ?? leafletModule) as typeof import('leaflet');
       this.initMap(L);
       this.setupResizeObserver();
     });
