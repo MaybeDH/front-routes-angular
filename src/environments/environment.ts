@@ -1,7 +1,7 @@
 export const environment = {
   production: false,
-  baseUrl: 'http://localhost:5000/api',
-  wsUrl: 'http://localhost:5000',
+  baseUrl: 'https://test-route-e1bf.onrender.com/api',
+  wsUrl: 'https://test-route-e1bf.onrender.com',
   mapTileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   defaultMapCenter: { lat: -17.3895, lng: -66.1568 }, // Cochabamba
   defaultMapZoom: 13,
