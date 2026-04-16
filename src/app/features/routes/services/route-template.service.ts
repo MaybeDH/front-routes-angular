@@ -1,0 +1,72 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { environment } from '../../../../environments/environment';
+import { Observable } from 'rxjs';
+import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
+import { RouteTemplateResponse } from '../models/route-template/dtos/response/route-template.response';
+import { RouteTemplateStopResponse } from '../models/route-template/dtos/response/route-template-stop.response';
+import { RouteTemplateByIdResponse } from '../models/route-template/dtos/response/route-template-by-id.response';
+import { CreateRouteTemplateDto } from '../models/route-template/dtos/request/create-route-template.dto';
+import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
+
+const baseUrl = `${environment.baseUrl}/route-templates`;
+
+@Injectable({
+  providedIn: 'root',
+})
+export class RouteTemplateService {
+  private readonly http = inject(HttpClient);
+
+  //#region READ
+  public findAllRouteTemplates(): Observable<ApiPaginatedResponse<RouteTemplateResponse>> {
+    return this.http.get<ApiPaginatedResponse<RouteTemplateResponse>>(`${baseUrl}`);
+  }
+
+  public findRouteTemplateById(
+    routeTemplateId: string,
+  ): Observable<ApiSuccessResponse<RouteTemplateByIdResponse>> {
+    return this.http.get<ApiSuccessResponse<RouteTemplateByIdResponse>>(
+      `${baseUrl}/${routeTemplateId}`,
+    );
+  }
+
+  public findStopsByRouteTemplateId(
+    routeTemplateId: string,
+  ): Observable<ApiSuccessResponse<RouteTemplateStopResponse[]>> {
+    return this.http.get<ApiSuccessResponse<RouteTemplateStopResponse[]>>(
+      `${baseUrl}/${routeTemplateId}/stops`,
+    );
+  }
+
+  public findAvailableWaypoints(
+    routeTemplateId?: string,
+  ): Observable<ApiSuccessResponse<AvailableWaypoint[]>> {
+    return this.http.get<ApiSuccessResponse<AvailableWaypoint[]>>(
+      `${baseUrl}/available-waypoints`,
+      {
+        params: {
+          ...(routeTemplateId && { routeTemplateId }),
+        },
+      },
+    );
+  }
+  //#endregion READ
+
+  //#region WRITE
+  public createRouteTemplate(
+    createRouteTemplateDto: CreateRouteTemplateDto,
+  ): Observable<ApiSuccessResponse<{ id: string }>> {
+    return this.http.post<ApiSuccessResponse<{ id: string }>>(`${baseUrl}`, createRouteTemplateDto);
+  }
+
+  public updateRouteTemplate(
+    routeTemplateId: string,
+    updateRouteTemplateDto: Partial<CreateRouteTemplateDto>,
+  ): Observable<ApiSuccessResponse<{ id: string }>> {
+    return this.http.put<ApiSuccessResponse<{ id: string }>>(
+      `${baseUrl}/${routeTemplateId}`,
+      updateRouteTemplateDto,
+    );
+  }
+  //#endregion WRITE
+}

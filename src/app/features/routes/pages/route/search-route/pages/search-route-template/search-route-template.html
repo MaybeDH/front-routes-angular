@@ -1,0 +1,254 @@
+<!-- HEADER -->
+<div class="flex items-center justify-between mb-4">
+  <div>
+    <h1 class="text-xl font-bold text-(--rt-text-primary)">Gestión de Rutas</h1>
+    <p class="text-sm text-(--rt-text-muted)">Administra de manera fácil tus rutas</p>
+  </div>
+
+  <search-route-tab />
+
+  <rt-button variant="primary" (click)="navigateToRoute()">
+    <lucide-angular [img]="Plus" [size]="16" />
+    Nuevo
+  </rt-button>
+</div>
+
+<!-- BUSCADOR + FILTRO -->
+<div class="flex items-center gap-2 relative">
+  <div class="flex-1">
+    <input
+      #searchInput
+      type="text"
+      placeholder="Buscar por nombre"
+      class="rt-input rt-input--md w-full"
+      [value]="searchRouteService.searchTerm()"
+      (input)="searchRouteService.searchTerm.set(searchInput.value)"
+    />
+  </div>
+
+  <div class="flex-1">
+    <rt-select
+      label="Seleccionar día de visita"
+      [options]="searchRouteService.weekDayFilterOptions"
+      [value]="searchRouteService.selectedWeekDayFilters()"
+      (valueChange)="searchRouteService.onWeekDayFilterChange($event)"
+      multiple
+    />
+  </div>
+
+  <div class="flex-1">
+    <rt-paginator
+      [pagination]="searchRouteService.routeTemplatesPagination()"
+      [showFirstLastButtons]="false"
+      (pageChange)="searchRouteService.onTemplateRoutesPageChange($event)"
+    />
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="flex items-center border-b border-(--rt-border-light) mb-4">
+  <button
+    class="p-1 rounded transition-colors text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) disabled:opacity-30 disabled:cursor-not-allowed"
+    [disabled]="!canScrollLeft()"
+    (click)="scrollTabs('left')"
+  >
+    <lucide-angular [img]="ChevronLeft" [size]="16" />
+  </button>
+
+  <div
+    #tabsContainer
+    class="w-full flex overflow-x-auto gap-2 py-2 rt-scrollbar-thin"
+    (scroll)="updateScrollState()"
+  >
+    @for (routeTemplate of searchRouteService.filteredRouteTemplates(); track routeTemplate.id) {
+      <button
+        class="flex items-center gap-2 px-4 py-2 rounded-t border border-(--rt-border-light) text-sm whitespace-nowrap transition-all text-(--rt-text-primary)"
+        [class.bg-white]="searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id"
+        [class.dark:bg-[var(--rt-bg-surface)]]="
+          searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id
+        "
+        [class.font-semibold]="searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id"
+        [class.bg-(--rt-bg-surface-secondary)]="
+          searchRouteService.selectedRouteTemplate()?.id !== routeTemplate.id
+        "
+        (click)="searchRouteService.onTemplateRouteSelected(routeTemplate)"
+      >
+        {{ routeTemplate.name }}
+      </button>
+    } @empty {
+      <span class="text-sm text-(--rt-text-disabled) py-2 px-4">Sin resultados</span>
+    }
+  </div>
+
+  <button
+    class="p-1 rounded transition-colors text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) disabled:opacity-30 disabled:cursor-not-allowed"
+    [disabled]="!canScrollRight()"
+    (click)="scrollTabs('right')"
+  >
+    <lucide-angular [img]="ChevronRight" [size]="16" />
+  </button>
+</div>
+
+<!-- DETALLE -->
+<div class="flex flex-col lg:flex-row gap-4 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+  <!-- MAPA -->
+  <div
+    id="route-map"
+    class="order-first lg:order-last lg:flex-1 rounded-rt-xl overflow-hidden h-72 lg:h-auto"
+  >
+    <!-- <app-route-map [stops]="searchRouteService.templateStops()" [geometry]="null" /> -->
+  </div>
+
+  <!-- CARD -->
+  @if (searchRouteService.isRouteTemplatesLoading()) {
+    <!-- Skeleton -->
+    <rt-card variant="static" class="order-last lg:order-first lg:w-[380px]">
+      <rt-skeleton width="75%" height="1.25rem" />
+      <rt-skeleton width="50%" height="1rem" />
+      <rt-skeleton variant="rect" height="5rem" />
+      <rt-skeleton height="2rem" />
+      <rt-skeleton height="2rem" />
+    </rt-card>
+  } @else {
+    <rt-card
+      variant="static"
+      class="order-last lg:order-first lg:w-[380px] lg:flex lg:flex-col lg:min-h-0"
+    >
+      <!-- Colapsar mobile -->
+      <button
+        (click)="toggleCard()"
+        class="w-full flex items-center justify-center lg:hidden hover:bg-(--rt-bg-surface-hover) transition-colors rounded text-(--rt-text-muted)"
+      >
+        @if (!searchRouteService.isCardCollapsed()) {
+          <lucide-angular [img]="ChevronDown" [size]="18" />
+        } @else {
+          <lucide-angular [img]="ChevronUp" [size]="18" />
+        }
+      </button>
+
+      <div
+        class="flex flex-col gap-4 transition-all duration-300 overflow-hidden lg:flex-1 lg:min-h-0"
+        [class.max-h-[800px]]="!searchRouteService.isCardCollapsed()"
+      >
+        <!-- Header -->
+        <div class="flex justify-between items-start">
+          <div>
+            <h2 class="text-xl font-bold text-(--rt-text-primary)">
+              {{ searchRouteService.selectedRouteTemplate()?.name }}
+            </h2>
+          </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="flex gap-2" [class.hidden]="searchRouteService.isCardCollapsed()">
+          <rt-button
+            variant="secondary"
+            size="sm"
+            class="flex-1"
+            (click)="navigateToRoute(searchRouteService.selectedRouteTemplate()?.id)"
+          >
+            <lucide-angular [img]="Pencil" [size]="14" /> Editar
+          </rt-button>
+          <rt-button
+            variant="secondary"
+            size="sm"
+            class="flex-1"
+            (click)="assignRoute(searchRouteService.selectedRouteTemplate()?.id || '')"
+          >
+            <lucide-angular [img]="ClipboardList" [size]="14" /> Asignar
+          </rt-button>
+          <rt-button
+            variant="secondary"
+            size="sm"
+            class="flex-1"
+            (click)="navigateToRouteDetail(searchRouteService.selectedRouteTemplate()?.id || '')"
+          >
+            <lucide-angular [img]="MapPin" [size]="14" /> Ver detalle
+          </rt-button>
+        </div>
+
+        <!-- Paradas base -->
+        <div
+          [class.hidden]="searchRouteService.isCardCollapsed()"
+          class="lg:flex-1 lg:min-h-0 lg:flex lg:flex-col"
+        >
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold text-(--rt-text-muted) tracking-widest">
+              PARADAS BASE
+            </span>
+            <rt-button
+              variant="secondary"
+              size="sm"
+              (click)="openAddStopDialog(searchRouteService.selectedRouteTemplate()?.id || '')"
+            >
+              <lucide-angular [img]="Plus" [size]="16" />
+              Agregar
+            </rt-button>
+          </div>
+
+          <ul
+            class="flex flex-col overflow-y-auto max-h-80 lg:max-h-none lg:flex-1 lg:min-h-0 pr-1"
+          >
+            @for (stop of searchRouteService.templateStops(); track stop.id) {
+              <li
+                class="flex items-start gap-3 py-3 border-b border-(--rt-border-light) last:border-0 rounded px-1 cursor-pointer transition-colors hover:bg-(--rt-bg-surface-hover)"
+                [class.bg-rt-primary-50]="searchRouteService.selectedStop()?.id === stop.id"
+                [class.dark:bg-rt-primary-900]="searchRouteService.selectedStop()?.id === stop.id"
+                (click)="searchRouteService.onStopSelected(stop)"
+              >
+                <!-- Número -->
+                <span
+                  class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0 transition-colors"
+                  [class.border-rt-primary-400]="searchRouteService.selectedStop()?.id === stop.id"
+                  [class.text-rt-primary-600]="searchRouteService.selectedStop()?.id === stop.id"
+                  [class.dark:text-rt-primary-300]="
+                    searchRouteService.selectedStop()?.id === stop.id
+                  "
+                  [class.border-(--rt-border-default)]="
+                    searchRouteService.selectedStop()?.id !== stop.id
+                  "
+                >
+                  {{ stop.stopOrder }}
+                </span>
+
+                <!-- Info -->
+                <div class="flex flex-col gap-0.5 flex-1">
+                  <strong class="text-sm text-(--rt-text-primary)">{{ stop.waypoint.name }}</strong>
+                  <span class="text-xs text-(--rt-text-muted)">
+                    {{ stop.waypoint.address }}
+                  </span>
+                  <span class="text-xs text-(--rt-text-disabled)">
+                    {{ stop.waypoint.zone }} · {{ stop.waypoint.visitFrequency }}
+                  </span>
+                  <!-- Tag frecuencia -->
+                  <rt-badge
+                    [variant]="stop.waypoint.visitFrequency === 'daily' ? 'warning' : 'neutral'"
+                    size="sm"
+                  >
+                    {{ stop.waypoint.visitFrequency === 'daily' ? 'prioritario' : 'regular' }}
+                  </rt-badge>
+                </div>
+              </li>
+            } @empty {
+              @if (searchRouteService.isRouteTemplateStopsLoading()) {
+                <li
+                  class="flex items-start gap-3 py-3 border-b border-(--rt-border-light) last:border-0 rounded px-1"
+                >
+                  <rt-skeleton variant="circle" width="28px" height="28px" />
+                  <div class="flex-1">
+                    <rt-skeleton width="60%" height="1rem" class="mb-1" />
+                    <rt-skeleton width="40%" height="0.75rem" />
+                  </div>
+                </li>
+              } @else {
+                <p class="text-sm text-(--rt-text-disabled) text-center py-4">
+                  Sin paradas registradas
+                </p>
+              }
+            }
+          </ul>
+        </div>
+      </div>
+    </rt-card>
+  }
+</div>

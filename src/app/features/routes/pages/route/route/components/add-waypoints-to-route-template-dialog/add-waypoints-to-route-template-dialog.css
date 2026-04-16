@@ -1,4 +1,4 @@
-@reference "../../../../../../../styles/tailwind.css";
+@reference "../../../../../../../../styles/tailwind.css";
 
 .asd-shell {
   @apply relative w-full p-6 rounded-2xl;

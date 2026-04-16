@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DIALOG_DATA } from '../../../../../../shared/dialog/dialog.tokens';
-import { DialogRef } from '../../../../../../shared/dialog/dialog-ref';
+import { DIALOG_DATA } from '../../../../../../../shared/dialog/dialog.tokens';
+import { DialogRef } from '../../../../../../../shared/dialog/dialog-ref';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { concatMap, from, last, map } from 'rxjs';
-import { RouteService } from '../../../../services/route.service';
-import { AvailableWaypoint } from '../../../../models/dtos/available-waypoint.model';
+import { RouteService } from '../../../../../services/route.service';
+import { AvailableWaypoint } from '../../../../../models/dtos/available-waypoint.model';
 import { LucideAngularModule, MapPinPlusInsideIcon, XIcon } from 'lucide-angular';
 import { AddStopsDialogData } from './interfaces/add-stops-dialog-data.interface';
-import { RtButton } from '../../../../../../shared/components/rt-button/rt-button';
-import { RtInput } from '../../../../../../shared/components/rt-input/rt-input';
-import { RtBadge } from '../../../../../../shared/components/rt-badge/rt-badge';
-import { RtSkeleton } from '../../../../../../shared/components/rt-skeleton/rt-skeleton';
+import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
+import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
+import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
+import { RtSkeleton } from '../../../../../../../shared/components/rt-skeleton/rt-skeleton';
 
 @Component({
-  selector: 'app-add-stops-dialog',
+  selector: 'add-stops-dialog',
   imports: [LucideAngularModule, FormsModule, RtButton, RtInput, RtBadge, RtSkeleton],
   templateUrl: './add-stops-dialog.html',
   styleUrl: './add-stops-dialog.css',
@@ -48,7 +48,9 @@ export class AddStopsDialog {
       .filter((wp) => !selectedIds.has(wp.id))
       .filter(
         (wp) =>
-          !query || wp.name.toLowerCase().includes(query) || wp.address.toLowerCase().includes(query),
+          !query ||
+          wp.name.toLowerCase().includes(query) ||
+          wp.address.toLowerCase().includes(query),
       );
   });
 

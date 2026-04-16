@@ -1,0 +1,198 @@
+import { JsonPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { form, minLength, required, FormField } from '@angular/forms/signals';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, of, tap } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LucideAngularModule, Plus, Sparkle, X } from 'lucide-angular';
+import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
+import { RtInput } from '../../../../../shared/components/rt-input/rt-input';
+import { RouteTemplateService } from '../../../services/route-template.service';
+import { WeekDay, WeekDayLabels } from '../../../../../models/enums/week-day.enum';
+import { CreateRouteTemplateDto } from '../../../models/route-template/dtos/request/create-route-template.dto';
+import { WeekDayFilterOption } from '../search-route/services/search-route-template.service';
+import { DialogService } from '../../../../../shared/dialog/dialog.service';
+import { AddWaypointsToRouteTemplateDialog } from './components/add-waypoints-to-route-template-dialog/add-waypoints-to-route-template-dialog';
+import { AddWaypointsToRouteTemplateDialogData } from './components/add-waypoints-to-route-template-dialog/interfaces/add-stops-dialog-data.interface';
+
+@Component({
+  selector: 'route-page',
+  imports: [FormField, RtButton, RtInput, LucideAngularModule, JsonPipe],
+  templateUrl: './route.html',
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export default class Route {
+  readonly routeId = input.required<string>();
+
+  //#region Injections
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly routeTemplateService = inject(RouteTemplateService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly #dialogService = inject(DialogService);
+  //#endregion Injections
+
+  //#region Icons
+  protected readonly Plus = Plus;
+  protected readonly Sparkle = Sparkle;
+  protected readonly X = X;
+  //#endregion Icons
+
+  protected model = signal({
+    name: '',
+    scheduledDays: [] as WeekDay[],
+    notes: '',
+    isActive: true,
+    waypointIds: [] as string[],
+  });
+
+  protected routeForm = form(this.model, (path) => {
+    required(path.name, {
+      message: 'El nombre de la ruta es requerido',
+    });
+    minLength(path.name, 3);
+    required(path.scheduledDays, {
+      message: 'Días programados es requerido',
+    });
+  });
+
+  protected routeData = rxResource({
+    params: () => ({ id: this.routeId() }),
+    stream: ({ params }) => {
+      if (!params.id || params.id === '0') {
+        return of(null);
+      }
+
+      return this.routeTemplateService.findRouteTemplateById(params.id).pipe(
+        map((result) => result.data),
+        tap((route) => {
+          this.model.set({
+            ...this.model(),
+            name: route.name,
+            scheduledDays: route.scheduledDays,
+            notes: route.notes ?? '',
+          });
+        }),
+        catchError(() => {
+          this.goBack();
+          return of(null);
+        }),
+      );
+    },
+  });
+
+  public readonly weekDayFilterOptions: WeekDayFilterOption[] = Object.values(WeekDay).map(
+    (value) => ({
+      value,
+      label: WeekDayLabels[value],
+    }),
+  );
+
+  protected isDaySelected(day: WeekDay): boolean {
+    return this.model().scheduledDays.includes(day);
+  }
+
+  protected toggleDay(day: WeekDay): void {
+    const current = this.model().scheduledDays;
+    const updated = current.includes(day) ? current.filter((d) => d !== day) : [...current, day];
+    this.model.update((m) => ({ ...m, scheduledDays: updated }));
+  }
+
+  public goBack() {
+    this.router.navigate(['/route/search-route'], { relativeTo: this.route });
+  }
+
+  public onSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+
+    if (!this.routeForm().valid()) return;
+
+    const routeId = this.routeId();
+
+    if (!routeId || routeId === '0') {
+      this.save();
+    } else {
+      this.update(routeId);
+    }
+  }
+
+  protected openAddWaypointsDialog(): void {
+    const routeTemplateId = this.routeId() == '0' ? undefined : this.routeId();
+
+    const ref = this.#dialogService.open<AddWaypointsToRouteTemplateDialogData, string[]>(
+      AddWaypointsToRouteTemplateDialog,
+      {
+        data: { routeId: routeTemplateId },
+      },
+    );
+
+    ref.onClose((selectedWaypointIds) => {
+      console.log({ selectedWaypointIds });
+      if (selectedWaypointIds && selectedWaypointIds.length > 0) {
+        this.model.update((m) => ({
+          ...m,
+          waypointIds: [...(m.waypointIds ?? []), ...selectedWaypointIds],
+        }));
+      }
+    });
+  }
+
+  //#region Private Methods
+  private buildDto(): CreateRouteTemplateDto {
+    const data = this.model();
+
+    return {
+      name: data.name,
+      scheduledDays: data.scheduledDays,
+      notes: data.notes || '',
+      isActive: data.isActive,
+      waypointIds: data.waypointIds,
+    };
+  }
+
+  private save() {
+    this.routeTemplateService
+      .createRouteTemplate(this.buildDto())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          console.log('Ruta guardada:', response);
+          this.goBack();
+        },
+        error: (error) => {
+          console.error('Error al guardar la ruta:', error);
+        },
+      });
+  }
+
+  private update(id: string) {
+    if (!id) return;
+
+    this.routeTemplateService
+      .updateRouteTemplate(id, this.buildDto())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.goBack(),
+        error: (err) => {
+          console.error('Error al actualizar:', err);
+          // mostrar toast/snackbar con el error
+        },
+      });
+  }
+  //#endregion Private Methods
+}

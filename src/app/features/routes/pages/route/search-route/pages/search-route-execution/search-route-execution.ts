@@ -1,0 +1,60 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChevronDown, LucideAngularModule, Pause, Pencil, Plus } from 'lucide-angular';
+import { SearchRouteExecutionService } from '../../services/search-route-execution.service';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
+import { RtBadge, RtBadgeVariant } from '../../../../../../../shared/components/rt-badge/rt-badge';
+import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
+import { RtPaginator } from '../../../../../../../shared/components/rt-paginator/rt-paginator';
+import {
+  RouteStatusLabels,
+  RouteStatus,
+} from '../../../../../models/route-execution/enums/route-status.enum';
+
+@Component({
+  selector: 'search-route-execution',
+  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, SearchRouteTab],
+  templateUrl: './search-route-execution.html',
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
+  providers: [SearchRouteExecutionService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SearchRouteExecution {
+  //#region SERVICES
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  public readonly searchRouteExecutionService = inject(SearchRouteExecutionService);
+  //#endregion SERVICES
+
+  //#region ICONS
+  protected readonly Plus = Plus;
+  protected readonly ChevronDown = ChevronDown;
+  protected readonly Pencil = Pencil;
+  protected readonly Pause = Pause;
+  //#endregion ICONS
+
+  public readonly RouteStatusLabels = RouteStatusLabels;
+
+  public statusVariant(status: RouteStatus): RtBadgeVariant {
+    const map: Record<RouteStatus, RtBadgeVariant> = {
+      in_progress: 'success',
+      planned: 'warning',
+      completed: 'info',
+      cancelled: 'danger',
+    };
+    return map[status] ?? 'neutral';
+  }
+
+  public routeControlNavigate(routeExecutionId: string) {
+    this.router.navigate(['..', routeExecutionId, 'execute'], { relativeTo: this.route });
+  }
+
+  public navigateToRoute() {
+    throw new Error('Method not implemented.');
+  }
+}

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
 import { RouteExecutionGetById } from '../models/route-execution/dtos/response/get-by-id';
 import { RouteStatus } from '../models/route-execution/enums/route-status.enum';
+import { RouteExecution } from '../models/route-execution/dtos/response/find-all-route-executions';
 
 const baseUrl = `${environment.baseUrl}/route-executions`;
 
@@ -15,6 +16,10 @@ export class RouteExecutionService {
   private readonly http = inject(HttpClient);
 
   //#region READ
+
+  public findAllRouteExecutions(): Observable<ApiPaginatedResponse<RouteExecution>> {
+    return this.http.get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`);
+  }
 
   public getById(routeExecutionId: string): Observable<ApiSuccessResponse<RouteExecutionGetById>> {
     return this.http.get<ApiSuccessResponse<RouteExecutionGetById>>(

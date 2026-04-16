@@ -117,25 +117,25 @@ export default class Execute implements OnInit {
     const mode = this.store.detectionMode();
 
     if (state === 'ready') {
-      return 'border-rt-secondary-400 bg-rt-neutral-900 hover:bg-rt-secondary-950 hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]';
+      return 'border-rt-secondary-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]';
     }
     if (state === 'starting' || state === 'loading') {
       return 'border-rt-secondary-600 bg-rt-secondary-950 opacity-60 cursor-not-allowed';
     }
     if (state === 'finishing') {
-      return 'border-rt-accent-400 bg-rt-neutral-900 hover:bg-rt-accent-950 hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
+      return 'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
     }
     if (state === 'active') {
       if (phase === 'arrived') {
-        return 'border-rt-danger-500 bg-rt-neutral-900 hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
+        return 'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
       }
       // moving
       const enabled = inRadius || mode === 'automatic';
       return enabled
-        ? 'border-rt-success-500 bg-rt-neutral-900 hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
-        : 'border-rt-neutral-600 bg-rt-neutral-900 opacity-50 cursor-not-allowed';
+        ? 'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
+        : 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-50 cursor-not-allowed';
     }
-    return 'border-rt-neutral-600 bg-rt-neutral-800';
+    return 'border-(--rt-border-default) bg-(--rt-bg-surface-secondary)';
   });
 
   /** true cuando el botón principal está deshabilitado */

@@ -1,0 +1,88 @@
+<div class="px-5 pt-5 pb-2">
+  <h4>
+    {{ routeId() === '0' ? 'Nueva ruta' : 'Editar ruta' }}
+  </h4>
+  <p class="rt-text-secondary">
+    {{
+      routeId() === '0' ? 'Completa los datos de la nueva ruta' : 'Modifica los datos de la ruta'
+    }}
+  </p>
+</div>
+
+<form (submit)="onSubmit($event)" autocomplete="off" novalidate>
+  <!-- Header Section: DATOS GENERALES -->
+  <div class="px-5 pt-5 pb-4">
+    <p class="text-[10px] font-bold tracking-widest uppercase mb-4">Datos Generales</p>
+
+    <!-- Nombre de la ruta -->
+    <div class="mb-4">
+      <rt-input
+        [formField]="routeForm.name"
+        type="text"
+        label="Nombre de la ruta"
+        placeholder="Ej. Ruta Miércoles"
+        size="md"
+      />
+      @if (routeForm.name().touched() && !routeForm.name().valid()) {
+        @for (error of routeForm.name().errors(); track error) {
+          <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+        }
+      }
+    </div>
+
+    <label class="block text-xs mb-2">Días programados:</label>
+    <div class="flex space-x-2 flex-wrap gap-0.5">
+      @for (item of weekDayFilterOptions; track $index) {
+        <button
+          type="button"
+          (click)="toggleDay(item.value)"
+          class="flex-1"
+          [class]="
+            isDaySelected(item.value)
+              ? 'px-4 py-2 rounded-xl bg-rt-primary-500 text-white font-semibold'
+              : 'px-4 py-2 rounded-xl bg-rt-neutral-300 text-gray-700 font-semibold hover:bg-gray-300'
+          "
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- PARADAS BASE Section -->
+  <div class="px-5 pt-5 pb-4">
+    <div class="flex items-center justify-between mb-4">
+      <p class="text-[10px] font-bold tracking-widest uppercase">Paradas Base</p>
+      <div class="flex gap-2">
+        <rt-button variant="accent" size="sm" class="flex" (click)="openAddWaypointsDialog()">
+          <lucide-angular [img]="Plus" [size]="14" />
+          Agregar Punto de Partida
+        </rt-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Descripción y Notas -->
+  <div class="px-5 pt-4 pb-4">
+    <div>
+      <rt-input
+        [formField]="routeForm.notes"
+        type="textarea"
+        label="Notas"
+        placeholder="Observaciones adicionales..."
+        size="md"
+      />
+      @if (routeForm.notes().touched() && !routeForm.notes().valid()) {
+        @for (error of routeForm.notes().errors(); track error) {
+          <p class="text-xs text-red-500 mt-1">{{ error.message }}</p>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Footer: Acciones -->
+  <div class="flex items-center gap-3 px-5 py-4">
+    <rt-button variant="secondary" size="md" class="flex-1" (click)="goBack()">Cancelar</rt-button>
+    <rt-button variant="accent" size="md" class="flex-1" type="submit">Guardar</rt-button>
+  </div>
+</form>
