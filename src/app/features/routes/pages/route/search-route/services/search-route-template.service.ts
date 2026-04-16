@@ -3,10 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { of, tap } from 'rxjs';
 import { RouteTemplateService } from '../../../../services/route-template.service';
 import { WeekDay, WeekDayLabels } from '../../../../../../models/enums/week-day.enum';
-import { RouteTemplateResponse } from '../../../../models/route-template/dtos/response/route-template.response';
 import { RouteTemplateStopResponse } from '../../../../models/route-template/dtos/response/route-template-stop.response';
-import { RtPaginatorData } from '../../../../../../shared/components/rt-paginator/interfaces/paginator-data.interface';
-import { PageChangeEvent } from '../../../../../../shared/components/rt-paginator/interfaces/page-change-event.interface';
+import { RouteTemplateLiteResponse } from '../../../../models/route-template/dtos/response/route-template-lite.response';
 
 export interface WeekDayFilterOption {
   value: WeekDay;
@@ -16,15 +14,14 @@ export interface WeekDayFilterOption {
 @Injectable()
 export class SearchRouteTemplateService {
   private readonly routeTemplateService = inject(RouteTemplateService);
-
-  private readonly selectedRouteTemplateSignal = signal<RouteTemplateResponse | null>(null);
+  private readonly selectedRouteTemplateSignal = signal<RouteTemplateLiteResponse | null>(null);
   private readonly selectedStopSignal = signal<RouteTemplateStopResponse | null>(null);
 
   private readonly routeTemplatesResource = rxResource({
     stream: () =>
-      this.routeTemplateService.findAllRouteTemplates().pipe(
+      this.routeTemplateService.findAllRouteTemplatesLite().pipe(
         tap((response) => {
-          const firstRouteTemplate = response.data.items[0];
+          const firstRouteTemplate = response.data[0];
           if (firstRouteTemplate && !this.selectedRouteTemplateSignal()) {
             this.selectedRouteTemplateSignal.set(firstRouteTemplate);
           }
@@ -61,22 +58,8 @@ export class SearchRouteTemplateService {
     this.routeTemplateStopsResource.isLoading(),
   );
 
-  public readonly routeTemplatesPagination = computed<RtPaginatorData | undefined>(() => {
-    const paginatedData = this.routeTemplatesResource.value()?.data;
-    if (!paginatedData) {
-      return undefined;
-    }
-
-    return {
-      page: paginatedData.page,
-      limit: paginatedData.limit,
-      total: paginatedData.total,
-      totalPages: paginatedData.totalPages,
-    };
-  });
-
   public readonly filteredRouteTemplates = computed(() => {
-    const routeTemplates = this.routeTemplatesResource.value()?.data.items ?? [];
+    const routeTemplates = this.routeTemplatesResource.value()?.data ?? [];
     const searchTerm = this.searchTerm().trim().toLowerCase();
     const selectedWeekDays = this.selectedWeekDayFilters().map((day) => day.value);
 
@@ -95,7 +78,7 @@ export class SearchRouteTemplateService {
     return [...stops].sort((a, b) => a.stopOrder - b.stopOrder);
   });
 
-  public onTemplateRouteSelected(routeTemplate: RouteTemplateResponse): void {
+  public onTemplateRouteSelected(routeTemplate: RouteTemplateLiteResponse): void {
     this.selectedRouteTemplateSignal.set(routeTemplate);
     this.selectedStopSignal.set(null);
   }
@@ -119,9 +102,5 @@ export class SearchRouteTemplateService {
 
   public toggleCardCollapsed(): void {
     this.isCardCollapsed.update((isCollapsed) => !isCollapsed);
-  }
-
-  public onTemplateRoutesPageChange(_event: PageChangeEvent): void {
-    // TODO: wire backend pagination params when endpoint supports page/limit.
   }
 }

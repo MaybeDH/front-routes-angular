@@ -8,6 +8,7 @@ import { RouteTemplateStopResponse } from '../models/route-template/dtos/respons
 import { RouteTemplateByIdResponse } from '../models/route-template/dtos/response/route-template-by-id.response';
 import { CreateRouteTemplateDto } from '../models/route-template/dtos/request/create-route-template.dto';
 import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
+import { RouteTemplateLiteResponse } from '../models/route-template/dtos/response/route-template-lite.response';
 
 const baseUrl = `${environment.baseUrl}/route-templates`;
 
@@ -23,9 +24,9 @@ export class RouteTemplateService {
   }
 
   public findAllRouteTemplatesLite(): Observable<
-    ApiSuccessResponse<{ id: string; name: string }[]>
+    ApiSuccessResponse<RouteTemplateLiteResponse[]>
   > {
-    return this.http.get<ApiSuccessResponse<{ id: string; name: string }[]>>(`${baseUrl}/lite`);
+    return this.http.get<ApiSuccessResponse<RouteTemplateLiteResponse[]>>(`${baseUrl}/lite`);
   }
 
   public findRouteTemplateById(

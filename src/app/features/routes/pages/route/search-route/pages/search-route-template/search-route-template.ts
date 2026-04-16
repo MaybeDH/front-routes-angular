@@ -23,7 +23,6 @@ import { SearchRouteTab } from '../../components/search-route-tab/search-route-t
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../../../../shared/components/rt-card/rt-card';
-import { RtPaginator } from '../../../../../../../shared/components/rt-paginator/rt-paginator';
 import { RtSelect } from '../../../../../../../shared/components/rt-select';
 import { RtSkeleton } from '../../../../../../../shared/components/rt-skeleton/rt-skeleton';
 import { DialogService } from '../../../../../../../shared/dialog/dialog.service';
@@ -36,7 +35,6 @@ import { AddStopsDialogData } from '../../components/add-stops-dialog/interfaces
     RtButton,
     LucideAngularModule,
     RtSelect,
-    RtPaginator,
     RtCard,
     RtSkeleton,
     RtBadge,
