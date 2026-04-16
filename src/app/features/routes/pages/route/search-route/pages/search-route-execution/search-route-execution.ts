@@ -11,10 +11,11 @@ import {
   RouteStatusLabels,
   RouteStatus,
 } from '../../../../../models/route-execution/enums/route-status.enum';
+import { RtInput } from "../../../../../../../shared/components/rt-input/rt-input";
 
 @Component({
   selector: 'search-route-execution',
-  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, SearchRouteTab],
+  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, SearchRouteTab, RtInput],
   templateUrl: './search-route-execution.html',
   styles: `
     :host {
