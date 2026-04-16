@@ -1,0 +1,631 @@
+/* rt-datepicker.css — Routes Design System */
+@reference "../../../../styles/tailwind.css";
+
+/* ============================================================
+   HOST
+   ============================================================ */
+:host {
+  display: block;
+  width: 100%;
+  font-family: var(--font-family-rt-sans);
+  font-size: var(--font-size-rt-base);
+}
+
+/* ============================================================
+   WRAPPER EXTERNO (label + container + hint/error)
+   ============================================================ */
+.rt-datepicker__wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-rt-xs);
+}
+
+/* ============================================================
+   LABEL
+   ============================================================ */
+.rt-datepicker__label {
+  display: block;
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-medium);
+  color: var(--rt-text-secondary);
+  user-select: none;
+}
+
+.rt-datepicker__label--required::after {
+  content: ' *';
+  color: var(--color-rt-danger-500);
+}
+
+/* ============================================================
+   CONTAINER (posiciona el dropdown)
+   ============================================================ */
+.rt-datepicker__container {
+  position: relative;
+  width: 100%;
+}
+
+/* ============================================================
+   TRIGGER
+   ============================================================ */
+.rt-datepicker__trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-default);
+  border-radius: var(--radius-rt-md);
+  cursor: pointer;
+  gap: var(--spacing-rt-xs);
+  transition:
+    border-color var(--rt-duration-fast) var(--rt-ease-default),
+    box-shadow var(--rt-duration-fast) var(--rt-ease-default),
+    background-color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    border-color: var(--rt-border-focus);
+  }
+
+  /* Estado abierto */
+  &.is-open {
+    border-color: var(--rt-border-focus);
+    box-shadow: var(--rt-ring-focus);
+  }
+
+  /* Estado error */
+  &.is-error {
+    border-color: var(--color-rt-danger-500);
+
+    &.is-open {
+      box-shadow: var(--rt-ring-focus-danger);
+    }
+  }
+
+  /* Estado deshabilitado */
+  &.is-disabled {
+    background-color: var(--rt-interactive-disabled-bg);
+    border-color: var(--rt-border-light);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Tamaños del trigger (reglas independientes para evitar &-- que no es CSS nativo) */
+.rt-datepicker__trigger--sm { min-height: 2rem; }
+.rt-datepicker__trigger--md { min-height: 2.5rem; }
+.rt-datepicker__trigger--lg { min-height: 3rem; }
+
+/* ============================================================
+   INPUT (dentro del trigger)
+   ============================================================ */
+.rt-datepicker__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--rt-text-primary);
+  cursor: pointer;
+  outline: none;
+  font-size: inherit;
+  font-family: inherit;
+
+  /* Tamaño inherente del trigger padre */
+  .rt-datepicker__trigger--sm & {
+    padding: 0.25rem var(--spacing-rt-sm);
+    font-size: var(--font-size-rt-sm);
+  }
+
+  .rt-datepicker__trigger--md & {
+    padding: var(--spacing-rt-sm) var(--spacing-rt-sm) var(--spacing-rt-sm) var(--spacing-rt-md);
+  }
+
+  .rt-datepicker__trigger--lg & {
+    padding: var(--spacing-rt-sm) var(--spacing-rt-sm) var(--spacing-rt-sm) var(--spacing-rt-md);
+    font-size: var(--font-size-rt-md);
+  }
+
+  &::placeholder {
+    color: var(--rt-text-muted);
+  }
+
+  &:disabled {
+    color: var(--rt-interactive-disabled-text);
+    cursor: not-allowed;
+  }
+}
+
+/* ============================================================
+   ACCIONES DEL TRIGGER (botón clear + icono)
+   ============================================================ */
+.rt-datepicker__trigger-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: var(--spacing-rt-sm);
+  flex-shrink: 0;
+}
+
+.rt-datepicker__clear-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--rt-text-muted);
+  border-radius: var(--radius-rt-full);
+  cursor: pointer;
+  transition:
+    color var(--rt-duration-fast) var(--rt-ease-default),
+    background-color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    color: var(--color-rt-danger-600);
+    background-color: var(--color-rt-danger-100);
+  }
+}
+
+.rt-datepicker__calendar-icon {
+  display: flex;
+  align-items: center;
+  color: var(--rt-text-muted);
+
+  .is-open & {
+    color: var(--rt-interactive-default);
+  }
+}
+
+/* ============================================================
+   CALENDAR DROPDOWN
+   ============================================================ */
+.rt-datepicker__calendar {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-index-rt-dropdown);
+  width: 18rem;
+  padding: var(--spacing-rt-md);
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-light);
+  border-radius: var(--radius-rt-xl);
+  box-shadow: var(--shadow-rt-xl);
+  animation: rt-dp-slide-in var(--rt-duration-fast) var(--rt-ease-out);
+  outline: none;
+}
+
+@keyframes rt-dp-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================================
+   HEADER DEL CALENDARIO
+   ============================================================ */
+.rt-datepicker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-rt-xs);
+  margin-bottom: var(--spacing-rt-sm);
+}
+
+.rt-datepicker__header-center {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-rt-xs);
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+.rt-datepicker__nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--rt-text-secondary);
+  border-radius: var(--radius-rt-md);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rt-border-focus);
+    outline-offset: 1px;
+  }
+
+  &:active {
+    transform: scale(0.93);
+  }
+}
+
+.rt-datepicker__month-toggle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0.25rem var(--spacing-rt-xs);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-rt-base);
+  font-weight: var(--font-weight-rt-semibold);
+  color: var(--rt-text-primary);
+  border-radius: var(--radius-rt-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover,
+  &.is-active {
+    background-color: var(--color-rt-primary-50);
+    color: var(--rt-interactive-default);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rt-border-focus);
+    outline-offset: 1px;
+  }
+}
+
+.rt-datepicker__chevron {
+  transition: transform var(--rt-duration-fast) var(--rt-ease-default);
+
+  .is-active & {
+    transform: rotate(180deg);
+  }
+}
+
+.rt-datepicker__year-select {
+  padding: 0.25rem 1.5rem 0.25rem var(--spacing-rt-xs);
+  border: 1px solid var(--rt-border-default);
+  border-radius: var(--radius-rt-sm);
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-medium);
+  color: var(--rt-text-primary);
+  background-color: var(--rt-bg-surface);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2371717a' d='M5 7L1 3h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  transition:
+    border-color var(--rt-duration-fast) var(--rt-ease-default),
+    box-shadow var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    border-color: var(--rt-border-focus);
+  }
+
+  &:focus {
+    border-color: var(--rt-border-focus);
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+.rt-datepicker__year-heading-btn {
+  flex: 1;
+  padding: 0.25rem var(--spacing-rt-sm);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-rt-base);
+  font-weight: var(--font-weight-rt-semibold);
+  color: var(--rt-text-primary);
+  cursor: pointer;
+  border-radius: var(--radius-rt-sm);
+  text-align: center;
+  transition: background-color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+  }
+}
+
+/* ============================================================
+   DÍAS DE LA SEMANA (cabecera de grilla)
+   ============================================================ */
+.rt-datepicker__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.rt-datepicker__weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  font-size: var(--font-size-rt-xs);
+  font-weight: var(--font-weight-rt-semibold);
+  color: var(--rt-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   GRILLA DE DÍAS
+   ============================================================ */
+.rt-datepicker__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.rt-datepicker__day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--rt-text-primary);
+  font-size: var(--font-size-rt-sm);
+  border-radius: var(--radius-rt-full);
+  cursor: pointer;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover:not(:disabled) {
+    background-color: var(--rt-bg-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rt-border-focus);
+    outline-offset: 1px;
+    z-index: 1;
+  }
+
+  /* Hoy */
+  &.is-today {
+    font-weight: var(--font-weight-rt-bold);
+    color: var(--rt-interactive-default);
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: var(--radius-rt-full);
+      background-color: currentColor;
+    }
+  }
+
+  /* Seleccionado (modo simple) */
+  &.is-selected {
+    background-color: var(--rt-interactive-default);
+    color: var(--color-rt-white);
+    font-weight: var(--font-weight-rt-semibold);
+
+    &::after {
+      background-color: var(--color-rt-white);
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--rt-interactive-hover);
+    }
+  }
+
+  /* Rango — dentro del rango */
+  &.is-in-range {
+    background-color: var(--color-rt-primary-100);
+    color: var(--color-rt-primary-800);
+    border-radius: 0;
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-rt-primary-200);
+    }
+  }
+
+  /* Inicio del rango */
+  &.is-range-start {
+    background-color: var(--rt-interactive-default);
+    color: var(--color-rt-white);
+    font-weight: var(--font-weight-rt-semibold);
+    border-radius: var(--radius-rt-full) 0 0 var(--radius-rt-full);
+  }
+
+  /* Fin del rango */
+  &.is-range-end {
+    background-color: var(--rt-interactive-default);
+    color: var(--color-rt-white);
+    font-weight: var(--font-weight-rt-semibold);
+    border-radius: 0 var(--radius-rt-full) var(--radius-rt-full) 0;
+  }
+
+  /* Rango de un solo día (start === end) — círculo completo */
+  &.is-range-single {
+    border-radius: var(--radius-rt-full);
+    background-color: var(--rt-interactive-default);
+    color: var(--color-rt-white);
+    font-weight: var(--font-weight-rt-semibold);
+  }
+
+  /* Deshabilitado */
+  &.is-disabled {
+    color: var(--rt-text-disabled);
+    cursor: not-allowed;
+    opacity: 0.45;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+
+  /* Otro mes */
+  &.is-other-month {
+    color: var(--rt-text-muted);
+    opacity: 0.5;
+  }
+
+  /* Fin de semana */
+  &.is-weekend:not(.is-selected):not(.is-disabled):not(.is-in-range):not(.is-range-start):not(.is-range-end) {
+    color: var(--rt-text-secondary);
+  }
+}
+
+/* ============================================================
+   FOOTER DEL CALENDARIO
+   ============================================================ */
+.rt-datepicker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-rt-md);
+  margin-top: var(--spacing-rt-sm);
+  padding-top: var(--spacing-rt-sm);
+  border-top: 1px solid var(--rt-border-light);
+}
+
+.rt-datepicker__footer-btn {
+  padding: 0.25rem var(--spacing-rt-sm);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-semibold);
+  cursor: pointer;
+  border-radius: var(--radius-rt-sm);
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+}
+
+.rt-datepicker__footer-btn--today {
+  color: var(--rt-interactive-default);
+
+  &:hover {
+    background-color: var(--color-rt-primary-50);
+  }
+}
+
+.rt-datepicker__footer-btn--clear {
+  color: var(--rt-text-muted);
+
+  &:hover {
+    color: var(--color-rt-danger-600);
+    background-color: var(--color-rt-danger-50);
+  }
+}
+
+/* ============================================================
+   SELECTOR DE MESES (vista meses)
+   ============================================================ */
+.rt-datepicker__months-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-rt-xs);
+  padding: var(--spacing-rt-xs) 0;
+  animation: rt-dp-slide-in var(--rt-duration-fast) var(--rt-ease-out);
+}
+
+.rt-datepicker__month-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-rt-sm) var(--spacing-rt-xs);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-medium);
+  color: var(--rt-text-primary);
+  border-radius: var(--radius-rt-md);
+  cursor: pointer;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rt-border-focus);
+    outline-offset: 1px;
+  }
+
+  &.is-current {
+    background-color: var(--rt-interactive-default);
+    color: var(--color-rt-white);
+    font-weight: var(--font-weight-rt-semibold);
+
+    &:hover {
+      background-color: var(--rt-interactive-hover);
+    }
+  }
+}
+
+/* ============================================================
+   HINT / ERROR
+   ============================================================ */
+.rt-datepicker__hint {
+  font-size: var(--font-size-rt-xs);
+  color: var(--rt-text-muted);
+  margin: 0;
+}
+
+.rt-datepicker__error {
+  font-size: var(--font-size-rt-xs);
+  color: var(--color-rt-danger-600);
+  margin: 0;
+}
+
+/* ============================================================
+   LIVE REGION (solo para lectores de pantalla)
+   ============================================================ */
+.rt-datepicker__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+.dark {
+  .rt-datepicker__year-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23a1a1aa' d='M5 7L1 3h8z'/%3E%3C/svg%3E");
+  }
+
+  .rt-datepicker__day.is-in-range {
+    background-color: color-mix(in srgb, var(--color-rt-primary-600) 20%, transparent);
+    color: var(--color-rt-primary-200);
+  }
+
+  .rt-datepicker__month-toggle:hover,
+  .rt-datepicker__month-toggle.is-active {
+    background-color: color-mix(in srgb, var(--color-rt-primary-600) 15%, transparent);
+    color: var(--color-rt-primary-300);
+  }
+}

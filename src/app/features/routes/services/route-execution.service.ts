@@ -42,5 +42,13 @@ export class RouteExecutionService {
       },
     );
   }
+
+  public createRouteExecution(templateId: string, scheduledDate: string, notes: string) {
+    return this.http.post<ApiSuccessResponse<{ routeExecutionId: string }>>(`${baseUrl}`, {
+      templateId,
+      scheduledDate,
+      notes,
+    });
+  }
   //#endregion WRITE
 }

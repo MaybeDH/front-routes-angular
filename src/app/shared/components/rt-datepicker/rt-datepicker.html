@@ -1,0 +1,272 @@
+<div class="rt-datepicker__wrapper">
+
+  <!-- Label -->
+  @if (label()) {
+    <label
+      [id]="labelId"
+      [for]="inputId"
+      class="rt-datepicker__label"
+      [class.rt-datepicker__label--required]="required()"
+    >
+      {{ label() }}
+    </label>
+  }
+
+  <!-- Container relativo para posicionar el dropdown -->
+  <div class="rt-datepicker__container">
+
+    <!-- Trigger (input readonly + acciones) -->
+    <div
+      [class]="triggerClasses()"
+      (click)="toggle()"
+    >
+      <input
+        #inputElement
+        [id]="inputId"
+        type="text"
+        class="rt-datepicker__input"
+        [value]="displayValue()"
+        [placeholder]="placeholder()"
+        [disabled]="isDisabled()"
+        readonly
+        [attr.aria-label]="ariaLabel() || (label() ? null : placeholder())"
+        [attr.aria-labelledby]="ariaLabelledBy() || (label() ? labelId : null)"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-haspopup]="'dialog'"
+        [attr.aria-controls]="isOpen() ? calendarId : null"
+        [attr.aria-describedby]="describedByIds()"
+        [attr.aria-invalid]="showError() || null"
+        [attr.aria-required]="required() || null"
+        (keydown)="onInputKeydown($event)"
+        (blur)="onTouched()"
+      />
+
+      <div class="rt-datepicker__trigger-actions">
+        <!-- Botón limpiar -->
+        @if (showClearButton()) {
+          <button
+            type="button"
+            class="rt-datepicker__clear-btn"
+            (click)="clear($event)"
+            aria-label="Limpiar fecha"
+            tabindex="-1"
+          >
+            <lucide-angular [img]="XIcon" [size]="16" aria-hidden="true" />
+          </button>
+        }
+
+        <!-- Icono calendario -->
+        <span class="rt-datepicker__calendar-icon" aria-hidden="true">
+          <lucide-angular [img]="CalendarIcon" [size]="18" />
+        </span>
+      </div>
+    </div>
+
+    <!-- Calendario dropdown -->
+    @if (isOpen()) {
+      <div
+        #calendarElement
+        [id]="calendarId"
+        class="rt-datepicker__calendar"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Seleccionar fecha"
+        (keydown)="onCalendarKeydown($event)"
+      >
+
+        <!-- ── Header ── -->
+        <div class="rt-datepicker__header">
+          @if (currentView() === 'days') {
+            <!-- Navegación de meses -->
+            <button
+              type="button"
+              class="rt-datepicker__nav-btn"
+              (click)="previousMonth()"
+              aria-label="Mes anterior"
+            >
+              <lucide-angular [img]="ChevronLeftIcon" [size]="16" aria-hidden="true" />
+            </button>
+
+            <div class="rt-datepicker__header-center">
+              <!-- Botón mes (toggle vista meses) -->
+              <button
+                type="button"
+                class="rt-datepicker__month-toggle"
+                [class.is-active]="currentView() === 'months'"
+                (click)="toggleMonthsView()"
+                [attr.aria-expanded]="currentView() === 'months'"
+                aria-label="Seleccionar mes"
+              >
+                {{ monthName() }}
+                <lucide-angular [img]="ChevronDownIcon" [size]="14" class="rt-datepicker__chevron" aria-hidden="true" />
+              </button>
+
+              <!-- Select de año -->
+              <select
+                class="rt-datepicker__year-select"
+                [value]="currentYear()"
+                (change)="onYearChange($event)"
+                aria-label="Seleccionar año"
+              >
+                @for (year of yearsRange; track year) {
+                  <option [value]="year" [selected]="year === currentYear()">{{ year }}</option>
+                }
+              </select>
+            </div>
+
+            <button
+              type="button"
+              class="rt-datepicker__nav-btn"
+              (click)="nextMonth()"
+              aria-label="Mes siguiente"
+            >
+              <lucide-angular [img]="ChevronRightIcon" [size]="16" aria-hidden="true" />
+            </button>
+
+          } @else {
+            <!-- Vista meses: navegación de años -->
+            <button
+              type="button"
+              class="rt-datepicker__nav-btn"
+              (click)="previousYear()"
+              aria-label="Año anterior"
+            >
+              <lucide-angular [img]="ChevronLeftIcon" [size]="16" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="rt-datepicker__year-heading-btn"
+              (click)="toggleMonthsView()"
+              aria-label="Volver a la vista de días"
+            >
+              {{ currentYear() }}
+            </button>
+
+            <button
+              type="button"
+              class="rt-datepicker__nav-btn"
+              (click)="nextYear()"
+              aria-label="Año siguiente"
+            >
+              <lucide-angular [img]="ChevronRightIcon" [size]="16" aria-hidden="true" />
+            </button>
+          }
+        </div>
+
+        <!-- ── Vista: días ── -->
+        @if (currentView() === 'days') {
+          <!-- Nombres de días de la semana -->
+          <div class="rt-datepicker__weekdays" role="row" aria-hidden="true">
+            @for (name of dayNamesShort(); track $index) {
+              <div class="rt-datepicker__weekday" role="columnheader" [attr.abbr]="name">
+                {{ name }}
+              </div>
+            }
+          </div>
+
+          <!-- Grilla de días -->
+          <div
+            [id]="gridId"
+            class="rt-datepicker__days"
+            role="grid"
+            [attr.aria-label]="monthName() + ' ' + currentYear()"
+            (mouseleave)="onDaysGridMouseLeave()"
+          >
+            @for (day of calendarStructure(); track day.timestamp) {
+              <button
+                #dayButton
+                type="button"
+                [id]="getCellId(day.date)"
+                class="rt-datepicker__day"
+                [class.is-today]="day.isToday"
+                [class.is-selected]="selectedTimestamps().has(day.timestamp)"
+                [class.is-in-range]="inRangeTimestamps().has(day.timestamp)"
+                [class.is-range-start]="rangeStartTimestamp() === day.timestamp && !rangeIsSingleDay()"
+                [class.is-range-end]="rangeEndTimestamp() === day.timestamp && !rangeIsSingleDay()"
+                [class.is-range-single]="rangeIsSingleDay() && selectedTimestamps().has(day.timestamp)"
+                [class.is-disabled]="day.isDisabled"
+                [class.is-other-month]="day.isOtherMonth"
+                [class.is-weekend]="day.isWeekend"
+                [disabled]="day.isDisabled"
+                [attr.aria-selected]="selectedTimestamps().has(day.timestamp) || null"
+                [attr.aria-disabled]="day.isDisabled || null"
+                [attr.aria-label]="getDateAriaLabel(day.date)"
+                role="gridcell"
+                (click)="selectDate(day.date, $event)"
+                (mouseenter)="onDayHover(day.date)"
+              >
+                {{ day.day }}
+              </button>
+            }
+          </div>
+
+          <!-- Footer con acciones rápidas -->
+          <div class="rt-datepicker__footer">
+            @if (showTodayButton()) {
+              <button
+                type="button"
+                class="rt-datepicker__footer-btn rt-datepicker__footer-btn--today"
+                (click)="selectToday()"
+              >
+                {{ localeConfig().today }}
+              </button>
+            }
+            @if (clearable() && hasValue()) {
+              <button
+                type="button"
+                class="rt-datepicker__footer-btn rt-datepicker__footer-btn--clear"
+                (click)="clear($event)"
+              >
+                {{ localeConfig().clear }}
+              </button>
+            }
+          </div>
+        }
+
+        <!-- ── Vista: selector de meses ── -->
+        @if (currentView() === 'months') {
+          <div class="rt-datepicker__months-grid" role="grid" aria-label="Seleccionar mes">
+            @for (name of localeConfig().monthNames; track $index) {
+              <button
+                type="button"
+                class="rt-datepicker__month-cell"
+                [class.is-current]="$index === currentMonth()"
+                (click)="selectMonth($index)"
+                [attr.aria-label]="name + ' ' + currentYear()"
+                [attr.aria-selected]="$index === currentMonth()"
+                role="gridcell"
+              >
+                {{ localeConfig().monthNamesShort[$index] }}
+              </button>
+            }
+          </div>
+        }
+
+      </div>
+    }
+
+  </div>
+
+  <!-- Hint -->
+  @if (hint() && !showError()) {
+    <p [id]="hintId" class="rt-datepicker__hint">{{ hint() }}</p>
+  }
+
+  <!-- Error -->
+  @if (showError()) {
+    <p [id]="errorId" class="rt-datepicker__error" role="alert">
+      {{ errorMessage() }}
+    </p>
+  }
+
+  <!-- Live region (sr-only) -->
+  <div
+    [id]="liveRegionId"
+    class="rt-datepicker__sr-only"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  >{{ liveRegionText() }}</div>
+
+</div>

@@ -24,7 +24,7 @@ import { AddWaypointsToRouteTemplateDialogData } from './components/add-waypoint
 
 @Component({
   selector: 'route-page',
-  imports: [FormField, RtButton, RtInput, LucideAngularModule, JsonPipe],
+  imports: [FormField, RtButton, RtInput, LucideAngularModule],
   templateUrl: './route.html',
   styles: `
     :host {

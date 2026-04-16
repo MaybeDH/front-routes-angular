@@ -165,6 +165,21 @@
     </div>
   </section>
 
+  <!-- ===== TEXTAREAS ===== -->
+  <section class="showcase__section">
+    <h2>Textareas</h2>
+    <div class="showcase__grid showcase__grid--2col">
+      <rt-textarea label="Descripción" placeholder="Escribe aquí..." />
+      <rt-textarea label="Con hint" placeholder="Hasta 200 caracteres" hint="Se mostrará en el perfil público" />
+      <rt-textarea label="Con error" placeholder="Campo requerido" [error]="true" errorMessage="Este campo es obligatorio" />
+      <rt-textarea label="Deshabilitado" placeholder="No editable" [disabled]="true" />
+      <rt-textarea label="Solo lectura" [readonly]="true" value="Contenido de solo lectura" />
+      <rt-textarea label="Con límite de caracteres" placeholder="Máximo 100 caracteres" [maxLength]="100" [showCount]="true" />
+      <rt-textarea label="Auto-resize" placeholder="Crece con el contenido..." [autoResize]="true" [rows]="2" />
+      <rt-textarea label="Tamaño sm" placeholder="Textarea pequeño" size="sm" [rows]="3" />
+    </div>
+  </section>
+
   <!-- ===== BADGES ===== -->
   <section class="showcase__section">
     <h2>Badges</h2>

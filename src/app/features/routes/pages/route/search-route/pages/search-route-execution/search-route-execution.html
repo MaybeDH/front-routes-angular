@@ -129,6 +129,7 @@
               </button>
 
               <button
+                (click)="navigateToRoute(item.id)"
                 class="w-8 h-8 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-rt-accent-600 transition"
               >
                 <lucide-angular [img]="Pencil" [size]="14" />

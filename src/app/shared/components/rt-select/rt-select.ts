@@ -13,6 +13,7 @@ import {
   afterNextRender,
   linkedSignal,
   model,
+  OnInit,
   output,
   signal,
   TemplateRef,
@@ -91,10 +92,10 @@ export class RtSelectEmptyDirective {
     '(document:keydown.escape)': '_onDocumentEscape($event)',
   },
 })
-export class RtSelect<T = unknown> implements ControlValueAccessor {
+export class RtSelect<T = unknown> implements ControlValueAccessor, OnInit {
   private readonly _injector = inject(Injector);
   private readonly _elementRef = inject(ElementRef);
-  protected readonly ngControl = inject(NgControl, { optional: true, self: true });
+  private readonly _ngControl = signal<NgControl | null>(null);
 
   // ── Inputs de datos ─────────────────────────────────────────
   readonly options = input<T[]>([]);
@@ -244,12 +245,12 @@ export class RtSelect<T = unknown> implements ControlValueAccessor {
   });
 
   protected readonly hasError = computed(() => {
-    const ctrl = this.ngControl?.control;
+    const ctrl = this._ngControl()?.control;
     return !!(ctrl?.invalid && (ctrl.touched || ctrl.dirty));
   });
 
   protected readonly errorMessage = computed(() => {
-    const errors = this.ngControl?.control?.errors;
+    const errors = this._ngControl()?.control?.errors;
     if (!errors) return '';
     if (errors['required']) return 'Este campo es requerido';
     if (errors['minSelections']) return `Seleccione al menos ${errors['minSelections'].min}`;
@@ -269,11 +270,12 @@ export class RtSelect<T = unknown> implements ControlValueAccessor {
     computation: (open, prev) => (open ? (prev?.value ?? -1) : -1),
   });
 
-  constructor() {
-    if (this.ngControl) {
-      this.ngControl.valueAccessor = this;
-    }
+  ngOnInit(): void {
+    const ctrl = this._injector.get(NgControl, null, { optional: true, self: true });
+    this._ngControl.set(ctrl);
   }
+
+  constructor() {}
 
   // ── ControlValueAccessor ──────────────────────────────────────
 

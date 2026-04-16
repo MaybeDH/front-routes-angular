@@ -6,6 +6,10 @@ export const routesRoutes: Routes = [
     loadComponent: () => import('./pages/route/search-route/search-route'),
   },
   {
+    path: 'execute/:routeExecutionId',
+    loadComponent: () => import('./pages/route/execute/execute'),
+  },
+  {
     path: ':routeId',
     loadComponent: () => import('./pages/route/route/route'),
   },

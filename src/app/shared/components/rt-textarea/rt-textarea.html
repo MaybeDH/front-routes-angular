@@ -1,0 +1,51 @@
+<div [class]="wrapperClasses()">
+
+  @if (label()) {
+    <label [for]="textareaId()" class="rt-textarea__label">{{ label() }}</label>
+  }
+
+  <div class="rt-textarea__field-wrap">
+    <textarea
+      #textareaEl
+      [id]="textareaId()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [readOnly]="readonly()"
+      [rows]="rows()"
+      [attr.maxlength]="maxLength()"
+      [class]="textareaClasses()"
+      [attr.aria-invalid]="(error() || isOverLimit()) || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-readonly]="readonly() || null"
+      [value]="value()"
+      (input)="onInput($event)"
+      (blur)="onTouched()"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+  </div>
+
+  <div class="rt-textarea__footer">
+    <div class="rt-textarea__messages">
+      @if ((error() || isOverLimit()) && errorMessage()) {
+        <span [id]="errorId()" class="rt-textarea__error" role="alert">
+          {{ errorMessage() }}
+        </span>
+      } @else if (isOverLimit()) {
+        <span [id]="errorId()" class="rt-textarea__error" role="alert">
+          Límite de caracteres superado
+        </span>
+      } @else if (hint()) {
+        <span [id]="hintId()" class="rt-textarea__hint">
+          {{ hint() }}
+        </span>
+      }
+    </div>
+
+    @if (showCount() || maxLength() !== undefined) {
+      <span class="rt-textarea__counter" [class.rt-textarea__counter--over]="isOverLimit()">
+        {{ charCount() }}@if (maxLength() !== undefined) {<span class="rt-textarea__counter-max"> / {{ maxLength() }}</span>}
+      </span>
+    }
+  </div>
+
+</div>

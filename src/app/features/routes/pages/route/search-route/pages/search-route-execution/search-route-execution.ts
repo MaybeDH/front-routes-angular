@@ -54,7 +54,7 @@ export class SearchRouteExecution {
     this.router.navigate(['..', routeExecutionId, 'execute'], { relativeTo: this.route });
   }
 
-  public navigateToRoute() {
-    throw new Error('Method not implemented.');
+  public navigateToRoute(routeExecutionId: string = 'new') {
+    this.router.navigate(['..', 'execute', routeExecutionId], { relativeTo: this.route });
   }
 }

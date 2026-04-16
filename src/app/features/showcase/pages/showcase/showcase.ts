@@ -10,6 +10,7 @@ import { RtAvatar } from '../../../../shared/components/rt-avatar/rt-avatar';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 import { RtProgress } from '../../../../shared/components/rt-progress/rt-progress';
 import { RtTooltipDirective } from '../../../../shared/components/rt-tooltip/rt-tooltip.directive';
+import { RtTextarea } from '../../../../shared/components/rt-textarea/rt-textarea';
 import { ThemeService } from '../../../../core/services/theme.service';
 
 @Component({
@@ -27,6 +28,7 @@ import { ThemeService } from '../../../../core/services/theme.service';
     RtSkeleton,
     RtProgress,
     RtTooltipDirective,
+    RtTextarea,
   ],
   templateUrl: './showcase.html',
   styleUrl: './showcase.css',

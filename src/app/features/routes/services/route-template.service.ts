@@ -22,6 +22,12 @@ export class RouteTemplateService {
     return this.http.get<ApiPaginatedResponse<RouteTemplateResponse>>(`${baseUrl}`);
   }
 
+  public findAllRouteTemplatesLite(): Observable<
+    ApiSuccessResponse<{ id: string; name: string }[]>
+  > {
+    return this.http.get<ApiSuccessResponse<{ id: string; name: string }[]>>(`${baseUrl}/lite`);
+  }
+
   public findRouteTemplateById(
     routeTemplateId: string,
   ): Observable<ApiSuccessResponse<RouteTemplateByIdResponse>> {
