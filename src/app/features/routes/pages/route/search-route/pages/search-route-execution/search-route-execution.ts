@@ -11,7 +11,11 @@ import {
   RouteStatusLabels,
   RouteStatus,
 } from '../../../../../models/route-execution/enums/route-status.enum';
-import { RtInput } from "../../../../../../../shared/components/rt-input/rt-input";
+import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
+import { Collaborator } from '../../../../../models/route-execution/dtos/response/find-all-route-executions';
+import { AddCollaboratorsDialogData } from '../../../execute/components/add-collaborators-dialog/interfaces/add-collaborators.interface';
+import { AddCollaboratorsDialog } from '../../../execute/components/add-collaborators-dialog/add-collaborators-dialog';
+import { DialogService } from '../../../../../../../shared/dialog/dialog.service';
 
 @Component({
   selector: 'search-route-execution',
@@ -30,6 +34,7 @@ export class SearchRouteExecution {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   public readonly searchRouteExecutionService = inject(SearchRouteExecutionService);
+  private readonly dialogService = inject(DialogService);
   //#endregion SERVICES
 
   //#region ICONS
@@ -57,5 +62,31 @@ export class SearchRouteExecution {
 
   public navigateToRoute(routeExecutionId: string = 'new') {
     this.router.navigate(['..', 'execute', routeExecutionId], { relativeTo: this.route });
+  }
+
+  assignedCollaborators(collaborators: Collaborator[]): string {
+    if (collaborators.length) {
+      return collaborators.map((collaborator) => collaborator.fullName).join(', ');
+    }
+    return '';
+  }
+
+  protected openDialog(routeExecutionId: string): void {
+    if (!routeExecutionId) {
+      return;
+    }
+
+    const ref = this.dialogService.open<AddCollaboratorsDialogData, boolean>(
+      AddCollaboratorsDialog,
+      {
+        data: { routeExecutionId },
+      },
+    );
+
+    ref.onClose((hasChanges) => {
+      if (hasChanges) {
+        this.searchRouteExecutionService.routeExecutionResource.reload();
+      }
+    });
   }
 }

@@ -17,3 +17,8 @@ export const WeekDayLabels: Record<WeekDay, string> = {
   [WeekDay.FRIDAY]: 'Viernes',
   [WeekDay.SATURDAY]: 'Sábado',
 };
+
+export interface WeekDayFilterOption {
+  value: WeekDay;
+  label: string;
+}

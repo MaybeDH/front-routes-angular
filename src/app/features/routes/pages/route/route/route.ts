@@ -15,9 +15,12 @@ import { LucideAngularModule, Plus, Sparkle, X } from 'lucide-angular';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../../shared/components/rt-input/rt-input';
 import { RouteTemplateService } from '../../../services/route-template.service';
-import { WeekDay, WeekDayLabels } from '../../../../../models/enums/week-day.enum';
+import {
+  WeekDay,
+  WeekDayFilterOption,
+  WeekDayLabels,
+} from '../../../../../models/enums/week-day.enum';
 import { CreateRouteTemplateDto } from '../../../models/route-template/dtos/request/create-route-template.dto';
-import { WeekDayFilterOption } from '../search-route/services/search-route-template.service';
 import { DialogService } from '../../../../../shared/dialog/dialog.service';
 import { AddWaypointsToRouteTemplateDialog } from './components/add-waypoints-to-route-template-dialog/add-waypoints-to-route-template-dialog';
 import { AddWaypointsToRouteTemplateDialogData } from './components/add-waypoints-to-route-template-dialog/interfaces/add-stops-dialog-data.interface';

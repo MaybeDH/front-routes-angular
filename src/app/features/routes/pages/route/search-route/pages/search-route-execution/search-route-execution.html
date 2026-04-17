@@ -100,18 +100,26 @@
       ) {
         <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
           <td class="px-5 py-4 font-[number:--font-weight-rt-semibold] text-(--rt-text-primary)">
-            {{ item.template.name }}
+            {{ item.templateName }}
           </td>
           <td class="px-4 py-4">
             <rt-badge [variant]="statusVariant(item.status)">
               {{ RouteStatusLabels[item.status] }}
             </rt-badge>
           </td>
-          <td class="px-4 py-4 text-(--rt-text-secondary)">Carlos R.</td>
+          <td class="px-4 py-4 text-(--rt-text-secondary)">
+            @if (assignedCollaborators(item.collaborators).length) {
+              {{ assignedCollaborators(item.collaborators) }}
+            } @else {
+              <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
+                Asignar
+              </rt-button>
+            }
+          </td>
           <td
             class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
           >
-            8
+            {{ item.stopsCount }}
           </td>
           <td
             class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"

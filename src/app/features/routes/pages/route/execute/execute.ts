@@ -1,18 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormField, form, required } from '@angular/forms/signals';
-import { map, tap } from 'rxjs';
-
+import { disabled, FormField, form, required } from '@angular/forms/signals';
+import { map, of, tap } from 'rxjs';
 import { RtDatepicker } from '../../../../../shared/components/rt-datepicker';
 import { RtSelect } from '../../../../../shared/components/rt-select';
 import { RouteTemplateService } from '../../../services/route-template.service';
 import { RtTextarea } from '../../../../../shared/components/rt-textarea/rt-textarea';
 import { RouteExecutionService } from '../../../services/route-execution.service';
+import { DialogService } from '../../../../../shared/dialog/dialog.service';
+import { AddCollaboratorsDialogData } from './components/add-collaborators-dialog/interfaces/add-collaborators.interface';
+import { AddCollaboratorsDialog } from './components/add-collaborators-dialog/add-collaborators-dialog';
+import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
 
 @Component({
   selector: 'app-execute',
-  imports: [RtSelect, RtDatepicker, FormField, RtTextarea],
+  imports: [RtSelect, RtDatepicker, FormField, RtTextarea, RtButton],
   templateUrl: './execute.html',
   styles: `
     :host {
@@ -32,18 +35,57 @@ export default class Execute {
   private readonly route = inject(ActivatedRoute);
   private readonly routeTemplateService = inject(RouteTemplateService);
   private readonly routeExecutionService = inject(RouteExecutionService);
+  private readonly dialogService = inject(DialogService);
   //#endregion Servicios
 
   protected model = signal({
-    templateId: { id: '', name: '' },
+    template: { id: '', name: '' },
     scheduledDate: '',
     notes: '',
   });
 
-  protected routeTemplateForm = form(this.model, (path) => {
-    required(path.templateId, { message: 'ruta base es requerido' });
+  //#region Field Validators
+  protected isSelectTemplateAvailable = computed(() => {
+    const template = this.routeExecutionResource.value()?.template;
+    return !!template && template.isActive;
+  });
+
+  protected isScheduledDateAvailable = computed(() => {
+    const template = this.routeExecutionResource.value()?.template;
+    return !!template;
+  });
+  //#endregion Field Validators
+
+  protected routeExecutionForm = form(this.model, (path) => {
+    required(path.template, { message: 'ruta base es requerido' });
     required(path.scheduledDate, { message: 'Fecha programada es requerida' });
     required(path.notes, { message: 'Notas son requeridas' });
+
+    disabled(path.template, () => this.isSelectTemplateAvailable());
+    disabled(path.scheduledDate, () => this.isScheduledDateAvailable());
+  });
+
+  public readonly routeExecutionResource = rxResource({
+    params: () => ({ id: this.routeExecutionId() }),
+    stream: () => {
+      if (this.routeExecutionId() === 'new') {
+        return of(null);
+      } else {
+        return this.routeExecutionService.findRouteExecutionById(this.routeExecutionId()).pipe(
+          map((res) => res.data),
+          tap((data) => {
+            if (data) {
+              this.model.update((m) => ({
+                ...m,
+                template: data.template,
+                scheduledDate: data.scheduledDate.toString(),
+                notes: data.notes,
+              }));
+            }
+          }),
+        );
+      }
+    },
   });
 
   public readonly routeTemplatesResource = rxResource({
@@ -51,8 +93,8 @@ export default class Execute {
       this.routeTemplateService.findAllRouteTemplatesLite().pipe(
         map((res) => res.data),
         tap((data) => {
-          if (data.length > 0 && !this.model().templateId.id) {
-            this.model.update((m) => ({ ...m, templateId: data[0] }));
+          if (data.length > 0 && !this.model().template.id) {
+            this.model.update((m) => ({ ...m, template: data[0] }));
           }
         }),
       ),
@@ -61,10 +103,10 @@ export default class Execute {
   public onSubmit(event: SubmitEvent): void {
     event?.preventDefault();
 
-    // if(this.routeTemplateForm.invalid()) {
-    //   this.routeTemplateForm.markAllAsTouched();
-    //   return;
-    // }
+    if (!this.routeExecutionForm().valid) {
+      this.routeExecutionForm().markAsTouched();
+      return;
+    }
 
     if (this.routeExecutionId() === 'new') {
       this.save();
@@ -73,25 +115,58 @@ export default class Execute {
     }
   }
 
+  protected openDialog(routeExecutionId: string): void {
+    if (!routeExecutionId) {
+      return;
+    }
+
+    const ref = this.dialogService.open<AddCollaboratorsDialogData, boolean>(
+      AddCollaboratorsDialog,
+      {
+        data: { routeExecutionId },
+      },
+    );
+
+    ref.onClose((hasChanges) => {
+      if (hasChanges) {
+        this.router.navigate(['search-route'], {
+          relativeTo: this.route.parent,
+          queryParams: { source: 'route-execution' },
+        });
+      }
+    });
+  }
+
   //#region Private methods
   private save(): void {
     this.routeExecutionService
       .createRouteExecution(
-        this.model().templateId.id,
+        this.model().template.id,
         this.model().scheduledDate,
         this.model().notes,
       )
       .pipe(map((res) => res.data))
       .subscribe({
         next: (res) => {
-          this.router.navigate([res.routeExecutionId, 'execute'], {
-            relativeTo: this.route.parent,
-          });
+          this.openDialog(res.routeExecutionId);
         },
         error: (err) => console.error('Error al crear la ejecución de la ruta:', err),
       });
   }
 
-  private update(): void {}
+  private update(): void {
+    this.routeExecutionService
+      .updateRouteExecutionNotes(this.routeExecutionId(), this.model().notes)
+      .pipe(map((res) => res.data))
+      .subscribe({
+        next: (res) => {
+          this.router.navigate(['search-route'], {
+            relativeTo: this.route.parent,
+            queryParams: { source: 'route-execution' },
+          });
+        },
+        error: (err) => console.error('Error al crear la ejecución de la ruta:', err),
+      });
+  }
   //#endregion Private methods
 }

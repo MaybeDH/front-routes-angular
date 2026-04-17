@@ -21,7 +21,9 @@ export class RouteExecutionService {
     return this.http.get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`);
   }
 
-  public getById(routeExecutionId: string): Observable<ApiSuccessResponse<RouteExecutionGetById>> {
+  public findRouteExecutionById(
+    routeExecutionId: string,
+  ): Observable<ApiSuccessResponse<RouteExecutionGetById>> {
     return this.http.get<ApiSuccessResponse<RouteExecutionGetById>>(
       `${baseUrl}/${routeExecutionId}`,
     );
@@ -43,12 +45,34 @@ export class RouteExecutionService {
     );
   }
 
-  public createRouteExecution(templateId: string, scheduledDate: string, notes: string) {
+  public createRouteExecution(
+    templateId: string,
+    scheduledDate: string,
+    notes: string,
+  ): Observable<ApiSuccessResponse<{ routeExecutionId: string }>> {
     return this.http.post<ApiSuccessResponse<{ routeExecutionId: string }>>(`${baseUrl}`, {
       templateId,
       scheduledDate,
       notes,
     });
+  }
+
+  public createCollaborators(routeExecutionId: string, collaboratorIds: string[]) {
+    return this.http.patch(`${baseUrl}/${routeExecutionId}/collaborators`, {
+      userTenantIds: collaboratorIds,
+    });
+  }
+
+  public updateRouteExecutionNotes(
+    routeExecutionId: string,
+    notes: string,
+  ): Observable<ApiSuccessResponse<{ routeExecutionId: string }>> {
+    return this.http.patch<ApiSuccessResponse<{ routeExecutionId: string }>>(
+      `${baseUrl}/${routeExecutionId}`,
+      {
+        notes,
+      },
+    );
   }
   //#endregion WRITE
 }

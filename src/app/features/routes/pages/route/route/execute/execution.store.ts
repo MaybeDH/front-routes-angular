@@ -165,7 +165,7 @@ export class ExecutionStore implements OnDestroy {
     this.uiState.set('loading');
 
     forkJoin({
-      execution: this.executionService.getById(executionId),
+      execution: this.executionService.findRouteExecutionById(executionId),
       settings: this.settingsService.getSettings(),
     }).subscribe({
       next: ({ execution, settings }) => {

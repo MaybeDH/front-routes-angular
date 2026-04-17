@@ -10,7 +10,7 @@
       <label class="text-sm mb-1">Seleccionar Ruta</label>
       <rt-select
         [options]="routeTemplatesResource.value() || []"
-        [formField]="routeTemplateForm.templateId"
+        [formField]="routeExecutionForm.template"
         [multiple]="false"
         searchable
       />
@@ -19,23 +19,18 @@
     <!-- Fecha -->
     <div class="flex flex-col">
       <label class="text-sm mb-1">Fecha programada</label>
-      <rt-datepicker [minDate]="minDate()" [formField]="routeTemplateForm.scheduledDate" />
+      <rt-datepicker [minDate]="minDate()" [formField]="routeExecutionForm.scheduledDate" />
     </div>
 
     <!-- Notas -->
     <div class="flex flex-col h-full">
       <label class="text-sm mb-1">Notas</label>
-      <rt-textarea label="Escribe aquí..." [formField]="routeTemplateForm.notes" />
+      <rt-textarea label="Escribe aquí..." [formField]="routeExecutionForm.notes" />
     </div>
 
     <!-- Botón -->
     <div class="flex items-end">
-      <button
-        type="submit"
-        class="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-      >
-        Guardar
-      </button>
+      <rt-button type="submit"> Guardar </rt-button>
     </div>
   </form>
 </div>
