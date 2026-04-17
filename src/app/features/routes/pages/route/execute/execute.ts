@@ -12,10 +12,11 @@ import { DialogService } from '../../../../../shared/dialog/dialog.service';
 import { AddCollaboratorsDialogData } from './components/add-collaborators-dialog/interfaces/add-collaborators.interface';
 import { AddCollaboratorsDialog } from './components/add-collaborators-dialog/add-collaborators-dialog';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
+import { LoaderCircle, LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'app-execute',
-  imports: [RtSelect, RtDatepicker, FormField, RtTextarea, RtButton],
+  imports: [RtSelect, RtDatepicker, FormField, RtTextarea, RtButton, LucideAngularModule],
   templateUrl: './execute.html',
   styles: `
     :host {
@@ -28,6 +29,14 @@ export default class Execute {
   //#region Inputs
   readonly routeExecutionId = input.required<string>();
   readonly minDate = signal<Date>(new Date(new Date().setDate(new Date().getDate() - 1)));
+  readonly _isLoading = signal(false);
+  readonly isLoading = computed(
+    () =>
+      this._isLoading() ||
+      this.routeExecutionResource.isLoading() ||
+      this.routeTemplatesResource.isLoading(),
+  );
+  readonly LoaderCircle = LoaderCircle;
   //#endregion Inputs
 
   //#region Servicios
@@ -52,7 +61,11 @@ export default class Execute {
 
   protected isScheduledDateAvailable = computed(() => {
     const template = this.routeExecutionResource.value()?.template;
-    return !!template;
+    return !!template || this.routeExecutionResource.isLoading();
+  });
+
+  protected isNotesAvailable = computed(() => {
+    return this.routeExecutionResource.isLoading();
   });
   //#endregion Field Validators
 
@@ -63,6 +76,7 @@ export default class Execute {
 
     disabled(path.template, () => this.isSelectTemplateAvailable());
     disabled(path.scheduledDate, () => this.isScheduledDateAvailable());
+    disabled(path.notes, () => this.isNotesAvailable());
   });
 
   public readonly routeExecutionResource = rxResource({
@@ -108,6 +122,8 @@ export default class Execute {
       return;
     }
 
+    this._isLoading.set(true);
+
     if (this.routeExecutionId() === 'new') {
       this.save();
     } else {
@@ -149,8 +165,12 @@ export default class Execute {
       .subscribe({
         next: (res) => {
           this.openDialog(res.routeExecutionId);
+          this._isLoading.set(false);
         },
-        error: (err) => console.error('Error al crear la ejecución de la ruta:', err),
+        error: (err) => {
+          console.error('Error al crear la ejecución de la ruta:', err);
+          this._isLoading.set(false);
+        },
       });
   }
 
@@ -164,8 +184,12 @@ export default class Execute {
             relativeTo: this.route.parent,
             queryParams: { source: 'route-execution' },
           });
+          this._isLoading.set(false);
         },
-        error: (err) => console.error('Error al crear la ejecución de la ruta:', err),
+        error: (err) => {
+          console.error('Error al crear la ejecución de la ruta:', err);
+          this._isLoading.set(false);
+        },
       });
   }
   //#endregion Private methods

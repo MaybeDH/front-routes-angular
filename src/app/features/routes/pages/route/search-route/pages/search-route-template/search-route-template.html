@@ -16,15 +16,14 @@
 <!-- BUSCADOR + FILTRO -->
 <div class="flex items-center gap-2 relative">
   <div class="flex-1">
-    <p>aqui hay un input para revisar</p>
-    <!-- <rt-input
+    <label for="searchInput"> Buscar por nombre </label>
+    <rt-input
       #searchInput
       type="text"
       placeholder="Buscar por nombre"
       class="rt-input rt-input--md w-full"
-      [value]="searchRouteService.searchTerm()"
-      (input)="searchRouteService.searchTerm.set(searchInput.value)"
-    /> -->
+      [(ngModel)]="searchRouteService.searchTerm"
+    />
   </div>
 
   <div class="flex-1">
@@ -36,7 +35,6 @@
       multiple
     />
   </div>
-
 </div>
 
 <!-- TABS -->
@@ -131,6 +129,8 @@
               {{ searchRouteService.selectedRouteTemplate()?.name }}
             </h2>
           </div>
+
+          <lucide-angular (click)="deleteRouteTemplate()" [img]="ArchiveX" class="size-5" />
         </div>
 
         <!-- Acciones -->

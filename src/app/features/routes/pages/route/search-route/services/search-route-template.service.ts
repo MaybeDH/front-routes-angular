@@ -106,4 +106,23 @@ export class SearchRouteTemplateService {
   public refreshRouteTemplateStops(): void {
     this.routeTemplateStopsResource.reload();
   }
+
+  public deleteSelectedRouteTemplate(): void {
+    const selectedRouteTemplate = this.selectedRouteTemplateSignal();
+    if (!selectedRouteTemplate) {
+      return;
+    }
+
+    this.routeTemplateService.removeRouteTemplate(selectedRouteTemplate.id).subscribe({
+      next: () => {
+        // After deletion, clear the selected route template and refresh the list
+        this.selectedRouteTemplateSignal.set(null);
+        this.routeTemplatesResource.reload();
+      },
+      error: (error) => {
+        console.error('Error deleting route template:', error);
+        // Optionally, you can show a user-friendly error message here
+      },
+    });
+  }
 }

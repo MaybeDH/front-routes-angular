@@ -1,19 +1,28 @@
 <div class="h-full w-full flex flex-col p-4 sm:p-6 lg:p-10">
   <!-- Título -->
   <div class="mb-6">
-    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-semibold">Crear Programación</h1>
+    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-semibold">
+      {{ routeExecutionId() === 'new' ? 'Nueva ejecución de ruta' : 'Editar ejecución de ruta' }}
+    </h1>
   </div>
 
   <!-- Formulario -->
   <form (submit)="onSubmit($event)" class="flex-1 grid grid-rows-[auto_auto_1fr_auto] gap-4">
     <div class="flex flex-col">
       <label class="text-sm mb-1">Seleccionar Ruta</label>
-      <rt-select
-        [options]="routeTemplatesResource.value() || []"
-        [formField]="routeExecutionForm.template"
-        [multiple]="false"
-        searchable
-      />
+      @if (isLoading()) {
+        <div class="flex items-center justify-center gap-2 text-(--rt-text-muted)">
+          <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
+          Cargando rutas...
+        </div>
+      } @else {
+        <rt-select
+          [options]="routeTemplatesResource.value() || []"
+          [formField]="routeExecutionForm.template"
+          [multiple]="false"
+          searchable
+        />
+      }
     </div>
 
     <!-- Fecha -->
@@ -30,7 +39,16 @@
 
     <!-- Botón -->
     <div class="flex items-end">
-      <rt-button type="submit"> Guardar </rt-button>
+      <rt-button type="submit" [disabled]="isLoading()">
+        @if (isLoading()) {
+          <div class="flex items-center justify-center gap-2 text-(--rt-text-muted)">
+            <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
+            Creando ...
+          </div>
+        } @else {
+          Guardar
+        }
+      </rt-button>
     </div>
   </form>
 </div>

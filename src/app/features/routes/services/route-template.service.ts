@@ -77,10 +77,19 @@ export class RouteTemplateService {
   public addRouteTemplateStops(
     routeTemplateId: string,
     waypointIds: string[],
-  ): Observable<ApiSuccessResponse<null>> {
-    return this.http.post<ApiSuccessResponse<null>>(`${baseUrl}/${routeTemplateId}/stops`, {
-      waypointIds,
-    });
+  ): Observable<ApiSuccessResponse<{ id: string }>> {
+    return this.http.post<ApiSuccessResponse<{ id: string }>>(
+      `${baseUrl}/${routeTemplateId}/stops`,
+      {
+        waypointIds,
+      },
+    );
+  }
+
+  public removeRouteTemplate(
+    routeTemplateId: string,
+  ): Observable<ApiSuccessResponse<{ id: string }>> {
+    return this.http.delete<ApiSuccessResponse<{ id: string }>>(`${baseUrl}/${routeTemplateId}`);
   }
   //#endregion WRITE
 }

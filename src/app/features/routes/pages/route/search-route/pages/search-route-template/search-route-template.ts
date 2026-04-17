@@ -7,6 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  ArchiveX,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -16,8 +17,10 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-angular';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { SearchRouteTemplateService } from '../../services/search-route-template.service';
 import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
@@ -28,10 +31,21 @@ import { RtSkeleton } from '../../../../../../../shared/components/rt-skeleton/r
 import { DialogService } from '../../../../../../../shared/dialog/dialog.service';
 import { AddStopsDialog } from '../../components/add-stops-dialog/add-stops-dialog';
 import { AddStopsDialogData } from '../../components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
+import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
 
 @Component({
   selector: 'search-route-template',
-  imports: [RtButton, LucideAngularModule, RtSelect, RtCard, RtSkeleton, RtBadge, SearchRouteTab],
+  imports: [
+    FormsModule,
+    RtButton,
+    LucideAngularModule,
+    RtInput,
+    RtSelect,
+    RtCard,
+    RtSkeleton,
+    RtBadge,
+    SearchRouteTab,
+  ],
   templateUrl: './search-route-template.html',
   styles: `
     :host {
@@ -58,6 +72,7 @@ export class SearchRouteTemplate {
   protected readonly Pencil = Pencil;
   protected readonly ClipboardList = ClipboardList;
   protected readonly MapPin = MapPin;
+  protected readonly ArchiveX = ArchiveX;
   //#endregion ICONS
 
   //#region ViewChild
@@ -119,5 +134,19 @@ export class SearchRouteTemplate {
         this.searchRouteService.refreshRouteTemplateStops();
       }
     });
+  }
+
+  deleteRouteTemplate() {
+    this.#dialogService
+      .confirm({
+        title: '¿Eliminar plantilla de ruta?',
+        message:
+          '¿Estás seguro de que deseas eliminar esta plantilla de ruta? Esta acción no se puede deshacer.',
+      })
+      .onClose((confirmed) => {
+        if (confirmed) {
+          this.searchRouteService.deleteSelectedRouteTemplate();
+        }
+      });
   }
 }

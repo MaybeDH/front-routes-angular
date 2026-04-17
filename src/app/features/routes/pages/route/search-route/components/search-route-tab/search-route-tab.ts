@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SearchRouteTabEnum } from '../../enums/search-route-tab.enum';
 import { SearchRouteTabService } from '../../services/search-route-tab.service';
 
@@ -14,6 +15,8 @@ import { SearchRouteTabService } from '../../services/search-route-tab.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchRouteTab {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   public readonly searchRouteTabService = inject(SearchRouteTabService);
   public readonly SearchRouteTabEnum = SearchRouteTabEnum;
 
@@ -22,8 +25,12 @@ export class SearchRouteTab {
   }
 
   public onTabToggle(checked: boolean): void {
-    this.searchRouteTabService.searchRouteTab.set(
-      checked ? SearchRouteTabEnum.Execution : SearchRouteTabEnum.Template,
-    );
+    // El estado del tab se deriva de query params en el servicio.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: checked ? { source: 'route-execution' } : { source: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 }
