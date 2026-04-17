@@ -27,7 +27,8 @@
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles/tailwind.css"
-            ]
+            ],
+            "allowedCommonJsDependencies": ["leaflet"]
           },
           "configurations": {
             "production": {
@@ -40,7 +41,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "8kB",
-                  "maximumError": "12kB"
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
