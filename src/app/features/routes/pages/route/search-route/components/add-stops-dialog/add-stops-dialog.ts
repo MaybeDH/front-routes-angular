@@ -12,6 +12,7 @@ import { RtButton } from '../../../../../../../shared/components/rt-button/rt-bu
 import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtSkeleton } from '../../../../../../../shared/components/rt-skeleton/rt-skeleton';
+import { RouteTemplateService } from '../../../../../services/route-template.service';
 
 @Component({
   selector: 'add-stops-dialog',
@@ -24,7 +25,7 @@ export class AddStopsDialog {
   readonly data = inject<AddStopsDialogData>(DIALOG_DATA);
   readonly dialogRef = inject<DialogRef<boolean>>(DialogRef);
 
-  private readonly routeService = inject(RouteService);
+  private readonly routeTemplateService = inject(RouteTemplateService);
 
   readonly MapPinPlusInsideIcon = MapPinPlusInsideIcon;
   readonly XIcon = XIcon;
@@ -36,7 +37,9 @@ export class AddStopsDialog {
   protected availableWaypoints = rxResource({
     params: () => ({ routeId: this.data.routeId }),
     stream: ({ params }) => {
-      return this.routeService.getAvailableWaypoints(params.routeId).pipe(map((resp) => resp.data));
+      return this.routeTemplateService
+        .findAvailableWaypoints(params.routeId)
+        .pipe(map((resp) => resp.data));
     },
   });
 
@@ -71,9 +74,11 @@ export class AddStopsDialog {
 
     this.saving.set(true);
 
-    from(waypoints.map((wp) => wp.id))
-      .pipe(concatMap((id) => this.routeService.addStop(this.data.routeId, id)))
-      .pipe(last())
+    this.routeTemplateService
+      .addRouteTemplateStops(
+        this.data.routeId,
+        waypoints.map((wp) => wp.id),
+      )
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => this.saving.set(false),

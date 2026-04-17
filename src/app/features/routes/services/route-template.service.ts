@@ -23,9 +23,7 @@ export class RouteTemplateService {
     return this.http.get<ApiPaginatedResponse<RouteTemplateResponse>>(`${baseUrl}`);
   }
 
-  public findAllRouteTemplatesLite(): Observable<
-    ApiSuccessResponse<RouteTemplateLiteResponse[]>
-  > {
+  public findAllRouteTemplatesLite(): Observable<ApiSuccessResponse<RouteTemplateLiteResponse[]>> {
     return this.http.get<ApiSuccessResponse<RouteTemplateLiteResponse[]>>(`${baseUrl}/lite`);
   }
 
@@ -74,6 +72,15 @@ export class RouteTemplateService {
       `${baseUrl}/${routeTemplateId}`,
       updateRouteTemplateDto,
     );
+  }
+
+  public addRouteTemplateStops(
+    routeTemplateId: string,
+    waypointIds: string[],
+  ): Observable<ApiSuccessResponse<null>> {
+    return this.http.post<ApiSuccessResponse<null>>(`${baseUrl}/${routeTemplateId}/stops`, {
+      waypointIds,
+    });
   }
   //#endregion WRITE
 }

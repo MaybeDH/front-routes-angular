@@ -31,15 +31,7 @@ import { AddStopsDialogData } from '../../components/add-stops-dialog/interfaces
 
 @Component({
   selector: 'search-route-template',
-  imports: [
-    RtButton,
-    LucideAngularModule,
-    RtSelect,
-    RtCard,
-    RtSkeleton,
-    RtBadge,
-    SearchRouteTab,
-  ],
+  imports: [RtButton, LucideAngularModule, RtSelect, RtCard, RtSkeleton, RtBadge, SearchRouteTab],
   templateUrl: './search-route-template.html',
   styles: `
     :host {
@@ -124,7 +116,7 @@ export class SearchRouteTemplate {
 
     ref.onClose((hasChanges) => {
       if (hasChanges) {
-        // TODO: reload route-template stops when backend endpoint is finalized.
+        this.searchRouteService.refreshRouteTemplateStops();
       }
     });
   }

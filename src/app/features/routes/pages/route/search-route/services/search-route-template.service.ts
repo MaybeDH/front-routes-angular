@@ -2,7 +2,11 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of, tap } from 'rxjs';
 import { RouteTemplateService } from '../../../../services/route-template.service';
-import { WeekDay, WeekDayFilterOption, WeekDayLabels } from '../../../../../../models/enums/week-day.enum';
+import {
+  WeekDay,
+  WeekDayFilterOption,
+  WeekDayLabels,
+} from '../../../../../../models/enums/week-day.enum';
 import { RouteTemplateStopResponse } from '../../../../models/route-template/dtos/response/route-template-stop.response';
 import { RouteTemplateLiteResponse } from '../../../../models/route-template/dtos/response/route-template-lite.response';
 
@@ -97,5 +101,9 @@ export class SearchRouteTemplateService {
 
   public toggleCardCollapsed(): void {
     this.isCardCollapsed.update((isCollapsed) => !isCollapsed);
+  }
+
+  public refreshRouteTemplateStops(): void {
+    this.routeTemplateStopsResource.reload();
   }
 }
