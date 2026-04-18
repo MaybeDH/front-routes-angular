@@ -1,10 +1,4 @@
 <div class="asd-shell">
-  <button class="asd-close-btn" (click)="dialogRef.close()">
-    <lucide-angular [img]="XIcon" />
-  </button>
-
-  <h2 class="asd-title">Agregar paradas</h2>
-
   <!-- Selected chips -->
   @if (selected().length > 0) {
     <div class="asd-selected">
@@ -13,6 +7,7 @@
           <span class="flex items-center gap-1">
             {{ wp.name }}
             <button
+              type="button"
               class="ml-0.5 opacity-60 hover:opacity-100 transition-opacity"
               [attr.aria-label]="'Quitar ' + wp.name"
             >
@@ -34,7 +29,13 @@
         (ngModelChange)="searchQuery.set($event)"
       />
     </div>
-    <button rt-button variant="secondary" size="md">
+    <button
+      type="button"
+      rt-button
+      variant="secondary"
+      size="md"
+      (click)="openCreateWaypointDialog()"
+    >
       <lucide-angular [img]="MapPinPlusInsideIcon" [size]="16" />
       Nuevo
     </button>
@@ -59,7 +60,14 @@
       <div class="asd-empty">No hay paradas disponibles</div>
     } @else {
       @for (waypoint of filteredWaypoints(); track waypoint.id) {
-        <div class="asd-item flex flex-col sm:flex-row" (click)="selectWaypoint(waypoint)">
+        <div
+          class="asd-item flex flex-col sm:flex-row cursor-pointer"
+          (click)="selectWaypoint(waypoint)"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="selectWaypoint(waypoint)"
+          (keydown.space)="selectWaypoint(waypoint)"
+        >
           <div class="asd-item__info">
             <lucide-angular [img]="MapPinPlusInsideIcon" class="hidden sm:block" />
             <div>
@@ -67,7 +75,7 @@
               <p class="asd-item__address">{{ waypoint.address }}</p>
             </div>
           </div>
-          <button rt-button variant="ghost" size="sm">Agregar</button>
+          <span class="hidden sm:inline text-xs text-gray-500">Clic para agregar</span>
         </div>
       }
     }
@@ -75,10 +83,18 @@
 
   <!-- Footer -->
   <div class="asd-footer">
-    <button rt-button variant="secondary" size="md" fullWidth (click)="dialogRef.close()">
+    <button
+      type="button"
+      rt-button
+      variant="secondary"
+      size="md"
+      fullWidth
+      (click)="overlayRef.close()"
+    >
       Cancelar
     </button>
     <button
+      type="button"
       rt-button
       variant="primary"
       size="md"

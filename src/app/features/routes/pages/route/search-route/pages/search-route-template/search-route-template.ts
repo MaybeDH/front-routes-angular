@@ -32,6 +32,7 @@ import { DialogService } from '../../../../../../../shared/dialog/dialog.service
 import { AddStopsDialog } from '../../components/add-stops-dialog/add-stops-dialog';
 import { AddStopsDialogData } from '../../components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
 import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
+import { DialogStackService } from '../../../../../../../shared/overlay';
 
 @Component({
   selector: 'search-route-template',
@@ -61,6 +62,7 @@ export class SearchRouteTemplate {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly #dialogService = inject(DialogService);
+  private readonly dialogStackService = inject(DialogStackService);
   protected readonly searchRouteService = inject(SearchRouteTemplateService);
   //#endregion SERVICES
 
@@ -126,15 +128,16 @@ export class SearchRouteTemplate {
       return;
     }
 
-    const ref = this.#dialogService.open<AddStopsDialogData, boolean>(AddStopsDialog, {
-      data: { routeId: routeTemplateId },
-    });
-
-    ref.onClose((hasChanges) => {
-      if (hasChanges) {
-        this.searchRouteService.refreshRouteTemplateStops();
-      }
-    });
+    this.dialogStackService
+      .open<AddStopsDialogData, boolean>(AddStopsDialog, {
+        title: 'Agregar paradas',
+        data: { routeId: routeTemplateId },
+      })
+      .onClose((hasChanges) => {
+        if (hasChanges) {
+          this.searchRouteService.refreshRouteTemplateStops();
+        }
+      });
   }
 
   deleteRouteTemplate() {
