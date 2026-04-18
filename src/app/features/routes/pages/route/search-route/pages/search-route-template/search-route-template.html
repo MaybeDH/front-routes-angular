@@ -1,32 +1,31 @@
-<!-- HEADER -->
-<div class="flex items-center justify-between mb-4">
+<div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
   <div>
     <h1 class="text-xl font-bold text-(--rt-text-primary)">Gestión de Rutas</h1>
     <p class="text-sm text-(--rt-text-muted)">Administra de manera fácil tus rutas</p>
   </div>
 
-  <search-route-tab />
+  <div class="flex flex-col gap-2 md:flex-row md:items-center">
+    <search-route-tab />
 
-  <rt-button variant="primary" (click)="navigateToRoute()">
-    <lucide-angular [img]="Plus" [size]="16" />
-    Nuevo
-  </rt-button>
+    <rt-button variant="primary" (click)="navigateToRoute()" class="w-full md:w-auto shrink-0">
+      <lucide-angular [img]="Plus" [size]="16" />
+      Nuevo
+    </rt-button>
+  </div>
 </div>
 
-<!-- BUSCADOR + FILTRO -->
-<div class="flex items-center gap-2 relative">
-  <div class="flex-1">
-    <label for="searchInput"> Buscar por nombre </label>
+<div class="flex flex-col items-center gap-2 relative sm:flex-row sm:items-start">
+  <div class="flex-1 w-full">
+    <label for="searchInput" class="text-xs"> Buscar por nombre </label>
     <rt-input
       #searchInput
       type="text"
       placeholder="Buscar por nombre"
-      class="rt-input rt-input--md w-full"
       [(ngModel)]="searchRouteService.searchTerm"
     />
   </div>
 
-  <div class="flex-1">
+  <div class="flex-1 w-full">
     <rt-select
       label="Seleccionar día de visita"
       [options]="searchRouteService.weekDayFilterOptions"
@@ -53,16 +52,13 @@
     (scroll)="updateScrollState()"
   >
     @for (routeTemplate of searchRouteService.filteredRouteTemplates(); track routeTemplate.id) {
+      @let isSelected = searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id;
       <button
         class="flex items-center gap-2 px-4 py-2 rounded-t border border-(--rt-border-light) text-sm whitespace-nowrap transition-all text-(--rt-text-primary)"
-        [class.bg-white]="searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id"
-        [class.dark:bg-[var(--rt-bg-surface)]]="
-          searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id
-        "
-        [class.font-semibold]="searchRouteService.selectedRouteTemplate()?.id === routeTemplate.id"
-        [class.bg-(--rt-bg-surface-secondary)]="
-          searchRouteService.selectedRouteTemplate()?.id !== routeTemplate.id
-        "
+        [ngClass]="{
+          'bg-white dark:bg-(--rt-bg-surface) font-semibold': isSelected,
+          'bg-(--rt-bg-surface-secondary)': !isSelected,
+        }"
         (click)="searchRouteService.onTemplateRouteSelected(routeTemplate)"
       >
         {{ routeTemplate.name }}
@@ -141,7 +137,8 @@
             class="flex-1"
             (click)="navigateToRoute(searchRouteService.selectedRouteTemplate()?.id)"
           >
-            <lucide-angular [img]="Pencil" [size]="14" /> Editar
+            <lucide-angular [img]="Pencil" [size]="14" />
+            <span class="hidden sm:block"> Editar </span>
           </rt-button>
           <rt-button
             variant="secondary"
@@ -149,7 +146,8 @@
             class="flex-1"
             (click)="assignRoute(searchRouteService.selectedRouteTemplate()?.id || '')"
           >
-            <lucide-angular [img]="ClipboardList" [size]="14" /> Asignar
+            <lucide-angular [img]="ClipboardList" [size]="14" />
+            <span class="hidden sm:block"> Asignar </span>
           </rt-button>
           <rt-button
             variant="secondary"
@@ -157,7 +155,8 @@
             class="flex-1"
             (click)="navigateToRouteDetail(searchRouteService.selectedRouteTemplate()?.id || '')"
           >
-            <lucide-angular [img]="MapPin" [size]="14" /> Ver detalle
+            <lucide-angular [img]="MapPin" [size]="14" />
+            <span class="hidden sm:block"> Ver detalle </span>
           </rt-button>
         </div>
 
@@ -176,7 +175,7 @@
               (click)="openAddStopDialog(searchRouteService.selectedRouteTemplate()?.id || '')"
             >
               <lucide-angular [img]="Plus" [size]="16" />
-              Agregar
+              <span class="hidden sm:block"> Agregar </span>
             </rt-button>
           </div>
 

@@ -54,17 +54,18 @@
       <div class="asd-empty">No hay colaboradores disponibles</div>
     } @else {
       @for (collaborator of filteredCollaborators(); track collaborator.id) {
-        <div class="asd-item">
+        <div
+          class="asd-item flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3"
+          (click)="selectColaborator(collaborator)"
+        >
           <div class="asd-item__info">
-            <lucide-angular [img]="MapPinPlusInsideIcon" />
+            <lucide-angular [img]="UserCheck" class="hidden sm:block" />
             <div>
               <p class="asd-item__name">{{ collaborator.fullName }}</p>
-              <p class="asd-item__address">{{ collaborator.email }}</p>
+              <p class="asd-item__address truncate">{{ collaborator.email }}</p>
             </div>
           </div>
-          <button rt-button variant="ghost" size="sm" (click)="selectColaborator(collaborator)">
-            Agregar
-          </button>
+          <button rt-button variant="ghost" size="sm">Agregar</button>
         </div>
       }
     }

@@ -28,6 +28,7 @@
   <div class="flex items-center gap-3 mb-5">
     <div class="flex-1">
       <rt-input
+        autocomplete="off"
         placeholder="Buscar"
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
@@ -58,17 +59,15 @@
       <div class="asd-empty">No hay paradas disponibles</div>
     } @else {
       @for (waypoint of filteredWaypoints(); track waypoint.id) {
-        <div class="asd-item">
+        <div class="asd-item flex flex-col sm:flex-row" (click)="selectWaypoint(waypoint)">
           <div class="asd-item__info">
-            <lucide-angular [img]="MapPinPlusInsideIcon" />
+            <lucide-angular [img]="MapPinPlusInsideIcon" class="hidden sm:block" />
             <div>
               <p class="asd-item__name">{{ waypoint.name }}</p>
               <p class="asd-item__address">{{ waypoint.address }}</p>
             </div>
           </div>
-          <button rt-button variant="ghost" size="sm" (click)="selectWaypoint(waypoint)">
-            Agregar
-          </button>
+          <button rt-button variant="ghost" size="sm">Agregar</button>
         </div>
       }
     }

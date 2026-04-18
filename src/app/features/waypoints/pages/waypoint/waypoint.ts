@@ -5,20 +5,25 @@ import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypo
 import { catchError, map, of, tap } from 'rxjs';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { JsonPipe } from '@angular/common';
 import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
 import { LucideAngularModule, Save } from 'lucide-angular';
-import { LocationPicker, LatLng } from '../../../../shared/components/maps/location-picker/location-picker';
+import {
+  LocationPicker,
+  LatLng,
+} from '../../../../shared/components/maps/location-picker/location-picker';
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, JsonPipe, LucideAngularModule,LocationPicker],
+  imports: [FormField, LucideAngularModule, LocationPicker],
   templateUrl: './waypoint.html',
   styles: `
     :host {
       display: block;
     }
   `,
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
 })
 export default class Waypoint {
   private readonly waypointService = inject(WaypointService);
@@ -94,17 +99,16 @@ export default class Waypoint {
   });
 
   protected onLocationSelected(loc: LatLng): void {
-    this.model.update(c => ({ ...c, latitude: loc.lat, longitude: loc.lng }));
+    this.model.update((c) => ({ ...c, latitude: loc.lat, longitude: loc.lng }));
   }
 
   protected onLocationCleared(): void {
-    this.model.update(c => ({ ...c, latitude: 0, longitude: 0 }));
+    this.model.update((c) => ({ ...c, latitude: 0, longitude: 0 }));
   }
-
 
   protected onSubmit(event: Event) {
     event.preventDefault();
-    if (!this.waypointForm().valid()) {
+    if (this.waypointForm().invalid()) {
       return;
     }
     const waypointId = this.waypointId();

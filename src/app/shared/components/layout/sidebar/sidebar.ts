@@ -22,7 +22,7 @@ export class Sidebar {
 
   readonly menuItems = MENU_ITEMS;
 
-  expanded = signal(true);
+  expanded = signal(false);
 
   toggleSidebar() {
     this.expanded.update((v) => !v);

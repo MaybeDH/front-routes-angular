@@ -17,7 +17,7 @@
   </div>
 
   <div
-    class="w-full rt-bg-surface-secondary border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm"
+    class="w-full rt-bg-surface-secondary border border-(--rt-border-light) rounded-rt-xl lg:p-rt-lg shadow-rt-sm"
   >
     <form
       (submit)="onSubmit($event)"
@@ -172,8 +172,4 @@
       </div>
     </form>
   </div>
-
-  <pre>
-    {{ waypointForm().value() | json }}
-  </pre>
 </section>

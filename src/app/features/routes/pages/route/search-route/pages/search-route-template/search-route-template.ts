@@ -6,6 +6,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import {
   ArchiveX,
   ChevronDown,
@@ -17,10 +20,7 @@ import {
   MapPin,
   Pencil,
   Plus,
-  Trash2,
 } from 'lucide-angular';
-import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { SearchRouteTemplateService } from '../../services/search-route-template.service';
 import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
@@ -37,8 +37,9 @@ import { RtInput } from '../../../../../../../shared/components/rt-input/rt-inpu
   selector: 'search-route-template',
   imports: [
     FormsModule,
-    RtButton,
+    NgClass,
     LucideAngularModule,
+    RtButton,
     RtInput,
     RtSelect,
     RtCard,

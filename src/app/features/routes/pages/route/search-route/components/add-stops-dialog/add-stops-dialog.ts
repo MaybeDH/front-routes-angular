@@ -6,7 +6,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { concatMap, from, last, map } from 'rxjs';
 import { RouteService } from '../../../../../services/route.service';
 import { AvailableWaypoint } from '../../../../../models/dtos/available-waypoint.model';
-import { LucideAngularModule, MapPinPlusInsideIcon, XIcon } from 'lucide-angular';
+import { LucideAngularModule, MapPinPlusInsideIcon, User, XIcon } from 'lucide-angular';
 import { AddStopsDialogData } from './interfaces/add-stops-dialog-data.interface';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
