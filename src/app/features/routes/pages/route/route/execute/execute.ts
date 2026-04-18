@@ -27,20 +27,32 @@ import {
 import { RouteMap } from '../../../../components/route-map/route-map';
 import { RouteStop } from '../../../../../../models/route/route.model';
 import { ExecutionStore, StopPhase, UiState } from './execution.store';
-import { Stop } from '../../../../models/route-execution/dtos/response/get-by-id';
+import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 import { RouterLink } from '@angular/router';
 
-// ── Adaptador de Stop → RouteStop para RouteMap ───────────────────────────────
+// ── Adaptador ExecuteSessionStop → RouteStop (para RouteMap) ─────────────────
+// RouteMap usa: location.coordinates, name, address, zone, visitFrequency, notes, stopOrder
 
-function toRouteStop(stop: Stop, status: 'pending' | 'visited' | 'skipped' = 'pending'): RouteStop {
+function sessionStopToRouteStop(
+  stop: ExecuteSessionStop,
+  status: 'pending' | 'visited' | 'skipped',
+): RouteStop {
   return {
     id: stop.id,
-    routeId: stop.executionId,
+    routeId: '',
     waypointId: stop.waypointId,
     stopOrder: stop.stopOrder,
     status,
-    notes: stop.notes,
-    waypoint: stop.waypoint as unknown as RouteStop['waypoint'],
+    waypoint: {
+      id: stop.waypointId,
+      name: stop.name,
+      address: stop.address,
+      zone: stop.zone,
+      visitFrequency: '' as any,
+      notes: null,
+      // GeoJSON: [lng, lat] — GEOJSON_LNG_INDEX=0, GEOJSON_LAT_INDEX=1
+      location: { type: 'Point', coordinates: [stop.longitude, stop.latitude] },
+    } as unknown as RouteStop['waypoint'],
   };
 }
 
@@ -96,11 +108,11 @@ export default class Execute implements OnInit {
 
   /** Paradas adaptadas para el componente RouteMap */
   protected readonly mapStops = computed<RouteStop[]>(() => {
-    const exec = this.store.execution();
-    if (!exec || !exec.stops) return [];
+    const session = this.store.session();
+    if (!session) return [];
     const completed = this.store.completedStopIds();
-    return exec.stops.map((s) =>
-      toRouteStop(s, completed.has(s.id) ? 'visited' : 'pending'),
+    return session.stops.map((s) =>
+      sessionStopToRouteStop(s, completed.has(s.id) ? 'visited' : 'pending'),
     );
   });
 
@@ -147,7 +159,9 @@ export default class Execute implements OnInit {
     const phase = this.store.stopPhase();
     if (state === 'loading' || state === 'starting') return true;
     if (state === 'active' && phase === 'moving') {
-      return !this.store.isWithinRadius() && this.store.detectionMode() === 'manual';
+      const noGps = !this.store.currentPosition(); // arrivalLocation es requerida
+      const outsideRadius = !this.store.isWithinRadius() && this.store.detectionMode() === 'manual';
+      return noGps || outsideRadius;
     }
     return false;
   });
@@ -170,9 +184,8 @@ export default class Execute implements OnInit {
         break;
       case 'active':
         if (phase === 'moving') {
-          // Forzar marcado fuera del radio está permitido (RN-EX-07)
-          const inRadius = this.store.isWithinRadius();
-          this.store.markArrival(inRadius ? 'completed' : 'failed_out_of_radius');
+          // Siempre 'completed' — el backend calcula isWithinRadius con PostGIS (RN-EX-07/11)
+          this.store.markArrival('completed');
         } else {
           this.store.markDeparture();
         }

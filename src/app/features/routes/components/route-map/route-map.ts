@@ -33,15 +33,21 @@ export class RouteMap {
   stops = input<RouteStop[]>([]);
   geometry = input<any>(null);
   mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
+  /** Posición GPS actual del repartidor. null = no mostrar. */
+  currentPosition = input<GeolocationCoordinates | null>(null);
 
   // ── Estado interno ────────────────────────────────────────────────────────
 
   private map = signal<L.Map | null>(null);
   private layers: L.Layer[] = [];
+  /** Marker de posición actual — capa separada para no redibujar las paradas */
+  private positionMarker: L.Marker | null = null;
+  private accuracyCircle: L.Circle | null = null;
 
-  // ── Effect: redibuja cuando cambian los stops ─────────────────────────────
+  // ── Effects ───────────────────────────────────────────────────────────────
 
   constructor() {
+    // Redibuja ruta cuando cambian stops o geometría
     effect(() => {
       const currentStops = this.stops();
       const currentGeometry = this.geometry();
@@ -53,6 +59,20 @@ export class RouteMap {
       if (currentStops.length === 0) return;
 
       this.drawRoute(currentMap, currentStops, currentGeometry);
+    });
+
+    // Actualiza el marker de posición GPS (independiente de los stops)
+    effect(() => {
+      const pos = this.currentPosition();
+      const currentMap = this.map();
+      if (!currentMap) return;
+
+      if (!pos) {
+        this.removePositionMarker(currentMap);
+        return;
+      }
+
+      this.updatePositionMarker(currentMap, pos.latitude, pos.longitude, pos.accuracy ?? 0);
     });
   }
 
@@ -144,6 +164,65 @@ export class RouteMap {
         ${stop.waypoint.notes ? `<br/><em style="color:#9CA3AF;">${stop.waypoint.notes}</em>` : ''}
       </div>
     `;
+  }
+
+  // ── Marker de posición GPS ────────────────────────────────────────────────
+
+  private updatePositionMarker(map: L.Map, lat: number, lng: number, accuracy: number): void {
+    const latlng = L.latLng(lat, lng);
+
+    if (this.positionMarker) {
+      this.positionMarker.setLatLng(latlng);
+      this.accuracyCircle?.setLatLng(latlng).setRadius(accuracy);
+    } else {
+      this.positionMarker = L.marker(latlng, { icon: this.buildPositionIcon(), zIndexOffset: 1000 })
+        .addTo(map);
+
+      if (accuracy > 0) {
+        this.accuracyCircle = L.circle(latlng, {
+          radius: accuracy,
+          color: '#6AA4E6',
+          fillColor: '#6AA4E6',
+          fillOpacity: 0.12,
+          weight: 1,
+          dashArray: '4 4',
+        }).addTo(map);
+      }
+    }
+  }
+
+  private removePositionMarker(map: L.Map): void {
+    if (this.positionMarker) { map.removeLayer(this.positionMarker); this.positionMarker = null; }
+    if (this.accuracyCircle) { map.removeLayer(this.accuracyCircle); this.accuracyCircle = null; }
+  }
+
+  private buildPositionIcon(): L.DivIcon {
+    return L.divIcon({
+      className: '',
+      html: `
+        <div style="position:relative;width:20px;height:20px;">
+          <div style="
+            position:absolute;inset:0;
+            background:#6AA4E6;border-radius:50%;
+            opacity:0.35;animation:ping 1.8s ease-in-out infinite;
+          "></div>
+          <div style="
+            position:absolute;inset:3px;
+            background:#6AA4E6;border-radius:50%;
+            border:2px solid #fff;
+            box-shadow:0 0 6px rgba(106,164,230,0.8);
+          "></div>
+        </div>
+        <style>
+          @keyframes ping {
+            0%,100%{transform:scale(1);opacity:.35}
+            50%{transform:scale(1.8);opacity:0}
+          }
+        </style>
+      `,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+    });
   }
 
   // ── Limpiar capas anteriores ──────────────────────────────────────────────

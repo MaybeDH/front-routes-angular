@@ -1,0 +1,31 @@
+export interface ExecuteSessionVisit {
+  localId: string;
+  status: 'completed' | 'failed_closed' | 'failed_other' | 'skipped';
+  arrivalTimestamp: string;
+  /** null = llegada registrada, salida pendiente */
+  departureTimestamp: string | null;
+}
+
+export interface ExecuteSessionStop {
+  id: string;           // executionStopId
+  stopOrder: number;
+  waypointId: string;
+  name: string;
+  address: string;
+  zone: string;
+  /** Latitud extraída del GeoJSON por el backend */
+  latitude: number;
+  /** Longitud extraída del GeoJSON por el backend */
+  longitude: number;
+  /** null = parada no visitada aún */
+  visit: ExecuteSessionVisit | null;
+}
+
+export interface ExecuteSession {
+  id: string;
+  status: string;
+  templateName: string | null;
+  startTime: string | null;
+  totalStops: number;
+  stops: ExecuteSessionStop[];
+}

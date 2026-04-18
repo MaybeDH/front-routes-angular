@@ -50,7 +50,7 @@
       <!-- Header de la ejecución -->
       <div class="px-4 pt-4">
         <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
-          {{ store.execution()?.template?.name ?? 'Ruta en ejecución' }}
+          {{ store.session()?.templateName ?? 'Ruta en ejecución' }}
         </p>
         <p class="rt-text-muted text-xs mb-3">
           {{ store.completedCount() }} de {{ store.totalStops() }} completadas
@@ -80,14 +80,14 @@
             </div>
             <div class="flex-1 min-w-0">
               <p class="rt-text-primary font-semibold text-sm line-clamp-2 mb-0.5 wrap-break-words">
-                {{ store.activeStop()!.waypoint.name }}
+                {{ store.activeStop()!.name }}
               </p>
               <p class="rt-text-muted text-xs line-clamp-2 wrap-break-words">
-                {{ store.activeStop()!.waypoint.address }}
+                {{ store.activeStop()!.address }}
               </p>
-              @if (store.activeStop()!.waypoint.zone) {
+              @if (store.activeStop()!.zone) {
                 <p class="rt-text-muted text-xs opacity-70 line-clamp-1 wrap-wrap-break-words">
-                  {{ store.activeStop()!.waypoint.zone }}
+                  {{ store.activeStop()!.zone }}
                 </p>
               }
             </div>
@@ -268,9 +268,9 @@
 
       <!-- ── Lista de paradas ───────────────────────────────────────────── -->
       @defer (on viewport) {
-        @if (store.execution()?.stops?.length) {
+        @if (store.session()?.stops?.length) {
           <div class="hidden px-3 pb-5 sm:flex sm:flex-col gap-2">
-            @for (stop of store.execution()!.stops; track stop.id; let i = $index) {
+            @for (stop of store.session()!.stops; track stop.id; let i = $index) {
               <div
                 class="rounded-xl p-3 flex items-start justify-between transition-colors duration-300"
                 [class]="
@@ -313,10 +313,10 @@
                             : 'rt-text-secondary'
                       "
                     >
-                      {{ stop.waypoint.name }}
+                      {{ stop.name }}
                     </p>
                     <p class="rt-text-muted text-xs line-clamp-2 wrap-break-words">
-                      {{ stop.waypoint.address }}
+                      {{ stop.address }}
                     </p>
                   </div>
                 </div>
@@ -338,7 +338,7 @@
     <article class="flex-1 h-64 lg:h-full min-h-0">
       @defer (on viewport; prefetch on idle) {
         <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
-          <app-route-map [stops]="mapStops()" />
+          <app-route-map [stops]="mapStops()" [currentPosition]="store.currentPosition()" />
         </div>
       } @placeholder {
         <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
@@ -347,9 +347,9 @@
       }
     </article>
 
-    @if (store.execution()?.stops?.length) {
+    @if (store.session()?.stops?.length) {
       <div class="px-3 pb-5 flex flex-col gap-2 sm:hidden">
-        @for (stop of store.execution()!.stops; track stop.id; let i = $index) {
+        @for (stop of store.session()!.stops; track stop.id; let i = $index) {
           <div
             class="rounded-xl p-3 flex items-start justify-between transition-colors duration-300"
             [class]="
@@ -388,10 +388,10 @@
                         : 'rt-text-secondary'
                   "
                 >
-                  {{ stop.waypoint.name }}
+                  {{ stop.name }}
                 </p>
                 <p class="rt-text-muted text-xs line-clamp-2 wrap-break-words">
-                  {{ stop.waypoint.address }}
+                  {{ stop.address }}
                 </p>
               </div>
             </div>

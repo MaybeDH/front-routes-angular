@@ -6,48 +6,18 @@ import { TrackingSocketService } from '../../../../../../core/tracking/tracking-
 import { VisitQueueService } from '../../../../../../core/services/visit-queue.service';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
-import { RouteExecutionGetById, Stop } from '../../../../models/route-execution/dtos/response/get-by-id';
+import { ExecuteSession, ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 import { TenantVisitSettings } from '../../../../models/tenant-settings/tenant-visit-settings.model';
 import { RouteStatus } from '../../../../models/route-execution/enums/route-status.enum';
 import { CreateVisitDto, RegisterDepartureDto } from '../../../../models/visit/visit.model';
 
 // ── Tipos públicos ─────────────────────────────────────────────────────────────
 
-/**
- * Estados del ciclo de vida de la pantalla de ejecución.
- *
- * loading   → cargando datos del servidor
- * ready     → execution en 'planned', esperando que el usuario pulse "Iniciar"
- * starting  → llamada PATCH en vuelo para pasar a in_progress
- * active    → execution en 'in_progress', GPS y WS corriendo
- * finishing → todas las paradas completadas, esperando "Finalizar Ruta"
- * done      → execution en 'completed'
- * error     → fallo en la carga inicial
- */
 export type UiState = 'loading' | 'ready' | 'starting' | 'active' | 'finishing' | 'done' | 'error';
-
-/**
- * Sub-fase dentro del estado 'active' para la parada actual.
- *
- * moving  → moviéndose hacia la parada (sin visita registrada aún)
- * arrived → llegada registrada, esperando registrar la salida
- */
 export type StopPhase = 'moving' | 'arrived';
 
 // ── Store ──────────────────────────────────────────────────────────────────────
 
-/**
- * Orquesta todo el ciclo de vida de la ejecución de ruta.
- *
- * Provisto a nivel de componente (no root) → se destruye con Execute.
- *
- * Responsabilidades:
- *  - Carga execution + tenant settings en paralelo
- *  - Gestiona transiciones de estado (planned → in_progress → completed)
- *  - Controla GPS (GeolocationService) y WS (TrackingSocketService)
- *  - Encola visitas offline vía VisitQueueService
- *  - Actualiza ProximityService con la parada activa
- */
 @Injectable()
 export class ExecutionStore implements OnDestroy {
   // ── Dependencias ──────────────────────────────────────────────────────────
@@ -61,24 +31,16 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Estado primario ───────────────────────────────────────────────────────
 
-  readonly execution = signal<RouteExecutionGetById | null>(null);
+  readonly session = signal<ExecuteSession | null>(null);
   readonly settings = signal<TenantVisitSettings | null>(null);
   readonly uiState = signal<UiState>('loading');
   readonly stopPhase = signal<StopPhase>('moving');
   readonly activeStopIndex = signal(0);
-
-  /**
-   * localId de la visita en curso (llegada registrada, salida pendiente).
-   * null mientras se está en fase 'moving'.
-   */
   readonly currentVisitLocalId = signal<string | null>(null);
-
-  /** IDs de execution stops completados (llegada + salida registradas) */
   readonly completedStopIds = signal<ReadonlySet<string>>(new Set());
-
   readonly errorMessage = signal<string | null>(null);
 
-  // ── Signals delegadas (re-exportadas para el componente) ──────────────────
+  // ── Signals delegadas ─────────────────────────────────────────────────────
 
   readonly currentPosition = this.geolocation.currentPosition;
   readonly isWithinRadius = this.proximity.isWithinRadius;
@@ -87,14 +49,13 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Computed ──────────────────────────────────────────────────────────────
 
-  readonly activeStop = computed<Stop | null>(() => {
-    const exec = this.execution();
-    if (!exec || !exec.stops) return null;
-    return exec.stops[this.activeStopIndex()] ?? null;
+  readonly activeStop = computed<ExecuteSessionStop | null>(() => {
+    const s = this.session();
+    if (!s) return null;
+    return s.stops[this.activeStopIndex()] ?? null;
   });
 
-  readonly totalStops = computed(() => this.execution()?.stops?.length ?? 0);
-
+  readonly totalStops = computed(() => this.session()?.totalStops ?? 0);
   readonly completedCount = computed(() => this.completedStopIds().size);
 
   readonly progressPercent = computed(() => {
@@ -102,22 +63,14 @@ export class ExecutionStore implements OnDestroy {
     return total === 0 ? 0 : (this.completedCount() / total) * 100;
   });
 
-  readonly isLastStop = computed(() => {
-    const exec = this.execution();
-    if (!exec || !exec.stops) return false;
-    return this.activeStopIndex() >= exec.stops.length - 1;
-  });
-
-  /** Modo de detección configurado por el tenant */
   readonly detectionMode = computed(() => this.settings()?.detectionMode ?? 'manual');
 
-  // ── Suscripciones internas ────────────────────────────────────────────────
+  // ── Privado ───────────────────────────────────────────────────────────────
 
   private proximitySubscription: Subscription | null = null;
   private executionId: string | null = null;
 
   constructor() {
-    // En modo 'automatic': crear visita al entrar al radio
     this.proximitySubscription = this.proximity.enteredRadius$.subscribe(() => {
       if (
         untracked(() => this.uiState()) === 'active' &&
@@ -128,12 +81,10 @@ export class ExecutionStore implements OnDestroy {
       }
     });
 
-    // GPS → emitir al WS cuando hay nueva posición
     effect(() => {
       const pos = this.currentPosition();
       const execId = this.executionId;
       if (!pos || !execId || untracked(() => this.uiState()) !== 'active') return;
-
       untracked(() => {
         this.trackingSocket.sendLocation({
           executionId: execId,
@@ -146,8 +97,6 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  // ── Ciclo de vida ─────────────────────────────────────────────────────────
-
   ngOnDestroy(): void {
     this.stopGps();
     this.stopWs();
@@ -156,22 +105,18 @@ export class ExecutionStore implements OnDestroy {
 
   // ── API pública ───────────────────────────────────────────────────────────
 
-  /**
-   * Carga la ejecución y la configuración del tenant en paralelo.
-   * Determina el estado inicial según `execution.status`.
-   */
   load(executionId: string): void {
     this.executionId = executionId;
     this.uiState.set('loading');
 
     forkJoin({
-      execution: this.executionService.findRouteExecutionById(executionId),
+      session: this.executionService.getExecuteSession(executionId),
       settings: this.settingsService.getSettings(),
     }).subscribe({
-      next: ({ execution, settings }) => {
-        this.execution.set(execution.data);
+      next: ({ session, settings }) => {
+        this.session.set(session.data);
         this.settings.set(settings.data);
-        this.applyInitialState(execution.data);
+        this.reconstructState(session.data);
       },
       error: () => {
         this.uiState.set('error');
@@ -180,20 +125,15 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  /**
-   * Inicia la ruta: PATCH status → in_progress, arranca GPS y WS.
-   * Solo válido desde el estado 'ready'.
-   */
   start(): void {
     if (this.uiState() !== 'ready') return;
-    const exec = this.execution();
-    if (!exec) return;
+    const s = this.session();
+    if (!s) return;
 
     this.uiState.set('starting');
-
-    this.executionService.changeStatus(exec.id, RouteStatus.IN_PROGRESS).subscribe({
-      next: (res) => {
-        this.execution.set(res.data);
+    this.executionService.changeStatus(s.id, RouteStatus.IN_PROGRESS).subscribe({
+      next: () => {
+        this.session.update((prev) => prev ? { ...prev, status: RouteStatus.IN_PROGRESS } : prev);
         this.uiState.set('active');
         this.startGps();
         this.startWs();
@@ -206,40 +146,29 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  /**
-   * Registra la llegada a la parada activa.
-   * Encola el POST /visit para envío inmediato o diferido (offline).
-   *
-   * @param visitStatus 'completed' si está en radio, 'failed_out_of_radius' si se forzó
-   */
-  markArrival(visitStatus: CreateVisitDto['visitStatus']): void {
+  markArrival(status: CreateVisitDto['status']): void {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'moving') return;
     const stop = this.activeStop();
-    const exec = this.execution();
-    if (!stop || !exec) return;
-
-    const localId = crypto.randomUUID();
+    const s = this.session();
     const pos = this.currentPosition();
+    if (!stop || !s || !pos) return;
 
     const dto: CreateVisitDto = {
-      localId,
-      executionId: exec.id,
-      executionStopId: stop.id,
-      waypointId: stop.waypointId,
+      localId: crypto.randomUUID(),
+      status,
       arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: pos ? { latitude: pos.latitude, longitude: pos.longitude } : undefined,
-      visitStatus,
+      arrivalLocation: { latitude: Number(pos.latitude), longitude: Number(pos.longitude) },
+      waypointId: stop.waypointId,
+      executionId: s.id,
+      executionStopId: stop.id,
+      createdOffline: !navigator.onLine,
     };
 
-    this.currentVisitLocalId.set(localId);
+    this.currentVisitLocalId.set(dto.localId);
     this.stopPhase.set('arrived');
     this.visitQueue.enqueueArrival(dto);
   }
 
-  /**
-   * Registra la salida del cliente actual.
-   * Encola el PATCH /visit/:localId/departure y avanza a la siguiente parada.
-   */
   markDeparture(notes?: string): void {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
     const localId = this.currentVisitLocalId();
@@ -247,16 +176,16 @@ export class ExecutionStore implements OnDestroy {
     if (!localId || !stop) return;
 
     const pos = this.currentPosition();
-
     const dto: RegisterDepartureDto = {
       departureTimestamp: new Date().toISOString(),
-      departureLocation: pos ? { latitude: pos.latitude, longitude: pos.longitude } : undefined,
+      departureLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
       notes,
     };
 
     this.visitQueue.enqueueDeparture(localId, dto);
 
-    // Marcar parada como completada y avanzar
     this.completedStopIds.update((set) => {
       const next = new Set(set);
       next.add(stop.id);
@@ -268,72 +197,96 @@ export class ExecutionStore implements OnDestroy {
     this.advanceStop();
   }
 
-  /**
-   * Omite la parada activa sin registrar visita.
-   * Permitido según RN-EX-12.
-   */
   skipStop(): void {
     if (this.uiState() !== 'active') return;
     const stop = this.activeStop();
     if (!stop) return;
 
-    // Marcar como completada (skip) para el conteo de progreso
     this.completedStopIds.update((set) => {
       const next = new Set(set);
       next.add(stop.id);
       return next;
     });
-
     this.currentVisitLocalId.set(null);
     this.stopPhase.set('moving');
     this.advanceStop();
   }
 
-  /**
-   * Finaliza la ruta: PATCH status → completed, detiene GPS y WS.
-   * Válido desde 'active' (aunque no todas las paradas estén completadas) o 'finishing'.
-   */
   complete(): void {
     if (this.uiState() !== 'active' && this.uiState() !== 'finishing') return;
-    const exec = this.execution();
-    if (!exec) return;
+    const s = this.session();
+    if (!s) return;
 
     this.uiState.set('finishing');
-
-    this.executionService.changeStatus(exec.id, RouteStatus.COMPLETED).subscribe({
-      next: (res) => {
-        this.execution.set(res.data);
+    this.executionService.changeStatus(s.id, RouteStatus.COMPLETED).subscribe({
+      next: () => {
+        this.session.update((prev) => prev ? { ...prev, status: RouteStatus.COMPLETED } : prev);
         this.stopGps();
         this.stopWs();
         this.uiState.set('done');
       },
       error: () => {
-        // Volver al estado anterior
-        const prevState =
-          this.completedCount() >= this.totalStops() ? 'finishing' : 'active';
-        this.uiState.set(prevState);
+        const prev = this.completedCount() >= this.totalStops() ? 'finishing' : 'active';
+        this.uiState.set(prev);
         this.errorMessage.set('Error al finalizar la ruta. Intenta nuevamente.');
       },
     });
   }
 
-  // ── Privado ───────────────────────────────────────────────────────────────
+  // ── Reconstrucción de estado tras carga/recarga ───────────────────────────
 
-  /** Determina el estado inicial basándose en el status de la ejecución cargada */
-  private applyInitialState(exec: RouteExecutionGetById): void {
-    switch (exec.status) {
+  /**
+   * Determina el estado inicial a partir de los datos del servidor,
+   * permitiendo reanudar correctamente tras una recarga de página.
+   */
+  private reconstructState(session: ExecuteSession): void {
+    // Reconstruir paradas completadas (llegada + salida registradas)
+    const completed = new Set(
+      session.stops
+        .filter((s) => s.visit?.departureTimestamp != null)
+        .map((s) => s.id),
+    );
+    this.completedStopIds.set(completed);
+
+    // Parada con llegada registrada pero salida pendiente
+    const inProgressIdx = session.stops.findIndex(
+      (s) => s.visit != null && s.visit.departureTimestamp == null,
+    );
+
+    // Primera parada sin visita
+    const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
+
+    switch (session.status) {
       case RouteStatus.PLANNED:
         this.uiState.set('ready');
         break;
 
       case RouteStatus.IN_PROGRESS:
         this.uiState.set('active');
-        this.startGps();
-        this.startWs();
-        this.updateProximityTarget();
+
+        if (inProgressIdx >= 0) {
+          // Hay una parada con llegada pero sin salida → reanudar en 'arrived'
+          this.activeStopIndex.set(inProgressIdx);
+          this.currentVisitLocalId.set(session.stops[inProgressIdx].visit!.localId);
+          this.stopPhase.set('arrived');
+        } else if (firstUnvisitedIdx >= 0) {
+          // Todas las anteriores están completas → ir a la primera sin visita
+          this.activeStopIndex.set(firstUnvisitedIdx);
+          this.stopPhase.set('moving');
+        } else {
+          // Todas las paradas tienen visita completa
+          this.uiState.set('finishing');
+        }
+
+        if (this.uiState() === 'active') {
+          this.startGps();
+          this.startWs();
+          this.updateProximityTarget();
+        }
         break;
 
       case RouteStatus.COMPLETED:
+        this.completedStopIds.set(new Set(session.stops.map((s) => s.id)));
         this.uiState.set('done');
         break;
 
@@ -342,14 +295,14 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
-  /** Avanza al siguiente stop. Si ya no hay más, transiciona a 'finishing'. */
+  // ── Helpers privados ──────────────────────────────────────────────────────
+
   private advanceStop(): void {
-    const exec = this.execution();
-    if (!exec || !exec.stops) return;
+    const s = this.session();
+    if (!s) return;
 
     const nextIndex = this.activeStopIndex() + 1;
-
-    if (nextIndex >= exec.stops.length) {
+    if (nextIndex >= s.stops.length) {
       this.uiState.set('finishing');
       this.proximity.setTarget(null);
     } else {
@@ -358,43 +311,32 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
-  /** Actualiza ProximityService con las coordenadas de la parada activa */
   private updateProximityTarget(): void {
     const stop = untracked(() => this.activeStop());
     const settings = untracked(() => this.settings());
-    if (!stop || !settings) {
-      this.proximity.setTarget(null);
-      return;
-    }
+    if (!stop || !settings) { this.proximity.setTarget(null); return; }
 
-    // GeoJSON: coordinates[0] = lng, coordinates[1] = lat
-    const [lng, lat] = stop.waypoint.location.coordinates;
     this.proximity.setTarget({
-      latitude: lat,
-      longitude: lng,
+      latitude: stop.latitude,
+      longitude: stop.longitude,
       radiusMeters: settings.validationRadiusMeters,
     });
   }
 
   private startGps(): void {
-    const throttle = untracked(() => this.settings()?.gpsThrottleSeconds ?? 10);
-    this.geolocation.start(throttle);
+    this.geolocation.start(untracked(() => this.settings()?.gpsThrottleSeconds ?? 10));
   }
 
-  private stopGps(): void {
-    this.geolocation.stop();
-  }
+  private stopGps(): void { this.geolocation.stop(); }
 
   private startWs(): void {
-    const execId = this.executionId;
-    if (!execId) return;
+    if (!this.executionId) return;
     this.trackingSocket.connect();
-    this.trackingSocket.joinExecution(execId);
+    this.trackingSocket.joinExecution(this.executionId);
   }
 
   private stopWs(): void {
-    const execId = this.executionId;
-    if (execId) this.trackingSocket.leaveExecution(execId);
+    if (this.executionId) this.trackingSocket.leaveExecution(this.executionId);
     this.trackingSocket.disconnect();
   }
 }
