@@ -89,11 +89,11 @@ export class ExecutionStore implements OnDestroy {
 
   readonly activeStop = computed<Stop | null>(() => {
     const exec = this.execution();
-    if (!exec) return null;
+    if (!exec || !exec.stops) return null;
     return exec.stops[this.activeStopIndex()] ?? null;
   });
 
-  readonly totalStops = computed(() => this.execution()?.stops.length ?? 0);
+  readonly totalStops = computed(() => this.execution()?.stops?.length ?? 0);
 
   readonly completedCount = computed(() => this.completedStopIds().size);
 
@@ -104,7 +104,7 @@ export class ExecutionStore implements OnDestroy {
 
   readonly isLastStop = computed(() => {
     const exec = this.execution();
-    if (!exec) return false;
+    if (!exec || !exec.stops) return false;
     return this.activeStopIndex() >= exec.stops.length - 1;
   });
 
@@ -345,7 +345,7 @@ export class ExecutionStore implements OnDestroy {
   /** Avanza al siguiente stop. Si ya no hay más, transiciona a 'finishing'. */
   private advanceStop(): void {
     const exec = this.execution();
-    if (!exec) return;
+    if (!exec || !exec.stops) return;
 
     const nextIndex = this.activeStopIndex() + 1;
 

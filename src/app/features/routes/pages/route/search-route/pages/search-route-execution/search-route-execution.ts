@@ -16,6 +16,7 @@ import { Collaborator } from '../../../../../models/route-execution/dtos/respons
 import { AddCollaboratorsDialogData } from '../../../execute/components/add-collaborators-dialog/interfaces/add-collaborators.interface';
 import { AddCollaboratorsDialog } from '../../../execute/components/add-collaborators-dialog/add-collaborators-dialog';
 import { DialogService } from '../../../../../../../shared/dialog/dialog.service';
+import { PageChangeEvent } from '../../../../../../../shared/components/rt-paginator/interfaces/page-change-event.interface';
 
 @Component({
   selector: 'search-route-execution',
@@ -62,6 +63,11 @@ export class SearchRouteExecution {
 
   public navigateToRoute(routeExecutionId: string = 'new') {
     this.router.navigate(['..', 'execute', routeExecutionId], { relativeTo: this.route });
+  }
+
+  protected onPageChange(event: PageChangeEvent): void {
+    this.searchRouteExecutionService.currentPage.set(event.currentPage);
+    this.searchRouteExecutionService.pageSize.set(event.pageSize);
   }
 
   assignedCollaborators(collaborators: Collaborator[]): string {

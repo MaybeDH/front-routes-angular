@@ -1,17 +1,16 @@
-<div class="mb-4">
-  <div class="flex items-center justify-between gap-2 mb-3">
-    <div>
-      <h1 class="text-xl font-bold text-(--rt-text-primary)">Ejecución de Rutas</h1>
-      <p class="text-sm text-(--rt-text-muted)">Administra y controla las rutas asignadas</p>
-    </div>
-    <rt-button variant="primary" (click)="navigateToRoute()" size="sm" class="shrink-0">
-      <lucide-angular [img]="Plus" [size]="16" />
-      <span class="hidden sm:inline">Nuevo</span>
-    </rt-button>
+<div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
+  <div>
+    <h1 class="text-xl font-bold text-(--rt-text-primary)">Ejecución de Rutas</h1>
+    <p class="text-sm text-(--rt-text-muted)">Asigna y controla las rutas</p>
   </div>
 
-  <div class="hidden sm:block">
+  <div class="flex flex-col gap-2 md:flex-row md:items-center">
     <search-route-tab />
+
+    <rt-button variant="primary" (click)="navigateToRoute()" class="w-full md:w-auto shrink-0">
+      <lucide-angular [img]="Plus" [size]="16" />
+      Nueva ejecución
+    </rt-button>
   </div>
 </div>
 
@@ -263,4 +262,7 @@
   </div>
 </div>
 
-<rt-paginator [pagination]="searchRouteExecutionService.routeExecutionResource.value()?.data" />
+<rt-paginator
+  [pagination]="searchRouteExecutionService.routeExecutionResource.value()?.data"
+  (pageChange)="onPageChange($event)"
+/>

@@ -16,9 +16,15 @@ export class RouteExecutionService {
   private readonly http = inject(HttpClient);
 
   //#region READ
-
-  public findAllRouteExecutions(): Observable<ApiPaginatedResponse<RouteExecution>> {
-    return this.http.get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`);
+  public findAllRouteExecutions(
+    filters: FindAllRouteExecutionsFilters,
+  ): Observable<ApiPaginatedResponse<RouteExecution>> {
+    return this.http.get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`, {
+      params: {
+        page: filters.page ?? 1,
+        limit: filters.limit ?? 20,
+      },
+    });
   }
 
   public findRouteExecutionById(
@@ -28,7 +34,6 @@ export class RouteExecutionService {
       `${baseUrl}/${routeExecutionId}`,
     );
   }
-
   //#endregion READ
 
   //#region WRITE

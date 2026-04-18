@@ -22,11 +22,13 @@ import {
   SkipForward,
   Wifi,
   WifiOff,
+  ArrowLeft,
 } from 'lucide-angular';
 import { RouteMap } from '../../../../components/route-map/route-map';
 import { RouteStop } from '../../../../../../models/route/route.model';
 import { ExecutionStore, StopPhase, UiState } from './execution.store';
 import { Stop } from '../../../../models/route-execution/dtos/response/get-by-id';
+import { RouterLink } from '@angular/router';
 
 // ── Adaptador de Stop → RouteStop para RouteMap ───────────────────────────────
 
@@ -44,7 +46,7 @@ function toRouteStop(stop: Stop, status: 'pending' | 'visited' | 'skipped' = 'pe
 
 @Component({
   selector: 'app-execute',
-  imports: [LucideAngularModule, RouteMap],
+  imports: [RouterLink, LucideAngularModule, RouteMap],
   templateUrl: './execute.html',
   styles: `:host { display: block; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +69,7 @@ export default class Execute implements OnInit {
   protected readonly CircleAlert = CircleAlert;
   protected readonly Wifi = Wifi;
   protected readonly WifiOff = WifiOff;
+  protected readonly ArrowLeft = ArrowLeft;
 
   // ── Inputs ────────────────────────────────────────────────────────────────
   readonly routeId = input.required<string>();
@@ -94,7 +97,7 @@ export default class Execute implements OnInit {
   /** Paradas adaptadas para el componente RouteMap */
   protected readonly mapStops = computed<RouteStop[]>(() => {
     const exec = this.store.execution();
-    if (!exec) return [];
+    if (!exec || !exec.stops) return [];
     const completed = this.store.completedStopIds();
     return exec.stops.map((s) =>
       toRouteStop(s, completed.has(s.id) ? 'visited' : 'pending'),
