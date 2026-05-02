@@ -1,0 +1,98 @@
+<section class="w-full px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <div class="flex flex-col h-full">
+    <!-- Page Header -->
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold rt-text-primary">Configuración</h1>
+      <p class="text-sm rt-text-muted mt-1">
+        Administra las preferencias operativas y parámetros de rutas.
+      </p>
+    </div>
+
+    <!-- ── Mobile: Tab pills horizontal scroll ── -->
+    <div class="lg:hidden mb-4 -mx-rt-md sm:-mx-rt-lg overflow-x-auto scrollbar-none">
+      <nav class="flex gap-2 px-rt-md sm:px-rt-lg pb-1 w-max min-w-full">
+        @for (tab of tabs; track tab.id) {
+          <button
+            (click)="setTab(tab.id)"
+            class="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap border transition-colors duration-150 shrink-0"
+            [class.border-transparent]="activeTab() !== tab.id"
+            [class.rt-bg-surface-secondary]="activeTab() !== tab.id"
+            [class.rt-text-secondary]="activeTab() !== tab.id"
+            [class.bg-rt-accent-500]="activeTab() === tab.id"
+            [class.text-white]="activeTab() === tab.id"
+            [class.border-rt-accent-500]="activeTab() === tab.id"
+            [class.font-semibold]="activeTab() === tab.id"
+          >
+            <lucide-angular [img]="tab.icon" [size]="15" />
+            {{ tab.label }}
+          </button>
+        }
+      </nav>
+    </div>
+
+    <!-- ── Desktop: sidebar + content ── -->
+    <div class="flex gap-6 flex-1 min-h-0">
+      <!-- Sidebar Nav (desktop only) -->
+      <aside class="hidden lg:block w-64 shrink-0">
+        <nav class="flex flex-col gap-1 p-2">
+          @for (tab of tabs; track tab.id) {
+            <button
+              (click)="setTab(tab.id)"
+              [class.bg-rt-accent-50]="activeTab() === tab.id"
+              [class.text-rt-accent-600]="activeTab() === tab.id"
+              [class.font-semibold]="activeTab() === tab.id"
+              [class.rt-text-secondary]="activeTab() !== tab.id"
+              class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm hover:rt-bg-surface transition-colors duration-150 text-left w-full"
+            >
+              <lucide-angular [img]="tab.icon" [size]="18" />
+              {{ tab.label }}
+            </button>
+          }
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <div class="flex-1 flex flex-col gap-4 min-w-0">
+        @if (activeTab() === 'perfil') {
+          <app-profile />
+        }
+        @if (activeTab() === 'general') {
+          <app-settings-general/>
+        }
+
+        
+        @if (activeTab() === 'workspace') {
+          <app-settings-tenant />
+        }
+
+        @if (activeTab() !== 'general' && activeTab() !== 'perfil' && activeTab() !== 'workspace') {
+          <rt-card>
+            <div class="p-10 flex flex-col items-center justify-center rt-text-muted gap-3">
+              <lucide-angular [img]="PackageOpen" [size]="40" class="opacity-40" />
+              <p class="text-sm">Esta sección está en construcción.</p>
+            </div>
+          </rt-card>
+        }
+      </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="mt-4">
+      <rt-alert variant="info">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
+          <span class="text-sm rt-text-secondary">
+            Los cambios afectarán a <strong>Logística Global S.A.</strong> y se registrarán bajo tu
+            usuario.
+          </span>
+          <div class="flex items-center gap-3 shrink-0">
+            <rt-button variant="ghost" (click)="cancel()">Cancelar</rt-button>
+            <rt-button variant="primary" [disabled]="!isDirty()" (click)="saveChanges()">
+              <lucide-angular [img]="Save" [size]="16" />
+              Guardar Cambios
+            </rt-button>
+          </div>
+        </div>
+      </rt-alert>
+    </div>
+  </div>
+</section>

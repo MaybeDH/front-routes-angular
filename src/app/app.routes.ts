@@ -55,6 +55,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/showcase/showcase.routes').then((m) => m.showcaseRoutes),
       },
+      {
+        path: 'settings',
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then((m)=>m.settingsRoutes),
+      },
     ],
   },
   {

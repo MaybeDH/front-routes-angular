@@ -1,0 +1,170 @@
+<div class="w-full max-w-3xl mx-auto space-y-4">
+  <!-- ── Quick Actions Card ── -->
+  <rt-card>
+    <div class="p-4 sm:p-6">
+      <p class="text-sm font-semibold uppercase tracking-widest rt-text-muted mb-4">
+        Quick Actions
+      </p>
+
+      <p class="text-sm font-medium mb-2">Invitar nuevo colaborador</p>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="flex-1">
+          <rt-input
+            type="email"
+            placeholder="ejemplo@empresa.com"
+            size="md"
+            class="w-full"
+            (keyup.enter)="addCollaborator()"
+          />
+        </div>
+        <rt-button variant="accent" (click)="addCollaborator()"> <lucide-angular [img]="UserPlus" [size]="16" /> Agregar por correo </rt-button>
+      </div>
+
+      @if (emailError()) {
+        <rt-alert variant="danger" [title]="emailError()" class="mt-2" />
+      }
+
+      <p class="mt-2 text-xs rt-text-muted">
+        * Default role assigned: <span class="font-medium">Colaborador</span>
+      </p>
+    </div>
+  </rt-card>
+
+  <!-- ── Collaborators Table / Card list ── -->
+  <rt-card>
+    <!-- Desktop table (md+) -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-neutral-100">
+            <th
+              class="text-left px-5 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Nombre
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Correo
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Rol
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Estado
+            </th>
+            <th
+              class="text-right px-5 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Acciones
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (collab of collaborators(); track collab.id) {
+            <tr
+              class="border-b border-neutral-100 last:border-0 hover:bg-neutral-50 transition-colors"
+            >
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  <rt-avatar [name]="collab.name" size="sm" />
+                  <span class="font-medium">{{ collab.name }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5 rt-text-muted">{{ collab.email }}</td>
+              <td class="px-4 py-3.5">
+                <rt-badge variant="secondary" size="sm">{{ collab.role }}</rt-badge>
+              </td>
+              <td class="px-4 py-3.5">
+                <rt-badge [variant]="collab.status === 'Activo' ? 'success' : 'neutral'" size="sm">
+                  {{ collab.status }}
+                </rt-badge>
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <div class="flex items-center justify-end gap-1">
+                  <rt-button
+                    variant="ghost"
+                    size="sm"
+                    [rtTooltip]="collab.status === 'Activo' ? 'Desactivar' : 'Activar'"
+                    rtTooltipPosition="top"
+                    (click)="toggleStatus(collab.id)"
+                  >
+                    @if (collab.status === 'Activo') {
+                      <lucide-angular [img]="Ban" [size]="16" class="text-red-500" />
+                    } @else {
+                      <lucide-angular [img]="CircleCheckBig" [size]="16" class="text-green-500" />
+                    }
+                  </rt-button>
+                  <rt-button
+                    variant="danger"
+                    size="sm"
+                    rtTooltip="Eliminar"
+                    rtTooltipPosition="top"
+                    (click)="removeCollaborator(collab.id)"
+                  >
+                    <lucide-angular [img]="Trash2" [size]="16" />
+                  </rt-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile card list (< md) -->
+    <div class="md:hidden divide-y divide-neutral-100">
+      <div class="px-4 py-3 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider rt-text-muted">
+          Colaboradores
+        </span>
+        <rt-badge variant="neutral" size="sm">{{ collaborators().length }}</rt-badge>
+      </div>
+
+      @for (collab of collaborators(); track collab.id) {
+        <div class="px-4 py-3.5 flex items-center gap-3">
+          <rt-avatar [name]="collab.name" size="md" />
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="font-semibold text-sm truncate">{{ collab.name }}</p>
+              <rt-badge variant="secondary" size="sm">{{ collab.role }}</rt-badge>
+            </div>
+            <p class="text-xs rt-text-muted truncate mt-0.5">{{ collab.email }}</p>
+            <div class="mt-1">
+              <rt-badge [variant]="collab.status === 'Activo' ? 'success' : 'neutral'" size="sm">
+                {{ collab.status }}
+              </rt-badge>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-0.5 shrink-0">
+            <rt-button variant="ghost" size="sm" (click)="toggleStatus(collab.id)">
+              @if (collab.status === 'Activo') {
+                <lucide-angular [img]="Ban" [size]="16" class="text-red-500" />
+              } @else {
+                <lucide-angular [img]="CircleCheckBig" [size]="16" class="text-green-500" />
+              }
+            </rt-button>
+            <rt-button variant="danger" size="sm" (click)="removeCollaborator(collab.id)">
+              <lucide-angular [img]="Trash2" [size]="16" />
+            </rt-button>
+          </div>
+        </div>
+      }
+    </div>
+  </rt-card>
+
+  <!-- ── Note Banner ── -->
+  <rt-alert variant="warning" title="Nota">
+    Al desactivar un colaborador, su acceso se revoca pero sus datos permanecen en el sistema (<code
+      class="text-xs font-mono bg-amber-100 px-1 py-0.5 rounded"
+      >is_active: false</code
+    >) para garantizar la trazabilidad histórica de sus visitas y registros.
+  </rt-alert>
+</div>
