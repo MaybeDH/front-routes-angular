@@ -18,7 +18,9 @@
             (keyup.enter)="addCollaborator()"
           />
         </div>
-        <rt-button variant="accent" (click)="addCollaborator()"> <lucide-angular [img]="UserPlus" [size]="16" /> Agregar por correo </rt-button>
+        <rt-button variant="accent" (click)="addCollaborator()">
+          <lucide-angular [img]="UserPlus" [size]="16" /> Agregar por correo
+        </rt-button>
       </div>
 
       @if (emailError()) {

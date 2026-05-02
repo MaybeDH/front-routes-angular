@@ -18,9 +18,9 @@ import {
   Check,
   ShieldUser,
 } from 'lucide-angular';
-import { SettingsTenant } from "../../components/settings-tenant/settings-tenant";
-import { Profile } from "../../components/profile/profile";
-import { SettingsGeneral } from "../../components/settings-general/settings-general";
+import { SettingsTenant } from '../../components/settings-tenant/settings-tenant';
+import { Profile } from '../../components/profile/profile';
+import { SettingsGeneral } from '../../components/settings-general/settings-general';
 
 type SettingsTab = 'perfil' | 'general' | 'workspace' | 'notificaciones' | 'seguridad';
 
@@ -31,7 +31,15 @@ export interface TabItem {
 }
 @Component({
   selector: 'app-settings',
-  imports: [RtAlert, RtButton, RtCard, LucideAngularModule, SettingsTenant, Profile, SettingsGeneral],
+  imports: [
+    RtAlert,
+    RtButton,
+    RtCard,
+    LucideAngularModule,
+    SettingsTenant,
+    Profile,
+    SettingsGeneral,
+  ],
   templateUrl: './settings.html',
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })
@@ -40,8 +48,6 @@ export default class Settings {
   protected readonly Save = Save;
   protected readonly Check = Check;
   activeTab = signal<SettingsTab>('perfil');
-
-  
 
   isDirty = signal(false);
 
@@ -52,19 +58,20 @@ export default class Settings {
     { id: 'seguridad', label: 'Seguridad', icon: Shield },
   ];
 
+  readonly readyTabs = new Set<SettingsTab>(['perfil', 'general', 'workspace']);
+  isTabReady = computed(() => this.readyTabs.has(this.activeTab()));
 
   setTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
   }
 
-  
   saveChanges(): void {
     // TODO: call service to persist settings
     console.log('Saving settings:');
     this.isDirty.set(false);
   }
 
-  cancel():void{
-    console.log('canceling changes')
+  cancel(): void {
+    console.log('canceling changes');
   }
 }

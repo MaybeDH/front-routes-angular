@@ -12,20 +12,18 @@
     <div class="lg:hidden mb-4 -mx-rt-md sm:-mx-rt-lg overflow-x-auto scrollbar-none">
       <nav class="flex gap-2 px-rt-md sm:px-rt-lg pb-1 w-max min-w-full">
         @for (tab of tabs; track tab.id) {
-          <button
+          <rt-button
             (click)="setTab(tab.id)"
-            class="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap border transition-colors duration-150 shrink-0"
-            [class.border-transparent]="activeTab() !== tab.id"
-            [class.rt-bg-surface-secondary]="activeTab() !== tab.id"
-            [class.rt-text-secondary]="activeTab() !== tab.id"
-            [class.bg-rt-accent-500]="activeTab() === tab.id"
-            [class.text-white]="activeTab() === tab.id"
-            [class.border-rt-accent-500]="activeTab() === tab.id"
-            [class.font-semibold]="activeTab() === tab.id"
+            [variant]="activeTab() === tab.id ? 'accent' : 'ghost'"
+            size="sm"
+            class="rounded-full shrink-0 flex items-center gap-1.5 min-w-[2.25rem] sm:min-w-0"
           >
             <lucide-angular [img]="tab.icon" [size]="15" />
-            {{ tab.label }}
-          </button>
+
+            <span class="hidden sm:inline whitespace-nowrap text-xs font-medium">
+              {{ tab.label }}
+            </span>
+          </rt-button>
         }
       </nav>
     </div>
@@ -38,11 +36,12 @@
           @for (tab of tabs; track tab.id) {
             <button
               (click)="setTab(tab.id)"
-              [class.bg-rt-accent-50]="activeTab() === tab.id"
-              [class.text-rt-accent-600]="activeTab() === tab.id"
-              [class.font-semibold]="activeTab() === tab.id"
-              [class.rt-text-secondary]="activeTab() !== tab.id"
-              class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm hover:rt-bg-surface transition-colors duration-150 text-left w-full"
+              class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-colors duration-150 text-left w-full hover:rt-bg-surface"
+              [class]="
+                activeTab() === tab.id
+                  ? 'bg-rt-accent-100 text-rt-accent-700 font-semibold'
+                  : 'rt-text-secondary'
+              "
             >
               <lucide-angular [img]="tab.icon" [size]="18" />
               {{ tab.label }}
@@ -53,19 +52,19 @@
 
       <!-- Main Content -->
       <div class="flex-1 flex flex-col gap-4 min-w-0">
-        @if (activeTab() === 'perfil') {
-          <app-profile />
-        }
-        @if (activeTab() === 'general') {
-          <app-settings-general/>
-        }
-
-        
-        @if (activeTab() === 'workspace') {
-          <app-settings-tenant />
-        }
-
-        @if (activeTab() !== 'general' && activeTab() !== 'perfil' && activeTab() !== 'workspace') {
+        @if (isTabReady()) {
+          @switch (activeTab()) {
+            @case ('perfil') {
+              <app-profile />
+            }
+            @case ('general') {
+              <app-settings-general />
+            }
+            @case ('workspace') {
+              <app-settings-tenant />
+            }
+          }
+        } @else {
           <rt-card>
             <div class="p-10 flex flex-col items-center justify-center rt-text-muted gap-3">
               <lucide-angular [img]="PackageOpen" [size]="40" class="opacity-40" />
