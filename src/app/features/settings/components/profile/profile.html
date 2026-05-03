@@ -1,6 +1,6 @@
-<div class="flex flex-col gap-4">
+<div class="flex flex-col lg:flex-row lg:items-start gap-4">
   <!-- ── Card 1: Información del Perfil ── -->
-  <rt-card>
+  <rt-card class="flex-1">
     <div class="p-5 sm:p-6">
       <div class="flex items-center gap-2 mb-5">
         <lucide-angular [img]="CircleUser" [size]="18" class="text-amber-500" />
@@ -12,14 +12,14 @@
           <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
             Nombre Completo
           </p>
-          <p class="text-sm font-medium">{{ profile().fullName }}</p>
+          <p class="text-sm font-medium">{{ profileResource.value()?.data?.fullName }}</p>
         </div>
 
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">Rol</p>
           <div class="flex items-center gap-1.5">
             <lucide-angular [img]="BadgeCheck" [size]="16" class="text-blue-400" />
-            <p class="text-sm font-medium">{{ profile().role }}</p>
+            <p class="text-sm font-medium">{{ profileResource.value()?.data?.tenantRole }}</p>
           </div>
         </div>
 
@@ -27,21 +27,14 @@
           <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
             Correo Electrónico
           </p>
-          <p class="text-sm break-all">{{ profile().email }}</p>
+          <p class="text-sm break-all">{{ profileResource.value()?.data?.email }}</p>
         </div>
 
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
             Teléfono
           </p>
-          <p class="text-sm">{{ profile().phone }}</p>
-        </div>
-
-        <div class="sm:col-span-2">
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
-            Zona de Operaciones
-          </p>
-          <p class="text-sm">{{ profile().operationZone }}</p>
+          <p class="text-sm">{{ profileResource.value()?.data?.phone }}</p>
         </div>
       </div>
 
@@ -55,7 +48,7 @@
   </rt-card>
 
   <!-- ── Card 2: Seguridad y Contraseña ── -->
-  <rt-card>
+  <rt-card class="flex-1">
     <div class="p-5 sm:p-6">
       <div class="flex items-center gap-2 mb-5">
         <lucide-angular [img]="LockKeyhole" [size]="18" class="text-amber-500 shrink-0" />
@@ -63,7 +56,6 @@
       </div>
 
       <div class="flex flex-col gap-4">
-
         <!-- Estado de Contraseña -->
         <div class="rt-bg-surface-secondary rounded-lg px-4 py-3 flex flex-col gap-0.5">
           <p class="text-sm font-semibold">Estado de Contraseña</p>
@@ -95,7 +87,7 @@
               Último Acceso
             </p>
             <p class="text-sm">
-              {{ security().lastAccessTime }} desde {{ security().lastAccessLocation }}
+              {{ profileResource.value()?.data?.lastLogin | date: 'medium' }}
             </p>
           </div>
         </div>
@@ -106,7 +98,9 @@
           <lucide-angular [img]="KeyRound" [size]="18" />
           Cambiar Contraseña
         </rt-button>
-
+        @if (showChangePassword()) {
+          <app-edit-password (cancelled)="showChangePassword.set(false)" (saved)="showChangePassword.set(false)" />
+        }
       </div>
     </div>
   </rt-card>

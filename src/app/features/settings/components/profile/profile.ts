@@ -1,18 +1,14 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RtCard } from "../../../../shared/components/rt-card/rt-card";
 import { RtButton } from "../../../../shared/components/rt-button/rt-button";
 import { RtAlert } from "../../../../shared/components/rt-alert/rt-alert";
 import { RtAvatar } from "../../../../shared/components/rt-avatar/rt-avatar";
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { BadgeCheck, CircleCheck, CircleMinus, CircleUser, Download, KeyRound, LockKeyhole, LucideAngularModule, SquarePen } from "lucide-angular";
+import { AuthApiService } from '../../../auth/services/auth-api.service';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { EditPassword } from "../edit-password/edit-password";
  
-interface UserProfile {
-  fullName: string;
-  role: string;
-  email: string;
-  phone: string;
-  operationZone: string;
-}
  
 interface SecurityInfo {
   passwordLastUpdatedDaysAgo: number;
@@ -23,7 +19,7 @@ interface SecurityInfo {
  
 @Component({
   selector: 'app-profile',
-  imports: [RtButton, LucideAngularModule, RtCard],
+  imports: [RtButton, LucideAngularModule, RtCard, DatePipe, EditPassword],
   templateUrl: './profile.html',
 })
 export class Profile { 
@@ -36,12 +32,11 @@ export class Profile {
   protected readonly CircleCheck = CircleCheck;
   protected readonly CircleMinus = CircleMinus;
   protected readonly CircleUser = CircleUser;
-   profile = signal<UserProfile>({
-    fullName: 'Carlos Mendoza Rivas',
-    role: 'Administrador de Flota',
-    email: 'cmendoza@trueroute.com',
-    phone: '+52 55 1234 5678',
-    operationZone: 'Norte - Sector A',
+
+  showChangePassword = signal(false);
+  private readonly authService = inject(AuthApiService);
+   protected readonly profileResource = rxResource({
+    stream: ()=> this.authService.getMe(),
   });
  
   security = signal<SecurityInfo>({
@@ -56,6 +51,6 @@ export class Profile {
   }
  
   onChangePassword(): void {
-    console.log('Change password clicked');
+    this.showChangePassword.set(true);
   }
 }

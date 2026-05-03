@@ -4,8 +4,9 @@ export interface User {
   fullName: string;
   phone?: string;
   platformRole?: 'superadmin' | null;
+  tenantRole?: 'admin' | 'user' | null;
   isActive: boolean;
-  lastLogin?: string;
+  lastLogin?: Date;
   createdAt: string;
   updatedAt: string;
 }
