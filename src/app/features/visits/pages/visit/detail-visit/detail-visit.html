@@ -1,0 +1,146 @@
+<p>detail-visit works!</p>,
+<div class="flex flex-col h-full">
+
+  <!-- Header -->
+  <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-100">
+    <button
+      type="button"
+      (click)="onBack()"
+      class="flex items-center justify-center w-8 h-8 rounded-lg hover:rt-bg-surface-secondary transition-colors"
+    >
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </button>
+    <div>
+      <h1 class="text-base font-semibold">Detalle de Visita</h1>
+      <div class="flex items-center gap-2 mt-0.5">
+        <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+        <span class="text-xs rt-text-muted">ID: {{ visit().id }} • {{ visit().statusLabel }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="flex flex-col lg:flex-row flex-1 gap-0 overflow-hidden">
+
+    <!-- Mapa -->
+    <div class="relative flex-1 min-h-64 lg:min-h-0 bg-neutral-800">
+      <!-- Leyenda -->
+      <div class="absolute top-3 left-3 z-10 flex items-center gap-3 rt-bg-surface rounded-lg px-3 py-1.5 shadow-sm text-xs font-medium">
+        <span class="text-xs font-semibold rt-text-secondary">Mapa de Evidencia</span>
+        <div class="flex items-center gap-1.5 ml-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+          <span class="rt-text-muted">Cliente</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+          <span class="rt-text-muted">Colaborador</span>
+        </div>
+      </div>
+
+      <!-- Mapa placeholder (reemplazar con Leaflet/MapBox) -->
+      <div class="w-full h-full min-h-64 lg:min-h-0 bg-neutral-700 relative overflow-hidden">
+        <!-- SVG grid simulando mapa satelital -->
+        <svg class="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#map-grid)" />
+          <!-- Calles simuladas -->
+          <line x1="0" y1="40%" x2="100%" y2="42%" stroke="#64748b" stroke-width="3"/>
+          <line x1="0" y1="65%" x2="100%" y2="63%" stroke="#64748b" stroke-width="2"/>
+          <line x1="35%" y1="0" x2="33%" y2="100%" stroke="#64748b" stroke-width="3"/>
+          <line x1="68%" y1="0" x2="70%" y2="100%" stroke="#64748b" stroke-width="2"/>
+          <line x1="0" y1="20%" x2="100%" y2="21%" stroke="#475569" stroke-width="1"/>
+          <line x1="52%" y1="0" x2="51%" y2="100%" stroke="#475569" stroke-width="1"/>
+        </svg>
+
+        <!-- Pin Cliente (azul) -->
+        <div
+          class="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+          [style.left]="'42%'"
+          [style.top]="'52%'"
+        >
+          <div class="relative">
+            <div class="w-8 h-8 rounded-full bg-blue-500/20 border-2 border-blue-500 flex items-center justify-center shadow-lg">
+              <div class="w-2.5 h-2.5 rounded-full bg-blue-500"></div>
+            </div>
+            <!-- Pulso -->
+            <div class="absolute inset-0 rounded-full bg-blue-500/30 animate-ping"></div>
+          </div>
+        </div>
+
+        <!-- Pin Colaborador (rojo) -->
+        <div
+          class="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+          [style.left]="'46%'"
+          [style.top]="'50%'"
+        >
+          <div class="w-8 h-8 rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center shadow-lg">
+            <lucide-angular [img]="MapPin" [size]="14" class="text-red-500" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel lateral -->
+    <div class="w-full lg:w-80 flex flex-col gap-0 divide-y divide-neutral-100 overflow-y-auto rt-bg-surface">
+
+      <!-- Info del cliente -->
+      <div class="p-5">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg rt-bg-surface-secondary flex items-center justify-center shrink-0">
+            <lucide-angular [img]="Store" [size]="18" class="rt-text-muted" />
+          </div>
+          <div>
+            <p class="text-sm font-semibold">{{ visit().clientName }}</p>
+            <p class="text-xs rt-text-muted mt-0.5">{{ visit().clientAddress }}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+              Hora de Llegada
+            </p>
+            <div class="flex items-center gap-1.5">
+              <lucide-angular [img]="Clock" [size]="13" class="text-amber-500" />
+              <span class="text-sm font-semibold">{{ visit().arrivalTime }}</span>
+            </div>
+          </div>
+
+          <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+              Duración
+            </p>
+            <div class="flex items-center gap-1.5">
+              <lucide-angular [img]="Timer" [size]="13" class="text-amber-500" />
+              <span class="text-sm font-semibold">{{ visit().durationMinutes }} min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notas -->
+      <div class="p-5 flex-1">
+        <div class="flex items-center gap-2 mb-3">
+          <lucide-angular [img]="FileText" [size]="15" class="rt-text-muted" />
+          <p class="text-sm font-semibold">Notas</p>
+        </div>
+        <p class="text-sm rt-text-muted leading-relaxed">
+          {{ visit().notes || 'Sin notas registradas.' }}
+        </p>
+      </div>
+
+      <!-- Botón descargar -->
+      <div class="p-5">
+        <rt-button variant="secondary" class="w-full" (click)="onDownloadReport()">
+          <lucide-angular [img]="Download" [size]="16" />
+          Descargar Reporte
+        </rt-button>
+      </div>
+
+    </div>
+  </div>
+</div>

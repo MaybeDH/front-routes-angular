@@ -1,0 +1,115 @@
+<div class="flex flex-col gap-4 p-4 w-full mx-auto">
+  <!-- ── Header ────────────────────────────────────────────── -->
+  <div class="flex flex-col gap-4">
+
+  <div class="flex items-center justify-between gap-2">
+    <h1 class="text-xl font-bold">Historial de visitas</h1>
+    <rt-button variant="primary" size="sm" (click)="filterOpen.set(!filterOpen())">
+      <lucide-angular [img]="ListFilterPlus" [size]="16" />
+      Filtrar
+    </rt-button>
+  </div>
+
+  @if (filterOpen()) {
+    <app-filter
+      (filterChanged)="onFilterChanged($event)"
+      (generateReport)="onGenerateReport($event)" />
+  }
+
+</div>
+  <!-- ── Resumen fecha + total ─────────────────────────────── -->
+  <rt-card class="block">
+    <div class="flex items-center justify-between px-4 py-3">
+      <div class="flex flex-col gap-0.5">
+        <span class="text-xs font-semibold uppercase tracking-widest text-neutral-400">
+          Fecha de selección
+        </span>
+        <span class="text-base font-bold ">
+          {{ selectedDate() }}
+        </span>
+      </div>
+      <div class="flex flex-col items-end gap-0.5">
+        <span class="text-xs font-semibold uppercase tracking-widest text-neutral-400">
+          Total
+        </span>
+        <rt-badge variant="warning"> {{ totalRecords() }} registros </rt-badge>
+      </div>
+    </div>
+  </rt-card>
+
+  <!-- ── Lista de visitas ───────────────────────────────────── -->
+  @let visits = visitsResource.value()?.data || [];
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    @for (visit of visits; track visit.id) {
+      <rt-card class="block overflow-hidden transition-shadow hover:shadow-md active:shadow-sm">
+        <!-- Borde lateral de estado -->
+        <div
+          class="flex flex-col h-full border-l-4"
+          [ngClass]="getBorderClass(visit.status)"
+        >
+          <!-- Nombre + badge -->
+          <div class="flex items-start justify-between gap-2 px-4 pt-4 pb-1">
+            <span class="text-sm font-semibold  leading-snug">
+              {{ visit.waypointName }}
+            </span>
+            <rt-badge class="shrink-0 mt-0.5" [variant]="getStatusConfig(visit.status).variant">
+              {{ getStatusConfig(visit.status).label }}
+            </rt-badge>
+          </div>
+
+          <!-- Dirección -->
+          <div class="flex items-start gap-1.5 px-4 pb-3 text-xs text-neutral-500">
+            <lucide-angular [img]="MapPinHouse" [size]="16" />
+            <span class="line-clamp-1">{{ visit.waypointAddress }}</span>
+          </div>
+
+          <!-- Divider -->
+          <div class="border-t border-neutral-100 mx-4"></div>
+
+          <!-- Footer: hora · orden · sync -->
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs text-neutral-500 gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <!-- Hora -->
+              <span class="flex items-center gap-1 whitespace-nowrap">
+                <lucide-angular [img]="ClockCheck" [size]="16" />
+                {{ visit.arrivalTimestamp | date:'short'}} - {{ visit.departureTimestamp |date:'short'}}
+              </span>
+              <!-- Orden -->
+              <span class="flex items-center gap-1 whitespace-nowrap">
+                <!-- 🧾 #{{ visit.orderId }} -->n°1
+              </span>
+            </div>
+
+            <!-- Sync -->
+            @if (visit.syncStatus === 'pending') {
+              <rt-badge variant="warning" size="sm" class="shrink-0">
+                <lucide-angular [img]="Cloud" [size]="16" />
+                Sync
+              </rt-badge>
+            } @else if (visit.syncStatus === 'synced') {
+              <span class="text-base shrink-0" title="Sincronizado">
+                <lucide-angular [img]="CloudCheck" [size]="16" />
+              </span>
+            } @else {
+              <span class="text-base shrink-0 text-neutral-300" title="Sin conexión">
+                <lucide-angular [img]="CloudAlert" [size]="16" />
+              </span>
+            }
+          </div>
+        </div>
+      </rt-card>
+    }
+  </div>
+  
+
+  <!-- ── Cargar más ─────────────────────────────────────────── -->
+  @if (hasMore()) {
+    <div class="flex justify-center pt-2 pb-6">
+      <rt-button variant="secondary" size="md" [loading]="isLoading()" (click)="loadMore()">
+        Cargar más registros
+        <lucide-angular [img]="SquareChevronDown" [size]="16" />
+      </rt-button>
+    </div>
+  }
+</div>

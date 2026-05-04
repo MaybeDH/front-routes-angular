@@ -6,6 +6,7 @@ import {
   MessageSquareWarning,
   ChartNoAxesCombined,
   Palette,
+  Settings,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 
@@ -20,7 +21,9 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Rutas', icon: Route, route: 'route/search-route' },
   { label: 'Waypoints', icon: MapPin, route: 'waypoint/search-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
-  { label: 'Reclamos', icon: MessageSquareWarning, route: 'claims' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
   { label: 'Showcase', icon: Palette, route: 'showcase' },
+];
+export const MENU_ITEMS_FOOTER: MenuItem[] = [
+  { label: 'Configuracion', icon: Settings, route: 'settings' },
 ];

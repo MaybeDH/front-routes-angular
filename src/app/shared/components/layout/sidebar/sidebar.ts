@@ -4,7 +4,7 @@ import { AuthStore } from '../../../../store/auth.store';
 import { LucideAngularModule, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-angular';
 import { RtButton } from '../../rt-button/rt-button';
 import { RtTooltipDirective } from '../../rt-tooltip/rt-tooltip.directive';
-import { MENU_ITEMS } from './menu-data';
+import { MENU_ITEMS, MENU_ITEMS_FOOTER } from './menu-data';
 
 @Component({
   selector: 'app-sidebar',
@@ -21,6 +21,8 @@ export class Sidebar {
   readonly PanelLeftOpen = PanelLeftOpen;
 
   readonly menuItems = MENU_ITEMS;
+  readonly menuItemsFooter =  MENU_ITEMS_FOOTER;
+
 
   expanded = signal(false);
 

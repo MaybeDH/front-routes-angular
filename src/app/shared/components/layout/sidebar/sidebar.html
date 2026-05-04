@@ -38,6 +38,22 @@
 
   <!-- Footer -->
   <div class="p-rt-xs w-full">
+    <nav class="flex flex-col w-full gap-rt-xs p-rt-xs flex-1">
+    @for (item of menuItemsFooter; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="rt-sidebar__link--active"
+        class="rt-sidebar__link"
+        [rtTooltip]="expanded() ? '' : item.label"
+        rtTooltipPosition="right"
+      >
+        <lucide-angular [img]="item.icon" [size]="18" />
+        @if (expanded()) {
+          <span>{{ item.label }}</span>
+        }
+      </a>
+    }
+  </nav>
     <hr class="rt-divider m-0 mb-rt-xs" />
     <rt-button variant="danger" size="sm" fullWidth (click)="logout()">
       <lucide-angular [img]="LogOut" [size]="16" />

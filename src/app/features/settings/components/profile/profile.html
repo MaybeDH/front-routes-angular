@@ -1,0 +1,107 @@
+<div class="flex flex-col lg:flex-row lg:items-start gap-4">
+  <!-- ── Card 1: Información del Perfil ── -->
+  <rt-card class="flex-1">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-center gap-2 mb-5">
+        <lucide-angular [img]="CircleUser" [size]="18" class="text-amber-500" />
+        <h2 class="text-base font-semibold">Información del Perfil</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+            Nombre Completo
+          </p>
+          <p class="text-sm font-medium">{{ profileResource.value()?.data?.fullName }}</p>
+        </div>
+
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">Rol</p>
+          <div class="flex items-center gap-1.5">
+            <lucide-angular [img]="BadgeCheck" [size]="16" class="text-blue-400" />
+            <p class="text-sm font-medium">{{ profileResource.value()?.data?.tenantRole }}</p>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+            Correo Electrónico
+          </p>
+          <p class="text-sm break-all">{{ profileResource.value()?.data?.email }}</p>
+        </div>
+
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+            Teléfono
+          </p>
+          <p class="text-sm">{{ profileResource.value()?.data?.phone }}</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end mt-6">
+        <rt-button variant="primary" (click)="onEditProfile()">
+          <lucide-angular [img]="SquarePen" [size]="16" />
+          Editar Información
+        </rt-button>
+      </div>
+    </div>
+  </rt-card>
+
+  <!-- ── Card 2: Seguridad y Contraseña ── -->
+  <rt-card class="flex-1">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-center gap-2 mb-5">
+        <lucide-angular [img]="LockKeyhole" [size]="18" class="text-amber-500 shrink-0" />
+        <h2 class="text-base font-semibold">Seguridad y Contraseña</h2>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <!-- Estado de Contraseña -->
+        <div class="rt-bg-surface-secondary rounded-lg px-4 py-3 flex flex-col gap-0.5">
+          <p class="text-sm font-semibold">Estado de Contraseña</p>
+          <p class="text-xs rt-text-muted">
+            Tu contraseña fue actualizada por última vez hace
+            <strong>{{ security().passwordLastUpdatedDaysAgo }} días</strong>.
+          </p>
+        </div>
+
+        <!-- 2FA + Último acceso -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">
+              Autenticación de Dos Pasos (2FA)
+            </p>
+            <div class="flex items-center gap-2">
+              @if (security().twoFactorEnabled) {
+                <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
+                <span class="text-sm font-medium text-green-600">Activada</span>
+              } @else {
+                <lucide-angular [img]="CircleMinus" [size]="16" class="text-gray-400" />
+                <span class="text-sm font-medium text-gray-500">Desactivada</span>
+              }
+            </div>
+          </div>
+
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">
+              Último Acceso
+            </p>
+            <p class="text-sm">
+              {{ profileResource.value()?.data?.lastLogin | date: 'medium' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="border-t border-neutral-100"></div>
+
+        <rt-button variant="secondary" (click)="onChangePassword()">
+          <lucide-angular [img]="KeyRound" [size]="18" />
+          Cambiar Contraseña
+        </rt-button>
+        @if (showChangePassword()) {
+          <app-edit-password (cancelled)="showChangePassword.set(false)" (saved)="showChangePassword.set(false)" />
+        }
+      </div>
+    </div>
+  </rt-card>
+</div>

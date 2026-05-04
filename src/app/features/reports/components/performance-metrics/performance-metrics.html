@@ -1,0 +1,173 @@
+<section class="flex flex-col gap-4 p-4 sm:p-6 rt-bg-page min-h-screen">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <h1 class="text-lg font-bold">Métricas de Rendimiento</h1>
+      <p class="text-xs text-neutral-500 mt-0.5">Análisis detallado de operaciones y eficiencia de rutas.</p>
+    </div>
+    <div class="flex gap-2 shrink-0">
+      <rt-button variant="ghost" size="sm">
+        <lucide-angular [img]="FileText" [size]="16" />
+        <span class="hidden sm:inline">Exportar PDF</span>
+      </rt-button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <rt-card class="block">
+    <div class="px-4 py-3 flex flex-col sm:flex-row gap-3 items-end">
+
+      <div class="flex flex-col gap-1 flex-1">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Colaborador</label>
+        <select
+          class="rt-input-base text-sm"
+          (change)="selectCollaborator($event)"
+        >
+          <option value="">Todos</option>
+          @for (c of collaborators(); track c.userTenantId) {
+            <option [value]="c.userTenantId">{{ c.fullName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1 flex-1">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Desde</label>
+        <input
+          type="date"
+          class="rt-input-base text-sm"
+          (change)="setDate('start', $event)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1 flex-1">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Hasta</label>
+        <input
+          type="date"
+          class="rt-input-base text-sm"
+          (change)="setDate('end', $event)"
+        />
+      </div>
+
+      <rt-button variant="ghost" size="sm" (click)="clearFilters()">
+        Limpiar
+      </rt-button>
+
+    </div>
+  </rt-card>
+
+  <!-- Loading / Error -->
+  @if (isLoading()) {
+    <rt-alert variant="info">Cargando métricas...</rt-alert>
+  }
+
+  @if (kpisResource.error()) {
+    <rt-alert variant="danger">Error al cargar los KPIs. Intenta nuevamente.</rt-alert>
+  }
+
+  <!-- KPI Cards -->
+  @if (kpis(); as k) {
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+      <rt-card class="block">
+        <div class="flex flex-col gap-1 px-4 py-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Rutas Completadas</span>
+          <span class="text-2xl font-bold">{{ k.routesCompleted }}</span>
+          <span class="text-xs text-neutral-400">este período</span>
+        </div>
+      </rt-card>
+
+      <rt-card class="block">
+        <div class="flex flex-col gap-1 px-4 py-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Rutas Canceladas</span>
+          <span class="text-2xl font-bold text-rose-500">{{ k.routesCancelled }}</span>
+          <span class="text-xs text-neutral-400">este período</span>
+        </div>
+      </rt-card>
+
+      <rt-card class="block">
+        <div class="flex flex-col gap-1 px-4 py-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Visitas Exitosas</span>
+          <span class="text-2xl font-bold text-sky-600">{{ k.visitsCompleted }}</span>
+          <span class="text-xs text-neutral-400">de {{ k.totalVisits }} totales</span>
+        </div>
+      </rt-card>
+
+      <rt-card class="block">
+        <div class="flex flex-col gap-1 px-4 py-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Tasa de Éxito</span>
+          <span class="text-2xl font-bold text-emerald-500">{{ k.successRate }}%</span>
+          <span class="text-xs text-neutral-400">efectividad visitas</span>
+        </div>
+      </rt-card>
+
+    </div>
+
+    <!-- Gráfico de barras + Distribución de fallos -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+
+      <!-- Barras -->
+      <rt-card class="block lg:col-span-2">
+        <div class="px-4 pt-4 pb-4">
+          <p class="text-sm font-semibold">Distribución de Visitas</p>
+          <p class="text-xs text-neutral-400 mb-4">Desglose por estado del período seleccionado</p>
+
+          <div class="flex items-end gap-4 h-40">
+            @for (bar of chartData(); track bar.label) {
+              <div class="flex flex-col items-center gap-1 flex-1">
+                <span class="text-xs font-bold text-neutral-600">{{ bar.value }}</span>
+                <div class="w-full rounded-t-md bg-sky-600 transition-all duration-500"
+                  [style.height.%]="getBarHeight(bar.value)"
+                  style="min-height: 4px; max-height: 100%">
+                </div>
+                <span class="text-xs text-neutral-400 text-center leading-tight">{{ bar.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </rt-card>
+
+      <!-- Distribución de fallos -->
+      <rt-card class="block">
+        <div class="px-4 pt-4 pb-4 flex flex-col gap-4">
+          <div>
+            <p class="text-sm font-semibold">Distribución de Fallos</p>
+            <p class="text-xs text-neutral-400">Clasificación de visitas no exitosas</p>
+          </div>
+
+          <div class="flex flex-col items-center py-2">
+            <span class="text-4xl font-bold">{{ kpis()!.totalFailed }}</span>
+            <span class="text-xs text-neutral-400 mt-0.5">Total fallos</span>
+          </div>
+
+          @if (incidences().length === 0) {
+            <p class="text-xs text-neutral-400 text-center py-4">Sin fallos en el período 🎉</p>
+          } @else {
+            <div class="flex flex-col gap-3">
+              @for (inc of incidences(); track inc.label) {
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="inc.bg"></span>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold leading-tight truncate">{{ inc.label }}</p>
+                        <p class="text-xs text-neutral-400 leading-tight truncate">{{ inc.sublabel }}</p>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <p class="text-xs font-bold">{{ inc.percent }}%</p>
+                      <p class="text-xs text-neutral-400">{{ inc.cases }} casos</p>
+                    </div>
+                  </div>
+                  <rt-progress [value]="inc.percent" [variant]="inc.progressVariant" size="sm" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </rt-card>
+
+    </div>
+  }
+<app-visit-proofs-table/>
+</section>
