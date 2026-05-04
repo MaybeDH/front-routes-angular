@@ -75,23 +75,5 @@
       </div>
     </div>
 
-    <!-- Footer Actions -->
-    <div class="mt-4">
-      <rt-alert variant="info">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
-          <span class="text-sm rt-text-secondary">
-            Los cambios afectarán a <strong>Logística Global S.A.</strong> y se registrarán bajo tu
-            usuario.
-          </span>
-          <div class="flex items-center gap-3 shrink-0">
-            <rt-button variant="ghost" (click)="cancel()">Cancelar</rt-button>
-            <rt-button variant="primary" [disabled]="!isDirty()" (click)="saveChanges()">
-              <lucide-angular [img]="Save" [size]="16" />
-              Guardar Cambios
-            </rt-button>
-          </div>
-        </div>
-      </rt-alert>
-    </div>
   </div>
 </section>

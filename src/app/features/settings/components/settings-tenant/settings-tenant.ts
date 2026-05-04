@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RtAlert } from '../../../../shared/components/rt-alert/rt-alert';
@@ -9,79 +9,46 @@ import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 import { RtTooltipDirective } from '../../../../shared/components/rt-tooltip/rt-tooltip.directive';
 import { Ban, CircleCheckBig, Trash2, UserPlus, LucideAngularModule } from 'lucide-angular';
-export type Role = 'Admin' | 'Colaborador';
-export type Status = 'Activo' | 'Inactivo';
-
-export interface Collaborator {
-  id: number;
-  name: string;
-  email: string;
-  role: Role;
-  status: Status;
-  initials: string;
-  avatarBg: string;
-  avatarText: string;
-}
+import { rxResource } from '@angular/core/rxjs-interop';
+import { UserService } from '../../../tenant/service/user.service';
+import { map } from 'rxjs';
+import { Collaborator } from '../../../tenant/interfaces/collaborators.interface';
+import { TenantService } from '../../service/tenant.service';
 
 @Component({
   selector: 'app-settings-tenant',
-  imports: [RtAlert, RtButton, RtBadge, RtAvatar, RtCard, RtInput, RtTooltipDirective, LucideAngularModule],
+  imports: [
+    RtAlert,
+    RtButton,
+    RtBadge,
+    RtAvatar,
+    RtCard,
+    RtTooltipDirective,
+    LucideAngularModule,
+    CommonModule,
+  ],
   templateUrl: './settings-tenant.html',
 })
 export class SettingsTenant {
   inviteEmail = signal('');
-  emailError = signal('');
+  emailError = signal<string | null>(null);
+  isAdding = signal(false);
 
   protected readonly Trash2 = Trash2;
   protected readonly UserPlus = UserPlus;
   protected readonly Ban = Ban;
   protected readonly CircleCheckBig = CircleCheckBig;
 
-  collaborators = signal<Collaborator[]>([
-    {
-      id: 1,
-      name: 'Carlos Cortés',
-      email: 'carlos.c@logistics.com',
-      role: 'Admin',
-      status: 'Activo',
-      initials: 'CC',
-      avatarBg: 'bg-amber-400',
-      avatarText: 'text-amber-900',
-    },
-    {
-      id: 2,
-      name: 'María Rodríguez',
-      email: 'm.rodriguez@logistics.com',
-      role: 'Colaborador',
-      status: 'Activo',
-      initials: 'MR',
-      avatarBg: 'bg-slate-400',
-      avatarText: 'text-slate-900',
-    },
-    {
-      id: 3,
-      name: 'Juan López',
-      email: 'j.lopez@logistics.com',
-      role: 'Colaborador',
-      status: 'Inactivo',
-      initials: 'JL',
-      avatarBg: 'bg-slate-300',
-      avatarText: 'text-slate-700',
-    },
-  ]);
+  private usersService = inject(UserService);
+  private tenantService = inject(TenantService);
 
-  private avatarPalette = [
-    { bg: 'bg-blue-400', text: 'text-blue-900' },
-    { bg: 'bg-emerald-400', text: 'text-emerald-900' },
-    { bg: 'bg-violet-400', text: 'text-violet-900' },
-    { bg: 'bg-rose-400', text: 'text-rose-900' },
-    { bg: 'bg-cyan-400', text: 'text-cyan-900' },
-    { bg: 'bg-orange-400', text: 'text-orange-900' },
-  ];
+  protected collaboratorsResource = rxResource<Collaborator[], void>({
+    stream: () => this.usersService.getCollaborators().pipe(map((resp) => resp.data)),
+  });
 
   addCollaborator(): void {
     const email = this.inviteEmail().trim();
-    this.emailError.set('');
+    this.emailError.set(null);
 
     if (!email) {
       this.emailError.set('Ingresa un correo electrónico.');
@@ -91,47 +58,44 @@ export class SettingsTenant {
       this.emailError.set('El correo no tiene un formato válido.');
       return;
     }
-    if (this.collaborators().some((c) => c.email === email)) {
-      this.emailError.set('Este correo ya está registrado.');
-      return;
-    }
 
-    const nameParts = email.split('@')[0].split(/[._-]/);
-    const name = nameParts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
-    const initials = nameParts
-      .map((p) => p.charAt(0).toUpperCase())
-      .join('')
-      .slice(0, 2);
+    this.isAdding.set(true);
 
-    const palette = this.avatarPalette[this.collaborators().length % this.avatarPalette.length];
-
-    this.collaborators.update((list) => [
-      ...list,
-      {
-        id: Date.now(),
-        name,
-        email,
-        role: 'Colaborador',
-        status: 'Activo',
-        initials,
-        avatarBg: palette.bg,
-        avatarText: palette.text,
+    this.tenantService.addCollaborator(email).subscribe({
+      next: (res) => {
+        this.inviteEmail.set('');
+        this.isAdding.set(false);
       },
-    ]);
-
-    this.inviteEmail.set('');
+      error: (err: unknown) => {
+        this.emailError.set('No se pudo agregar el colaborador.');
+        this.isAdding.set(false);
+        console.error(err);
+      },
+    });
   }
 
-  toggleStatus(id: number): void {
-    this.collaborators.update((list) =>
-      list.map((c) =>
-        c.id === id ? { ...c, status: c.status === 'Activo' ? 'Inactivo' : 'Activo' } : c,
-      ),
-    );
+  toggleStatus(userTenantId: string, currentStatus?: boolean): void {
+    this.tenantService.updateCollaboratorStatus(userTenantId, !currentStatus).subscribe({
+      next: () => {
+        this.collaboratorsResource.update((list) =>
+          list?.map((c) =>
+            c.userTenantId === userTenantId ? { ...c, status: !currentStatus } : c,
+          ),
+        );
+      },
+      error: (err: unknown) => console.error(err),
+    });
   }
 
-  removeCollaborator(id: number): void {
-    this.collaborators.update((list) => list.filter((c) => c.id !== id));
+  removeCollaborator(userTenantId: string): void {
+    this.tenantService.deleteCollaborator(userTenantId).subscribe({
+      next: () => {
+        this.collaboratorsResource.update((list) =>
+          list?.filter((c) => c.userTenantId !== userTenantId),
+        );
+      },
+      error: (err: unknown) => console.error(err),
+    });
   }
 
   isValidEmail(email: string): boolean {
