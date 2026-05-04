@@ -1,15 +1,9 @@
 import { Component, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RtAlert } from '../../../../shared/components/rt-alert/rt-alert';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
-import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 import {
-  Bell,
   CircleUser,
-  MapPin,
   Shield,
   SlidersHorizontal,
   LucideAngularModule,
@@ -32,7 +26,6 @@ export interface TabItem {
 @Component({
   selector: 'app-settings',
   imports: [
-    RtAlert,
     RtButton,
     RtCard,
     LucideAngularModule,
