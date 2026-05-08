@@ -2,6 +2,13 @@
   class="flex items-center justify-between rt-bg-surface-primary border-b border-(--rt-border-light) px-rt-md py-rt-sm"
 >
   <div class="flex items-center gap-rt-sm">
+    <button
+      type="button"
+      class="lg:hidden flex items-center justify-center rounded-rt-md p-rt-xs text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) hover:text-(--rt-text-primary) cursor-pointer border-none bg-transparent transition-colors"
+      (click)="sidebarService.toggleSidebar()"
+    >
+      <lucide-angular [img]="Menu" [size]="20" />
+    </button>
     <a routerLink="/" class="text-lg font-semibold text-(--rt-text-primary) no-underline">
       TrueRoutes
     </a>

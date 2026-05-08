@@ -1,5 +1,24 @@
 @reference "../../../../../styles/tailwind.css";
 
+/* --- Sidebar Drawer para Mobile --- */
+.rt-sidebar {
+  /* En mobile, es un drawer que se desliza desde la izquierda */
+  @apply lg:relative lg:translate-x-0 lg:z-auto;
+
+  /* Animación de entrada y salida */
+  transition:
+    transform var(--rt-duration-normal) var(--rt-ease-default),
+    width var(--rt-duration-normal) var(--rt-ease-default),
+    box-shadow var(--rt-duration-normal) var(--rt-ease-default);
+
+  /* Altura completa en mobile */
+  height: 100vh;
+
+  @media (min-width: 1024px) {
+    height: auto;
+  }
+}
+
 /* --- Link de navegación --- */
 .rt-sidebar__link {
   @apply flex items-center justify-center gap-0 rounded-rt-md px-0 py-rt-sm;
@@ -62,5 +81,14 @@
   &:focus-visible {
     outline: none;
     box-shadow: var(--rt-ring-focus);
+  }
+}
+
+/* --- Shadow para drawer abierto en mobile --- */
+.rt-sidebar[data-sidebar="true"] {
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+
+  .dark & {
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   }
 }
