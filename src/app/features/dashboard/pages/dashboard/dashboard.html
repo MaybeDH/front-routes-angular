@@ -1,13 +1,13 @@
-<div class="w-full px-4 py-4 mx-auto ">
+<div class="w-full px-4 py-4 mx-auto">
   <!-- Tabs -->
   <div class="flex gap-1 rt-bg-surface-secondary rounded-xl p-1 mb-6 w-fit">
     <button
       type="button"
       (click)="activeTab.set('admin')"
-      class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
+      class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 text-zinc-950"
       [class.bg-white]="activeTab() === 'admin'"
       [class.shadow-sm]="activeTab() === 'admin'"
-      [class.rt-text-primary]="activeTab() === 'admin'"
+      [class.text-black]="activeTab() === 'admin'"
       [class.rt-text-muted]="activeTab() !== 'admin'"
     >
       Administrador
@@ -18,7 +18,7 @@
       class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
       [class.bg-white]="activeTab() === 'collaborator'"
       [class.shadow-sm]="activeTab() === 'collaborator'"
-      [class.rt-text-primary]="activeTab() === 'collaborator'"
+      [class.text-black]="activeTab() === 'collaborator'"
       [class.rt-text-muted]="activeTab() !== 'collaborator'"
     >
       Colaborador
@@ -30,17 +30,23 @@
   ════════════════════════════════════════ -->
   @if (activeTab() === 'admin') {
     <div class="flex flex-col gap-4">
-
       <!-- KPIs -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-
         <rt-card>
           <div class="p-4">
             <div class="flex items-center justify-between mb-3">
-              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Rutas Activas</p>
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Rutas Activas
+              </p>
               <lucide-angular [img]="RotateCw" [size]="16" class="text-blue-500" />
             </div>
-            <p class="text-3xl font-bold">{{ kpis().activeRoutes }}</p>
+            <p class="text-3xl font-bold">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ activeRoutes() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">en progreso ahora</p>
           </div>
         </rt-card>
@@ -48,10 +54,18 @@
         <rt-card>
           <div class="p-4">
             <div class="flex items-center justify-between mb-3">
-              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Efectividad</p>
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Efectividad
+              </p>
               <lucide-angular [img]="TrendingUp" [size]="16" class="text-green-500" />
             </div>
-            <p class="text-3xl font-bold">{{ kpis().effectivenessPercent }}<span class="text-lg font-medium rt-text-muted">%</span></p>
+            <p class="text-3xl font-bold">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ effectivenessPercent() }}<span class="text-lg font-medium rt-text-muted">%</span>
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">visitas completadas hoy</p>
           </div>
         </rt-card>
@@ -62,7 +76,13 @@
               <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Alertas</p>
               <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-500" />
             </div>
-            <p class="text-3xl font-bold text-red-500">{{ kpis().criticalAlerts }}</p>
+            <p class="text-3xl font-bold text-red-500">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ criticalAlerts() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">fuera de radio</p>
           </div>
         </rt-card>
@@ -70,18 +90,24 @@
         <rt-card>
           <div class="p-4">
             <div class="flex items-center justify-between mb-3">
-              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Colaboradores</p>
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Colaboradores
+              </p>
               <lucide-angular [img]="Users" [size]="16" class="text-amber-500" />
             </div>
-            <p class="text-3xl font-bold">{{ kpis().totalCollaborators }}</p>
+            <p class="text-3xl font-bold">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ totalCollaborators() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">activos hoy</p>
           </div>
         </rt-card>
-
       </div>
 
       <div class="flex flex-col lg:flex-row gap-4">
-
         <!-- Mapa placeholder -->
         <rt-card class="flex-1">
           <div class="p-4 border-b border-neutral-100">
@@ -94,40 +120,53 @@
             </div>
           </div>
           <div class="relative h-72 bg-neutral-800 overflow-hidden rounded-b-xl">
-            <svg class="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+            <svg
+              class="absolute inset-0 w-full h-full opacity-20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
               <defs>
                 <pattern id="admin-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.5"/>
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.5" />
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#admin-grid)" />
-              <line x1="0" y1="35%" x2="100%" y2="37%" stroke="#64748b" stroke-width="3"/>
-              <line x1="0" y1="60%" x2="100%" y2="62%" stroke="#64748b" stroke-width="2"/>
-              <line x1="30%" y1="0" x2="28%" y2="100%" stroke="#64748b" stroke-width="3"/>
-              <line x1="65%" y1="0" x2="67%" y2="100%" stroke="#64748b" stroke-width="2"/>
+              <line x1="0" y1="35%" x2="100%" y2="37%" stroke="#64748b" stroke-width="3" />
+              <line x1="0" y1="60%" x2="100%" y2="62%" stroke="#64748b" stroke-width="2" />
+              <line x1="30%" y1="0" x2="28%" y2="100%" stroke="#64748b" stroke-width="3" />
+              <line x1="65%" y1="0" x2="67%" y2="100%" stroke="#64748b" stroke-width="2" />
             </svg>
             <!-- Pins colaboradores -->
-            <div class="absolute" style="left:28%;top:38%">
-              <div class="w-7 h-7 rounded-full bg-blue-500/20 border-2 border-blue-400 flex items-center justify-center">
+            <div class="absolute" style="left: 28%; top: 38%">
+              <div
+                class="w-7 h-7 rounded-full bg-blue-500/20 border-2 border-blue-400 flex items-center justify-center"
+              >
                 <span class="text-[9px] font-bold text-blue-300">AN</span>
               </div>
             </div>
-            <div class="absolute" style="left:55%;top:55%">
-              <div class="w-7 h-7 rounded-full bg-green-500/20 border-2 border-green-400 flex items-center justify-center">
+            <div class="absolute" style="left: 55%; top: 55%">
+              <div
+                class="w-7 h-7 rounded-full bg-green-500/20 border-2 border-green-400 flex items-center justify-center"
+              >
                 <span class="text-[9px] font-bold text-green-300">CQ</span>
               </div>
             </div>
-            <div class="absolute" style="left:70%;top:35%">
-              <div class="w-7 h-7 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center">
+            <div class="absolute" style="left: 70%; top: 35%">
+              <div
+                class="w-7 h-7 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center"
+              >
                 <span class="text-[9px] font-bold text-amber-300">MT</span>
               </div>
             </div>
-            <div class="absolute" style="left:40%;top:65%">
-              <div class="w-7 h-7 rounded-full bg-red-500/20 border-2 border-red-400 flex items-center justify-center">
+            <div class="absolute" style="left: 40%; top: 65%">
+              <div
+                class="w-7 h-7 rounded-full bg-red-500/20 border-2 border-red-400 flex items-center justify-center"
+              >
                 <span class="text-[9px] font-bold text-red-300">MR</span>
               </div>
             </div>
-            <p class="absolute bottom-3 right-3 text-[10px] text-neutral-500">Vista Previa — Integrar Leaflet/Mapbox</p>
+            <p class="absolute bottom-3 right-3 text-[10px] text-neutral-500">
+              Vista Previa — Integrar Leaflet/Mapbox
+            </p>
           </div>
         </rt-card>
 
@@ -139,7 +178,7 @@
               <p class="text-sm font-semibold">Actividad Reciente</p>
             </div>
           </div>
-          <div class="divide-y divide-neutral-100">
+          <!-- <div class="divide-y divide-neutral-100">
             @for (item of activity(); track item.id) {
               <div class="px-4 py-3 flex items-start gap-3">
                 <rt-avatar [name]="item.collaboratorName" size="sm" />
@@ -153,9 +192,8 @@
                 <span class="text-[10px] rt-text-muted shrink-0 mt-0.5">{{ item.time }}</span>
               </div>
             }
-          </div>
+          </div> -->
         </rt-card>
-
       </div>
     </div>
   }
@@ -165,14 +203,15 @@
   ════════════════════════════════════════ -->
   @if (activeTab() === 'collaborator') {
     <div class="flex flex-col gap-4 max-w-md mx-auto">
-
       <!-- Estado online + ruta -->
       <rt-card>
         <div class="p-4">
           <div class="flex items-center justify-between mb-4">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted mb-0.5">Ruta de Hoy</p>
-              <p class="text-base font-semibold">{{ todayRoute().name }}</p>
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted mb-0.5">
+                Ruta de Hoy
+              </p>
+              <p class="text-base font-semibold">{{ routeToday()?.routeName }}</p>
             </div>
             <!-- Indicador offline -->
             <div class="flex items-center gap-1.5">
@@ -181,7 +220,9 @@
                 <span class="text-xs text-green-600 font-medium">Online</span>
               } @else {
                 <lucide-angular [img]="WifiOff" [size]="15" class="text-amber-500" />
-                <span class="text-xs text-amber-600 font-medium">{{ pendingSync() }} pendientes</span>
+                <span class="text-xs text-amber-600 font-medium"
+                  >{{ pendingSync() }} pendientes</span
+                >
               }
             </div>
           </div>
@@ -189,7 +230,10 @@
           <!-- Barra de progreso -->
           <div class="mb-3">
             <div class="flex justify-between text-xs rt-text-muted mb-1.5">
-              <span>{{ todayRoute().completedStops }} de {{ todayRoute().totalStops }} paradas</span>
+              <span
+                >{{ routeToday()?.progress?.completed }} de
+                {{ routeToday()?.progress?.total }} paradas</span
+              >
               <span class="font-semibold">{{ progressPercent() }}%</span>
             </div>
             <div class="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
@@ -201,17 +245,11 @@
           </div>
 
           <!-- Botón acción principal -->
-          <rt-button
-            variant="primary"
-            class="w-full mt-2"
-            (click)="onStartRoute()"
-          >
-            @if (todayRoute().status === 'planned') {
-              <lucide-angular [img]="Play" [size]="16" />
-              Iniciar Ruta
+          <rt-button variant="primary" class="w-full mt-2" (click)="onStartRoute()">
+            @if (routeToday()?.status === 'planned') {
+              <lucide-angular [img]="Play" [size]="16" /> Iniciar Ruta
             } @else {
-              <lucide-angular [img]="RotateCw" [size]="16" />
-              Continuar Ruta
+              <lucide-angular [img]="RotateCw" [size]="16" /> Continuar Ruta
             }
           </rt-button>
         </div>
@@ -247,33 +285,42 @@
       @if (collaboratorView() === 'list') {
         <rt-card>
           <div class="divide-y divide-neutral-100">
-            @for (stop of todayRoute().stops; track stop.id) {
+            @for (stop of routeToday()?.stops; track stop.id) {
               <div
                 class="px-4 py-3.5 flex items-center gap-3 transition-colors"
                 [class.opacity-50]="stop.status === 'completed'"
               >
                 <!-- Número / check -->
-                <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
+                <div
+                  class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
                   [class.bg-green-100]="stop.status === 'completed'"
                   [class.text-green-600]="stop.status === 'completed'"
                   [class.rt-bg-surface-secondary]="stop.status === 'pending'"
                   [class.rt-text-muted]="stop.status === 'pending'"
                 >
-                  @if (stop.status === 'completed') {
-                    <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
-                  } @else {
-                    {{ stop.stopOrder }}
+                  @switch (stop.status) {
+                    @case ('completed') {
+                      <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
+                    }
+                    @case ('alert') {
+                      <!-- Fue pero con problema -->
+                      <lucide-angular [img]="AlertTriangle" [size]="14" class="text-red-500" />
+                    }
+                    @default {
+                      {{ stop.order }}
+                    }
                   }
                 </div>
 
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <p class="text-sm font-medium truncate">{{ stop.clientName }}</p>
-                    @if (!stop.isWithinRadius && stop.status === 'completed') {
-                      <lucide-angular [img]="AlertTriangle" [size]="13" class="text-red-500 shrink-0" />
-                    }
-                  </div>
-                  <p class="text-xs rt-text-muted truncate">{{ stop.address }}</p>
+                  <!-- nombre viene del waypoint ahora -->
+                  <p class="text-sm font-medium truncate">{{ stop.waypoint.name }}</p>
+                  <p class="text-xs rt-text-muted truncate">{{ stop.waypoint.address }}</p>
+
+                  <!-- Razón de fallo si existe -->
+                  @if (stop.status === 'alert' && stop.visit?.failureReason) {
+                    <p class="text-xs text-red-500 truncate">{{ stop.visit?.failureReason }}</p>
+                  }
                 </div>
 
                 @if (stop.status === 'pending') {
@@ -291,38 +338,61 @@
       @if (collaboratorView() === 'map') {
         <rt-card>
           <div class="relative h-96 bg-neutral-800 overflow-hidden rounded-xl">
-            <svg class="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+            <svg
+              class="absolute inset-0 w-full h-full opacity-20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
               <defs>
                 <pattern id="collab-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.5"/>
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-width="0.5" />
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#collab-grid)" />
-              <line x1="0" y1="40%" x2="100%" y2="42%" stroke="#64748b" stroke-width="3"/>
-              <line x1="35%" y1="0" x2="33%" y2="100%" stroke="#64748b" stroke-width="3"/>
+              <line x1="0" y1="40%" x2="100%" y2="42%" stroke="#64748b" stroke-width="3" />
+              <line x1="35%" y1="0" x2="33%" y2="100%" stroke="#64748b" stroke-width="3" />
             </svg>
             <!-- Pins paradas -->
-            <div class="absolute" style="left:20%;top:30%">
-              <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow">1</div>
+            <div class="absolute" style="left: 20%; top: 30%">
+              <div
+                class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow"
+              >
+                1
+              </div>
             </div>
-            <div class="absolute" style="left:40%;top:50%">
-              <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow">2</div>
+            <div class="absolute" style="left: 40%; top: 50%">
+              <div
+                class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow"
+              >
+                2
+              </div>
             </div>
-            <div class="absolute" style="left:55%;top:35%">
-              <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow">3</div>
+            <div class="absolute" style="left: 55%; top: 35%">
+              <div
+                class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white text-[9px] font-bold shadow"
+              >
+                3
+              </div>
             </div>
-            <div class="absolute" style="left:65%;top:60%">
-              <div class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center text-white text-[9px] font-bold shadow">4</div>
+            <div class="absolute" style="left: 65%; top: 60%">
+              <div
+                class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center text-white text-[9px] font-bold shadow"
+              >
+                4
+              </div>
             </div>
-            <div class="absolute" style="left:30%;top:70%">
-              <div class="w-6 h-6 rounded-full bg-neutral-400 flex items-center justify-center text-white text-[9px] font-bold shadow">5</div>
+            <div class="absolute" style="left: 30%; top: 70%">
+              <div
+                class="w-6 h-6 rounded-full bg-neutral-400 flex items-center justify-center text-white text-[9px] font-bold shadow"
+              >
+                5
+              </div>
             </div>
-            <p class="absolute bottom-3 right-3 text-[10px] text-neutral-500">Vista Previa — Integrar Leaflet/Mapbox</p>
+            <p class="absolute bottom-3 right-3 text-[10px] text-neutral-500">
+              Vista Previa — Integrar Leaflet/Mapbox
+            </p>
           </div>
         </rt-card>
       }
-
     </div>
   }
-
 </div>

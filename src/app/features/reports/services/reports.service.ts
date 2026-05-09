@@ -4,6 +4,8 @@ import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-re
 
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { DashboardSumary } from '../models/response/dashboard-sumary';
+import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
 const baseUrl = `${environment.baseUrl}`;
 
 export interface KpiFilters {
@@ -30,7 +32,6 @@ export interface AuditLogFilters {
   page?: number;
   limit?: number;
 }
-
 
 export interface VisitProof {
   id: string;
@@ -137,5 +138,16 @@ export class ReportsService {
         ...(filters.entity && { entity: filters.entity }),
       },
     });
+  }
+
+  public getLiveCollaborators(): Observable<ApiSuccessResponse<CollaboratorLive[]>> {
+    return this.http.get<ApiSuccessResponse<CollaboratorLive[]>>(
+      `${baseUrl}/reports/collaborators-live`,
+    );
+  }
+  public getDashboardSummary(): Observable<ApiSuccessResponse<DashboardSumary>> {
+    return this.http.get<ApiSuccessResponse<DashboardSumary>>(
+      `${baseUrl}/reports/dashboard-summary`,
+    );
   }
 }

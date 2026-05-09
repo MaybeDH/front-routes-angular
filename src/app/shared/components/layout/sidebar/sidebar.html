@@ -1,19 +1,47 @@
+@if (sidebarService.expanded() && isMobile()) {
+  <div
+    class="fixed inset-0 z-30 bg-black/40 lg:hidden"
+    (click)="sidebarService.closeSidebar()"
+  ></div>
+}
 <aside
-  class="rt-sidebar flex min-h-full flex-col rt-bg-surface-secondary border-r border-(--rt-border-light) transition-all duration-(--rt-duration-normal) ease-(--rt-ease-default)"
-  [class.w-64]="expanded()"
-  [class.w-14]="!expanded()"
-  [attr.data-sidebar]="expanded() || null"
+  class="rt-sidebar flex min-h-full flex-col rt-bg-surface-secondary border-r border-(--rt-border-light) transition-all duration-(--rt-duration-normal) ease-(--rt-ease-default) fixed left-0 top-0 z-40 lg:static lg:translate-x-0"
+  [class.w-52]="sidebarService.expanded()"
+  [class.w-12]="!sidebarService.expanded()"
+  [class.translate-x-0]="sidebarService.expanded()"
+  [class.-translate-x-full]="!sidebarService.expanded()"
+  [attr.data-sidebar]="sidebarService.expanded() || null"
+
 >
-  <div class="flex items-center justify-center py-rt-sm">
-    <button
-      type="button"
-      class="rt-sidebar__btn"
-      (click)="toggleSidebar()"
-      [rtTooltip]="expanded() ? '' : 'Menú'"
-      rtTooltipPosition="right"
-    >
-      <lucide-angular [img]="expanded() ? PanelLeftClose : PanelLeftOpen" [size]="18" />
-    </button>
+  <div class="flex items-center justify-between py-rt-sm px-rt-sm">
+    <!-- Mobile: botón cerrar, solo cuando está abierto -->
+    @if (isMobile()) {
+      @if (sidebarService.expanded()) {
+        <button
+          type="button"
+          class="rt-sidebar__btn ml-auto"
+          (click)="sidebarService.closeSidebar()"
+          aria-label="Cerrar menú"
+        >
+          <lucide-angular [img]="PanelLeftClose" [size]="18" />
+        </button>
+      }
+    }
+
+    <!-- Desktop: botón toggle, siempre visible -->
+    @if (!isMobile()) {
+      <button
+        type="button"
+        class="rt-sidebar__btn ml-auto"
+        (click)="sidebarService.toggleSidebar()"
+        [attr.aria-label]="sidebarService.expanded() ? 'Colapsar menú' : 'Expandir menú'"
+      >
+        <lucide-angular
+          [img]="sidebarService.expanded() ? PanelLeftClose : PanelLeftOpen"
+          [size]="18"
+        />
+      </button>
+    }
   </div>
 
   <hr class="rt-divider m-0" />
@@ -25,11 +53,10 @@
         [routerLink]="item.route"
         routerLinkActive="rt-sidebar__link--active"
         class="rt-sidebar__link"
-        [rtTooltip]="expanded() ? '' : item.label"
-        rtTooltipPosition="right"
+        (click)="closeSidebarOnMobile()"
       >
         <lucide-angular [img]="item.icon" [size]="18" />
-        @if (expanded()) {
+        @if (sidebarService.expanded()) {
           <span>{{ item.label }}</span>
         }
       </a>
@@ -39,25 +66,24 @@
   <!-- Footer -->
   <div class="p-rt-xs w-full">
     <nav class="flex flex-col w-full gap-rt-xs p-rt-xs flex-1">
-    @for (item of menuItemsFooter; track item.route) {
-      <a
-        [routerLink]="item.route"
-        routerLinkActive="rt-sidebar__link--active"
-        class="rt-sidebar__link"
-        [rtTooltip]="expanded() ? '' : item.label"
-        rtTooltipPosition="right"
-      >
-        <lucide-angular [img]="item.icon" [size]="18" />
-        @if (expanded()) {
-          <span>{{ item.label }}</span>
-        }
-      </a>
-    }
-  </nav>
+      @for (item of menuItemsFooter; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="rt-sidebar__link--active"
+          class="rt-sidebar__link"
+          (click)="closeSidebarOnMobile()"
+        >
+          <lucide-angular [img]="item.icon" [size]="18" />
+          @if (sidebarService.expanded()) {
+            <span>{{ item.label }}</span>
+          }
+        </a>
+      }
+    </nav>
     <hr class="rt-divider m-0 mb-rt-xs" />
     <rt-button variant="danger" size="sm" fullWidth (click)="logout()">
       <lucide-angular [img]="LogOut" [size]="16" />
-      @if (expanded()) {
+      @if (sidebarService.expanded()) {
         <span>Salir</span>
       }
     </rt-button>
