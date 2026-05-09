@@ -21,72 +21,11 @@ import {
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
-import { RtAvatar } from '../../../../shared/components/rt-avatar/rt-avatar';
 import { DashboarService } from '../../services/dashboard.service';
-
-interface KPI {
-  activeRoutes: number;
-  effectivenessPercent: number;
-  criticalAlerts: number;
-  totalCollaborators: number;
-}
-
-interface ActivityItem {
-  id: string;
-  collaboratorName: string;
-  action: string;
-  location: string;
-  time: string;
-}
-
-const MOCK_KPIS: KPI = {
-  activeRoutes: 4,
-  effectivenessPercent: 78,
-  criticalAlerts: 2,
-  totalCollaborators: 6,
-};
-
-const MOCK_ACTIVITY: ActivityItem[] = [
-  {
-    id: 'a1',
-    collaboratorName: 'Ana Villanueva',
-    action: 'Inició ruta',
-    location: 'Ruta Norte — Zona A',
-    time: 'Hace 12 min',
-  },
-  {
-    id: 'a2',
-    collaboratorName: 'Carlos Quispe',
-    action: 'Registró visita',
-    location: 'Tienda El Condor',
-    time: 'Hace 18 min',
-  },
-  {
-    id: 'a3',
-    collaboratorName: 'Marcos Ticona',
-    action: 'Fuera de radio',
-    location: 'Supermercado Don Pepe',
-    time: 'Hace 25 min',
-  },
-  {
-    id: 'a4',
-    collaboratorName: 'Miguel Rojas',
-    action: 'Completó ruta',
-    location: 'Ruta Sur — Zona B',
-    time: 'Hace 41 min',
-  },
-  {
-    id: 'a5',
-    collaboratorName: 'Roberto Escobar',
-    action: 'Inició ruta',
-    location: 'Ruta Este — Zona C',
-    time: 'Hace 55 min',
-  },
-];
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, RtAvatar],
+  imports: [RtCard, RtButton, RtBadge, LucideAngularModule],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './dashboard.html',
 })
@@ -131,9 +70,24 @@ export class Dashboard {
   isOnline = signal(true);
   pendingSync = signal(2);
 
-  kpis = signal<KPI>(MOCK_KPIS);
-  activity = signal<ActivityItem[]>(MOCK_ACTIVITY);
-
+  protected readonly summary = this.dashboardService.dashboardSummaryResource;
+  protected readonly collaboratorsLive = this.dashboardService.collaboratorsLiveResource;
+  protected readonly feedVisits = this.dashboardService.feedVisitResource;
+  protected readonly activeRoutes = computed(
+    () => this.summary.value()?.activeRoutes ?? 0
+  );
+  protected readonly effectivenessPercent = computed(
+    () => this.summary.value()?.effectiveness ?? 0,
+  );
+  protected readonly criticalAlerts = computed(
+    () => this.summary.value()?.alerts.outOfRadius ?? 0
+  );
+  protected readonly totalCollaborators = computed(
+    () => this.summary.value()?.collaborators.activeToday ?? 0,
+  );
+  protected readonly summaryLoading = computed(
+    () => this.summary.isLoading()
+  );
   onStartRoute(): void {
     const id = this.routeToday()?.id;
     if (!id) return;

@@ -9,6 +9,8 @@ import { RouteStatus } from '../models/route-execution/enums/route-status.enum';
 import { RouteExecution } from '../models/route-execution/dtos/response/find-all-route-executions';
 import { RouteExecutionToday } from '../models/route-execution/dtos/response/route-execution-today';
 import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
+import { FindAllRouteExecutionsFilters} from '../models/route-execution/dtos/request/route-execution-filters.request';
+
 
 const baseUrl = `${environment.baseUrl}/route-executions`;
 
@@ -98,5 +100,6 @@ export class RouteExecutionService {
   public getRouteExecutionToday(): Observable<ApiSuccessResponse<RouteExecutionToday[]>> {
     return this.http.get<ApiSuccessResponse<RouteExecutionToday[]>>(`${baseUrl}/today`);
   }
+
   //#endregion WRITE
 }

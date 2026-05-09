@@ -40,7 +40,13 @@
               </p>
               <lucide-angular [img]="RotateCw" [size]="16" class="text-blue-500" />
             </div>
-            <p class="text-3xl font-bold">{{ kpis().activeRoutes }}</p>
+            <p class="text-3xl font-bold">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ activeRoutes() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">en progreso ahora</p>
           </div>
         </rt-card>
@@ -54,8 +60,11 @@
               <lucide-angular [img]="TrendingUp" [size]="16" class="text-green-500" />
             </div>
             <p class="text-3xl font-bold">
-              {{ kpis().effectivenessPercent
-              }}<span class="text-lg font-medium rt-text-muted">%</span>
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ effectivenessPercent() }}<span class="text-lg font-medium rt-text-muted">%</span>
+              }
             </p>
             <p class="text-xs rt-text-muted mt-1">visitas completadas hoy</p>
           </div>
@@ -67,7 +76,13 @@
               <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Alertas</p>
               <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-500" />
             </div>
-            <p class="text-3xl font-bold text-red-500">{{ kpis().criticalAlerts }}</p>
+            <p class="text-3xl font-bold text-red-500">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ criticalAlerts() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">fuera de radio</p>
           </div>
         </rt-card>
@@ -80,7 +95,13 @@
               </p>
               <lucide-angular [img]="Users" [size]="16" class="text-amber-500" />
             </div>
-            <p class="text-3xl font-bold">{{ kpis().totalCollaborators }}</p>
+            <p class="text-3xl font-bold">
+              @if (summaryLoading()) {
+                <span class="rt-text-muted">—</span>
+              } @else {
+                {{ totalCollaborators() }}
+              }
+            </p>
             <p class="text-xs rt-text-muted mt-1">activos hoy</p>
           </div>
         </rt-card>
@@ -157,7 +178,7 @@
               <p class="text-sm font-semibold">Actividad Reciente</p>
             </div>
           </div>
-          <div class="divide-y divide-neutral-100">
+          <!-- <div class="divide-y divide-neutral-100">
             @for (item of activity(); track item.id) {
               <div class="px-4 py-3 flex items-start gap-3">
                 <rt-avatar [name]="item.collaboratorName" size="sm" />
@@ -171,7 +192,7 @@
                 <span class="text-[10px] rt-text-muted shrink-0 mt-0.5">{{ item.time }}</span>
               </div>
             }
-          </div>
+          </div> -->
         </rt-card>
       </div>
     </div>
@@ -311,7 +332,6 @@
             }
           </div>
         </rt-card>
-       
       }
 
       <!-- Vista Mapa -->
