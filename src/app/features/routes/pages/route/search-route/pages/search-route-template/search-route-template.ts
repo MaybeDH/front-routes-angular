@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   signal,
@@ -33,6 +34,8 @@ import { AddStopsDialog } from '../../components/add-stops-dialog/add-stops-dial
 import { AddStopsDialogData } from '../../components/add-stops-dialog/interfaces/add-stops-dialog-data.interface';
 import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
 import { DialogStackService } from '../../../../../../../shared/overlay';
+import { RouteMap } from '../../../../../components/route-map/route-map';
+import { RouteStop } from '../../../../../../../models/route/route.model';
 
 @Component({
   selector: 'search-route-template',
@@ -47,6 +50,7 @@ import { DialogStackService } from '../../../../../../../shared/overlay';
     RtSkeleton,
     RtBadge,
     SearchRouteTab,
+    RouteMap,
   ],
   templateUrl: './search-route-template.html',
   styles: `
@@ -81,6 +85,27 @@ export class SearchRouteTemplate {
   //#region ViewChild
   private readonly tabsContainer = viewChild<ElementRef<HTMLDivElement>>('tabsContainer');
   //#endregion ViewChild
+
+  // RouteMap usa: location.coordinates, name, address, zone, visitFrequency, notes, stopOrder
+  protected readonly mapStops = computed<RouteStop[]>(() =>
+    this.searchRouteService.templateStops().map((stop) => ({
+      id: stop.id,
+      routeId: stop.templateId,
+      waypointId: stop.waypointId,
+      stopOrder: stop.stopOrder,
+      status: 'pending' as const,
+      notes: stop.notes,
+      waypoint: {
+        id: stop.waypointId,
+        name: stop.waypoint.name,
+        address: stop.waypoint.address,
+        zone: stop.waypoint.zone,
+        visitFrequency: stop.waypoint.visitFrequency as any,
+        notes: stop.waypoint.notes,
+        location: stop.waypoint.location,
+      } as unknown as RouteStop['waypoint'],
+    })),
+  );
 
   //#region SCROLL TAB
   protected canScrollLeft = signal(false);

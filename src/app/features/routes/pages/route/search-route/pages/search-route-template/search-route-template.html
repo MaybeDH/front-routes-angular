@@ -14,7 +14,7 @@
   </div>
 </div>
 
-<div class="flex flex-col items-center gap-2 relative sm:flex-row sm:items-start">
+<div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start relative z-10">
   <div class="flex-1 w-full">
     <label for="searchInput" class="text-xs"> Buscar por nombre </label>
     <rt-input
@@ -78,13 +78,25 @@
 </div>
 
 <!-- DETALLE -->
-<div class="flex flex-col lg:flex-row gap-4 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+<div class="flex flex-col lg:flex-row gap-4 lg:flex-1 lg:min-h-0 lg:overflow-hidden relative">
   <!-- MAPA -->
   <div
     id="route-map"
-    class="order-first lg:order-last lg:flex-1 rounded-rt-xl overflow-hidden h-72 lg:h-auto"
+    class="order-first lg:order-last lg:flex-1 rounded-rt-xl h-72 lg:h-auto relative z-0"
   >
-    <!-- <app-route-map [stops]="searchRouteService.templateStops()" [geometry]="null" /> -->
+    @defer (on viewport; prefetch on idle) {
+      <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
+        <app-route-map
+          [stops]="mapStops()"
+          [showPolyline]="false"
+          [focusStopId]="searchRouteService.selectedStop()?.id ?? null"
+        />
+      </div>
+    } @placeholder {
+      <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+    } @error {
+      <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
+    }
   </div>
 
   <!-- CARD -->
@@ -185,18 +197,13 @@
             @for (stop of searchRouteService.templateStops(); track stop.id) {
               <li
                 class="flex items-start gap-3 py-3 border-b border-(--rt-border-light) last:border-0 rounded px-1 cursor-pointer transition-colors hover:bg-(--rt-bg-surface-hover)"
-                [class.bg-rt-primary-50]="searchRouteService.selectedStop()?.id === stop.id"
-                [class.dark:bg-rt-primary-900]="searchRouteService.selectedStop()?.id === stop.id"
                 (click)="searchRouteService.onStopSelected(stop)"
               >
                 <!-- Número -->
                 <span
                   class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0 transition-colors"
-                  [class.border-rt-primary-400]="searchRouteService.selectedStop()?.id === stop.id"
-                  [class.text-rt-primary-600]="searchRouteService.selectedStop()?.id === stop.id"
-                  [class.dark:text-rt-primary-300]="
-                    searchRouteService.selectedStop()?.id === stop.id
-                  "
+                  [class.border-rt-accent-500]="searchRouteService.selectedStop()?.id === stop.id"
+                  [class.text-rt-accent-700]="searchRouteService.selectedStop()?.id === stop.id"
                   [class.border-(--rt-border-default)]="
                     searchRouteService.selectedStop()?.id !== stop.id
                   "
