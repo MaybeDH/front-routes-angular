@@ -6,6 +6,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DashboardSumary } from '../models/response/dashboard-sumary';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
+import { ActivityFeedFilters } from '../models/request/activity-feed-filters';
+import { ActivityFeedItem } from '../models/response/activity-feed';
 const baseUrl = `${environment.baseUrl}`;
 
 export interface KpiFilters {
@@ -150,4 +152,19 @@ export class ReportsService {
       `${baseUrl}/reports/dashboard-summary`,
     );
   }
+
+  public getActivityFeed(
+  filters: ActivityFeedFilters = {}
+): Observable<ApiSuccessResponse<ActivityFeedItem[]>> {
+  return this.http.get<ApiSuccessResponse<ActivityFeedItem[]>>(
+    `${baseUrl}/reports/activity-feed`,
+    {
+      params: {
+        ...(filters.limit && { limit: filters.limit }),
+        ...(filters.fromDate && { fromDate: filters.fromDate }),
+      },
+    }
+  );
+}
+
 }

@@ -17,15 +17,22 @@ import {
   ChevronRight,
   Circle,
   CircleCheck,
+  Route,
 } from 'lucide-angular';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
 import { DashboarService } from '../../services/dashboard.service';
+import { ActivityFeedItem } from '../../../reports/models/response/activity-feed';
+import { RtAvatar } from '../../../../shared/components/rt-avatar/rt-avatar';
+import { FeedMap } from '../../components/feed-map/feed-map';
+
+import { RouteMap } from "../../../routes/components/route-map/route-map";
+import { RouteStop  as RouteMapStop } from '../../../../models/route/route.model';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RtCard, RtButton, RtBadge, LucideAngularModule],
+  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, RtAvatar, FeedMap, RouteMap],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './dashboard.html',
 })
@@ -51,50 +58,179 @@ export class Dashboard {
 
   private readonly dashboardService = inject(DashboarService);
 
+  // ── Colaborador ───────────────────────────────────────────────────────────
   protected readonly routeResource = this.dashboardService.routeTodayResource;
-
   protected readonly routeToday = computed(() => this.routeResource.value());
-
-  // Computeds
   protected readonly progressPercent = computed(() => this.routeToday()?.progress.percentage ?? 0);
-
   protected readonly pendingStops = computed(
     () => this.routeToday()?.stops.filter((s) => s.status === 'pending') ?? [],
   );
 
-  // Estado tabs
-  activeTab = signal<'collaborator' | 'admin'>('admin');
+  // ── Admin: KPIs ───────────────────────────────────────────────────────────
+  protected readonly summary = this.dashboardService.dashboardSummaryResource;
+  protected readonly summaryLoading = computed(() => this.summary.isLoading());
+  protected readonly summaryError = computed(() => this.summary.error());
 
-  // Estado vista colaborador
+  protected readonly activeRoutes = computed(() => this.summary.value()?.activeRoutes ?? null);
+  protected readonly effectivenessPercent = computed(
+    () => this.summary.value()?.effectiveness ?? null,
+  );
+  protected readonly criticalAlerts = computed(
+    () => this.summary.value()?.alerts.outOfRadius ?? null,
+  );
+  protected readonly totalCollaborators = computed(
+    () => this.summary.value()?.collaborators.activeToday ?? null,
+  );
+
+  // ── Admin: Mapa ───────────────────────────────────────────────────────────
+  protected readonly collaboratorsLive = this.dashboardService.collaboratorsLiveResource;
+  protected readonly collaboratorsList = computed(() => this.collaboratorsLive.value() ?? []);
+  protected readonly collaboratorsLoading = computed(() => this.collaboratorsLive.isLoading());
+  protected readonly collaboratorsError = computed(() => !!this.collaboratorsLive.error());
+  protected readonly mapEmpty = computed(() => {
+    if (this.collaboratorsLoading() || this.collaboratorsError()) return false;
+    const list = this.collaboratorsList();
+    // Vacío si no hay colaboradores, O si ninguno tiene coordenadas
+    return list.length === 0 || list.every((c) => c.lastLat === null);
+  });
+  protected readonly mapStatusMessage = computed(() => {
+    const list = this.collaboratorsList();
+    if (list.length === 0) return 'Sin colaboradores activos ahora';
+    if (list.every((c) => c.lastLat === null))
+      return 'Colaboradores activos sin ubicación registrada';
+    return null;
+  });
+
+  protected readonly mapRefreshing = signal(false);
+
+  protected onRefreshMap(): void {
+    this.mapRefreshing.set(true);
+    this.dashboardService.collaboratorsLiveResource.reload();
+    setTimeout(() => this.mapRefreshing.set(false), 1000);
+  }
+
+  // ── Admin: Feed ───────────────────────────────────────────────────────────
+  protected readonly activityFeed = this.dashboardService.activityFeedResource;
+  protected readonly feedList = computed(() => this.activityFeed.value() ?? []);
+  protected readonly feedLoading = computed(() => this.activityFeed.isLoading());
+  protected readonly feedError = computed(() => !!this.activityFeed.error());
+
+  // ── UI state ──────────────────────────────────────────────────────────────
+  activeTab = signal<'collaborator' | 'admin'>('admin');
   collaboratorView = signal<'list' | 'map'>('list');
   isOnline = signal(true);
   pendingSync = signal(2);
 
-  protected readonly summary = this.dashboardService.dashboardSummaryResource;
-  protected readonly collaboratorsLive = this.dashboardService.collaboratorsLiveResource;
-  protected readonly feedVisits = this.dashboardService.feedVisitResource;
-  protected readonly activeRoutes = computed(
-    () => this.summary.value()?.activeRoutes ?? 0
-  );
-  protected readonly effectivenessPercent = computed(
-    () => this.summary.value()?.effectiveness ?? 0,
-  );
-  protected readonly criticalAlerts = computed(
-    () => this.summary.value()?.alerts.outOfRadius ?? 0
-  );
-  protected readonly totalCollaborators = computed(
-    () => this.summary.value()?.collaborators.activeToday ?? 0,
-  );
-  protected readonly summaryLoading = computed(
-    () => this.summary.isLoading()
-  );
-  onStartRoute(): void {
-    const id = this.routeToday()?.id;
-    if (!id) return;
-    console.log('Iniciar/Continuar ruta:', id);
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  protected timeAgo(occurredAt: string): string {
+    const diff = Math.floor((Date.now() - new Date(occurredAt).getTime()) / 60000);
+    if (diff < 1) return 'Ahora';
+    if (diff < 60) return `Hace ${diff} min`;
+    return `Hace ${Math.floor(diff / 60)}h`;
   }
 
-  onVisitStop(stopId: string): void {
-    console.log('Visitar parada:', stopId);
+  protected actionLabel(type: ActivityFeedItem['type']): string {
+    const labels: Record<ActivityFeedItem['type'], string> = {
+      visit_registered: 'Registró visita',
+      visit_out_of_radius: 'Fuera de radio',
+      route_started: 'Inició ruta',
+      route_completed: 'Completó ruta',
+    };
+    return labels[type];
   }
+
+  // ── Acciones ──────────────────────────────────────────────────────────────
+  
+
+
+  // ── Colaborador: mapa ─────────────────────────────────────────────────────
+
+// Stop seleccionado para foco en mapa
+protected readonly selectedStopId = signal<string | null>(null);
+
+// Adaptador: convierte stops de routeToday al formato que espera RouteMap
+protected readonly adaptedStops = computed<RouteMapStop[]>(() => {
+  const route = this.routeToday();
+  if (!route) return [];
+
+  return route.stops.map((s) => ({
+    id: s.id,
+    routeId: route.id,
+    waypointId: s.waypoint.id,
+    stopOrder: s.order,                          // order → stopOrder
+    status: s.status === 'completed'             // completed → visited
+      ? 'visited'
+      : s.status as 'pending' | 'skipped',
+    estimatedArrival: s.estimatedArrival != null
+      ? String(s.estimatedArrival)
+      : null,
+    distanceFromPrevious: null,
+    arrivedAt: null,
+    notes: s.notes ?? null,
+    waypoint: {
+      createdAt:     new Date(),
+      updatedAt:     new Date(),
+      createdBy:     null,
+      updatedBy:     null,
+      id:            s.waypoint.id,
+      tenantId:      '',
+      name:          s.waypoint.name,
+      contactName:   s.waypoint.contactName  ?? '',
+      contactPhone:  s.waypoint.contactPhone ?? '',
+      address:       s.waypoint.address      ?? '',
+      zone:          s.waypoint.zone         ?? '',
+      visitFrequency: 'weekly' as any,
+      status:        'active',
+      notes:         '',
+      location: {
+  type: 'Point',
+  coordinates: s.waypoint.location
+    ? [s.waypoint.location.lng, s.waypoint.location.lat]
+    : [0, 0],
+},
+    },
+  }));
+});
+
+// Set de IDs completados para RouteMap
+protected readonly completedStopIds = computed<ReadonlySet<string>>(
+  () => new Set(
+    this.routeToday()?.stops
+      .filter((s) => s.status === 'completed')
+      .map((s) => s.id) ?? []
+  )
+);
+
+// ── Colaborador: acciones ─────────────────────────────────────────────────
+
+onVisitStop(stopId: string): void {
+  // Cambia a vista mapa y selecciona el stop para foco
+  this.collaboratorView.set('map');
+  this.selectedStopId.set(stopId);
+}
+
+isStartingRoute = signal(false);
+
+onStartRoute(): void {
+  const route = this.routeToday();
+  if (!route || this.isStartingRoute()) return;
+
+  if (route.status === 'in_progress') {
+    // Ya en progreso — navegar a pantalla de ejecución
+    console.log('Continuar ruta:', route.id);
+    return;
+  }
+
+  // Iniciar ruta
+  this.isStartingRoute.set(true);
+  this.dashboardService
+    .changeRouteStatus(route.id, 'in_progress')
+    .subscribe({
+      next: () => {
+        this.isStartingRoute.set(false);
+        this.dashboardService.routeTodayResource.reload();
+      },
+      error: () => this.isStartingRoute.set(false),
+    });
+}
 }

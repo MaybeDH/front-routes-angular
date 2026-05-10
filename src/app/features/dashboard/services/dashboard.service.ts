@@ -23,6 +23,10 @@ export class DashboarService {
       this.routeService.getRouteExecutionToday().pipe(map((response) => response.data[0] ?? null)),
   });
 
+  changeRouteStatus(routeExecutionId: string, status: string) {
+    return this.routeService.changeStatus(routeExecutionId, status as any);
+  }
+
   // ── Admin: KPIs superiores ───────────────────────────────
   dashboardSummaryResource = rxResource({
     stream: () => this.reportService.getDashboardSummary().pipe(map((res) => res.data)),
@@ -34,12 +38,12 @@ export class DashboarService {
   });
 
   // ── Admin: actividad reciente (visitas de hoy) ───────────
-  feedVisitResource = rxResource({
+  activityFeedResource = rxResource({
     stream: () =>
-      this.visitService
-        .getVisits({
+      this.reportService
+        .getActivityFeed({
+          limit: 10,
           fromDate: this.todayString,
-          toDate: this.todayString,
         })
         .pipe(map((res) => res.data)),
   });

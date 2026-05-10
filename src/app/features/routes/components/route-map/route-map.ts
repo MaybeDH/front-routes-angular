@@ -35,6 +35,12 @@ export class RouteMap {
   mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
   /** Posición GPS actual del repartidor. null = no mostrar. */
   currentPosition = input<GeolocationCoordinates | null>(null);
+  /** false = solo markers, sin trazar línea entre paradas. */
+  showPolyline = input<boolean>(true);
+
+  completedStopIds = input<ReadonlySet<string>>(new Set());
+  // En route-map.ts — agregar input
+  focusStopId = input<string | null>(null);
 
   // ── Estado interno ────────────────────────────────────────────────────────
 
@@ -58,7 +64,7 @@ export class RouteMap {
 
       if (currentStops.length === 0) return;
 
-      this.drawRoute(currentMap, currentStops, currentGeometry);
+      this.drawRoute(currentMap, currentStops, currentGeometry, this.showPolyline());
     });
 
     // Actualiza el marker de posición GPS (independiente de los stops)
@@ -74,6 +80,34 @@ export class RouteMap {
 
       this.updatePositionMarker(currentMap, pos.latitude, pos.longitude, pos.accuracy ?? 0);
     });
+
+    // En el constructor — agregar effect
+    effect(() => {
+      const stopId = this.focusStopId();
+      const currentMap = this.map();
+      if (!stopId || !currentMap) return;
+
+      const stop = this.stops().find((s) => s.id === stopId);
+      if (!stop) return;
+
+      const coords = stop.waypoint.location.coordinates;
+      const latlng = L.latLng(coords[GEOJSON_LAT_INDEX], coords[GEOJSON_LNG_INDEX]);
+
+      currentMap.setView(latlng, 16, { animate: true });
+
+      // Abrir popup del marker correspondiente
+      this.layers.forEach((layer) => {
+        if (layer instanceof L.Marker) {
+          const markerLatLng = layer.getLatLng();
+          if (
+            Math.abs(markerLatLng.lat - latlng.lat) < 0.0001 &&
+            Math.abs(markerLatLng.lng - latlng.lng) < 0.0001
+          ) {
+            layer.openPopup();
+          }
+        }
+      });
+    });
   }
 
   // ── Callback: recibe instancia del mapa ───────────────────────────────────
@@ -84,45 +118,91 @@ export class RouteMap {
 
   // ── Dibujar ruta ──────────────────────────────────────────────────────────
 
-  private drawRoute(map: L.Map, stops: RouteStop[], geometry: string | null): void {
+  private drawRoute(
+    map: L.Map,
+    stops: RouteStop[],
+    geometry: string | null,
+    showPolyline: boolean,
+  ): void {
     const coords: L.LatLngExpression[] = stops.map((stop) => [
-      stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX], // latitud — GeoJSON: [lng, lat], Leaflet: [lat, lng]
-      stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX], // longitud
+      stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX],
+      stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX],
     ]);
 
-    if (geometry) {
-      const decoded = polylineDecoder.decode(geometry);
-      const geoLayer = L.polyline(decoded, {
+    if (showPolyline) {
+      if (geometry) {
+        const decoded = polylineDecoder.decode(geometry); // [[lat, lng], ...]
+
+        /**
+         * Dividimos la polyline en completada (gris) y pendiente (azul).
+         *
+         * Estrategia: buscamos el índice del punto decodificado más cercano
+         * a la última parada completada, y cortamos ahí.
+         *
+         * ¿Por qué este enfoque?
+         * La geometría OSRM no tiene marcadores de parada — es una cadena
+         * continua de puntos. Encontrar el punto más cercano a la última
+         * parada completada nos da un corte aproximado pero visualmente correcto.
+         */
+        const completedIds = this.completedStopIds();
+        const lastCompletedIdx = stops.reduce(
+          (last, stop, i) => (completedIds.has(stop.id) ? i : last),
+          -1,
+        );
+
+        let splitAt = 0; // índice en decoded donde termina lo "completado"
+
+        if (lastCompletedIdx >= 0) {
+          const lastCoord = coords[lastCompletedIdx] as [number, number];
+          let minDist = Infinity;
+          decoded.forEach(([lat, lng], i) => {
+            const d = Math.hypot(lat - lastCoord[0], lng - lastCoord[1]);
+            if (d < minDist) {
+              minDist = d;
+              splitAt = i;
+            }
+          });
+        }
+
+        // Tramo completado — gris semitransparente
+        if (splitAt > 0) {
+          const donePart = L.polyline(decoded.slice(0, splitAt + 1), {
+            color: '#6B7280',
+            weight: 3,
+            opacity: 0.5,
+          }).addTo(map);
+          this.layers.push(donePart);
+        }
+
+        // Tramo pendiente — azul
+        const pendingPart = L.polyline(decoded.slice(splitAt), {
           color: '#3B82F6',
           weight: 3,
-          // dashArray: '8, 8',
           opacity: 0.9,
-        
-      }).addTo(map);
-      this.layers.push(geoLayer);
-    } else {
-      // Fallback: línea recta entre stops (geometry aún no calculado)
-      const polyline = L.polyline(coords, {
-        color: '#FACC15',
-        weight: 3,
-        dashArray: '8, 8',
-        opacity: 0.9,
-      }).addTo(map);
-      this.layers.push(polyline);
+        }).addTo(map);
+        this.layers.push(pendingPart);
+      } else {
+        // Fallback sin OSRM — línea punteada amarilla (sin cambios)
+        const polyline = L.polyline(coords, {
+          color: '#FACC15',
+          weight: 3,
+          dashArray: '8, 8',
+          opacity: 0.9,
+        }).addTo(map);
+        this.layers.push(polyline);
+      }
     }
 
-    // Markers numerados
+    // Markers — sin cambios
     stops.forEach((stop, index) => {
       const marker = L.marker(coords[index] as L.LatLngExpression, {
         icon: this.buildNumberedIcon(stop.stopOrder ?? index + 1),
       })
         .bindPopup(this.buildPopupContent(stop))
         .addTo(map);
-
       this.layers.push(marker);
     });
 
-    // Ajustar el zoom para que entren todos los markers
     map.fitBounds(L.latLngBounds(coords), { padding: [40, 40], animate: false });
   }
 
@@ -175,8 +255,10 @@ export class RouteMap {
       this.positionMarker.setLatLng(latlng);
       this.accuracyCircle?.setLatLng(latlng).setRadius(accuracy);
     } else {
-      this.positionMarker = L.marker(latlng, { icon: this.buildPositionIcon(), zIndexOffset: 1000 })
-        .addTo(map);
+      this.positionMarker = L.marker(latlng, {
+        icon: this.buildPositionIcon(),
+        zIndexOffset: 1000,
+      }).addTo(map);
 
       if (accuracy > 0) {
         this.accuracyCircle = L.circle(latlng, {
@@ -192,8 +274,14 @@ export class RouteMap {
   }
 
   private removePositionMarker(map: L.Map): void {
-    if (this.positionMarker) { map.removeLayer(this.positionMarker); this.positionMarker = null; }
-    if (this.accuracyCircle) { map.removeLayer(this.accuracyCircle); this.accuracyCircle = null; }
+    if (this.positionMarker) {
+      map.removeLayer(this.positionMarker);
+      this.positionMarker = null;
+    }
+    if (this.accuracyCircle) {
+      map.removeLayer(this.accuracyCircle);
+      this.accuracyCircle = null;
+    }
   }
 
   private buildPositionIcon(): L.DivIcon {
