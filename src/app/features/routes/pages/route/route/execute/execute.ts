@@ -1,15 +1,8 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
 import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  OnInit,
-} from '@angular/core';
-import {
+  ArrowLeft,
   CircleAlert,
   CircleCheckBig,
-  ChevronRight,
   CircleDashed,
   Crosshair,
   Flag,
@@ -22,17 +15,28 @@ import {
   SkipForward,
   Wifi,
   WifiOff,
-  ArrowLeft,
 } from 'lucide-angular';
-import { RouteMap } from '../../../../components/route-map/route-map';
-import { RouteStop } from '../../../../../../models/route/route.model';
-import { ExecutionStore, StopPhase, UiState } from './execution.store';
-import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 import { RouterLink } from '@angular/router';
+import { RouteMap } from '../../../../components/route-map/route-map';
+import { StopListItem } from '../components/stop-list-item/stop-list-item';
+import { ExecutionStore } from './execution.store';
+import { OsrmStore } from './osrm-store';
+import { RouteStop } from '../../../../../../models/route/route.model';
+import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 
-// ── Adaptador ExecuteSessionStop → RouteStop (para RouteMap) ─────────────────
-// RouteMap usa: location.coordinates, name, address, zone, visitFrequency, notes, stopOrder
+// #region Tipos y utilidades del módulo
 
+type PrimaryBtnAction =
+  | 'start'
+  | 'starting'
+  | 'arrival-disabled'
+  | 'arrival-enabled'
+  | 'departure'
+  | 'finish';
+
+type StopItemDisplayState = 'completed' | 'active' | 'pending';
+
+/** Adapta una parada de sesión al modelo que espera RouteMap */
 function sessionStopToRouteStop(
   stop: ExecuteSessionStop,
   status: 'pending' | 'visited' | 'skipped',
@@ -50,23 +54,28 @@ function sessionStopToRouteStop(
       zone: stop.zone,
       visitFrequency: '' as any,
       notes: null,
-      // GeoJSON: [lng, lat] — GEOJSON_LNG_INDEX=0, GEOJSON_LAT_INDEX=1
       location: { type: 'Point', coordinates: [stop.longitude, stop.latitude] },
     } as unknown as RouteStop['waypoint'],
   };
 }
 
+// #endregion
+
 @Component({
   selector: 'app-execute',
-  imports: [RouterLink, LucideAngularModule, RouteMap],
+  imports: [RouterLink, LucideAngularModule, RouteMap, StopListItem],
   templateUrl: './execute.html',
-  styles: `:host { display: block; }`,
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
-  providers: [ExecutionStore],
+  providers: [ExecutionStore, OsrmStore],
 })
 export default class Execute implements OnInit {
-  // ── Íconos ────────────────────────────────────────────────────────────────
+  // #region Íconos
   protected readonly Play = Play;
   protected readonly Flag = Flag;
   protected readonly MapPin = MapPin;
@@ -76,37 +85,106 @@ export default class Execute implements OnInit {
   protected readonly SkipForward = SkipForward;
   protected readonly CircleCheckBig = CircleCheckBig;
   protected readonly CircleDashed = CircleDashed;
-  protected readonly ChevronRight = ChevronRight;
   protected readonly LoaderCircle = LoaderCircle;
   protected readonly CircleAlert = CircleAlert;
   protected readonly Wifi = Wifi;
   protected readonly WifiOff = WifiOff;
   protected readonly ArrowLeft = ArrowLeft;
+  // #endregion
 
-  // ── Inputs ────────────────────────────────────────────────────────────────
+  // #region Stores e inputs
+
   readonly routeId = input.required<string>();
-
-  // ── Store ─────────────────────────────────────────────────────────────────
   protected readonly store = inject(ExecutionStore);
+  protected readonly osrm = inject(OsrmStore);
 
-  // ── Enums expuestos al template ───────────────────────────────────────────
-  protected readonly UiState: Record<string, UiState> = {
-    Loading: 'loading',
-    Ready: 'ready',
-    Starting: 'starting',
-    Active: 'active',
-    Finishing: 'finishing',
-    Done: 'done',
-    Error: 'error',
-  };
-  protected readonly StopPhase: Record<string, StopPhase> = {
-    Moving: 'moving',
-    Arrived: 'arrived',
-  };
+  // #endregion
 
-  // ── Computed para el template ─────────────────────────────────────────────
+  // #region Computed — botón principal
 
-  /** Paradas adaptadas para el componente RouteMap */
+  /** Determina qué acción y apariencia tiene el botón en cada momento */
+  protected readonly primaryBtnAction = computed<PrimaryBtnAction>(() => {
+    const state = this.store.uiState();
+    const phase = this.store.stopPhase();
+
+    if (state === 'ready') return 'start';
+    if (state === 'starting') return 'starting';
+    if (state === 'finishing') return 'finish';
+
+    if (state === 'active') {
+      if (phase === 'arrived') return 'departure';
+      const canArrive = this.store.isWithinRadius() || this.store.detectionMode() !== 'manual';
+      return canArrive ? 'arrival-enabled' : 'arrival-disabled';
+    }
+
+    return 'start';
+  });
+
+  protected readonly primaryBtnAriaLabel = computed(() => {
+    const labels: Record<PrimaryBtnAction, string> = {
+      start: 'Iniciar ruta',
+      starting: 'Iniciando ruta',
+      'arrival-disabled': 'Llegada no disponible, fuera del radio',
+      'arrival-enabled': 'Registrar llegada',
+      departure: 'Registrar salida',
+      finish: 'Finalizar ruta',
+    };
+    return labels[this.primaryBtnAction()];
+  });
+
+  protected readonly primaryBtnClasses = computed(() => {
+    const state = this.store.uiState();
+    const phase = this.store.stopPhase();
+
+    if (state === 'ready')
+      return 'border-rt-secondary-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]';
+    if (state === 'starting' || state === 'loading')
+      return 'border-rt-secondary-600 bg-rt-secondary-950 opacity-60 cursor-not-allowed';
+    if (state === 'finishing')
+      return 'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
+    if (state === 'active') {
+      if (phase === 'arrived')
+        return 'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
+      const enabled = this.store.isWithinRadius() || this.store.detectionMode() === 'automatic';
+      return enabled
+        ? 'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
+        : 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-50 cursor-not-allowed';
+    }
+    return 'border-(--rt-border-default) bg-(--rt-bg-surface-secondary)';
+  });
+
+  protected readonly primaryBtnDisabled = computed(() => {
+    const state = this.store.uiState();
+    if (state === 'loading' || state === 'starting') return true;
+    if (state === 'active' && this.store.stopPhase() === 'moving') {
+      const noGps = !this.store.currentPosition();
+      const outsideRadius = !this.store.isWithinRadius() && this.store.detectionMode() === 'manual';
+      return noGps || outsideRadius;
+    }
+    return false;
+  });
+
+  // #endregion
+
+  // #region Computed — visibilidad de secciones del template
+
+  protected readonly showActiveStopPanel = computed(
+    () => this.store.uiState() === 'active' && !!this.store.activeStop(),
+  );
+  protected readonly isMoving = computed(
+    () => this.store.uiState() === 'active' && this.store.stopPhase() === 'moving',
+  );
+  protected readonly isArrived = computed(
+    () => this.store.uiState() === 'active' && this.store.stopPhase() === 'arrived',
+  );
+  protected readonly showButtonPulse = computed(
+    () => this.store.uiState() === 'active' || this.store.uiState() === 'finishing',
+  );
+
+  // #endregion
+
+  // #region Computed — datos para el template
+
   protected readonly mapStops = computed<RouteStop[]>(() => {
     const session = this.store.session();
     if (!session) return [];
@@ -116,63 +194,24 @@ export default class Execute implements OnInit {
     );
   });
 
-  /** Distancia formateada para mostrar en UI */
   protected readonly distanceLabel = computed(() => {
     const d = this.store.distanceToStop();
     if (d === Infinity) return '—';
-    if (d >= 1000) return `${(d / 1000).toFixed(1)} km`;
-    return `${Math.round(d)} m`;
+    return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
   });
 
-  /** Clases del botón principal según estado */
-  protected readonly primaryBtnClasses = computed(() => {
-    const state = this.store.uiState();
-    const phase = this.store.stopPhase();
-    const inRadius = this.store.isWithinRadius();
-    const mode = this.store.detectionMode();
+  // #endregion
 
-    if (state === 'ready') {
-      return 'border-rt-secondary-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]';
-    }
-    if (state === 'starting' || state === 'loading') {
-      return 'border-rt-secondary-600 bg-rt-secondary-950 opacity-60 cursor-not-allowed';
-    }
-    if (state === 'finishing') {
-      return 'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
-    }
-    if (state === 'active') {
-      if (phase === 'arrived') {
-        return 'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
-      }
-      // moving
-      const enabled = inRadius || mode === 'automatic';
-      return enabled
-        ? 'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
-        : 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-50 cursor-not-allowed';
-    }
-    return 'border-(--rt-border-default) bg-(--rt-bg-surface-secondary)';
-  });
-
-  /** true cuando el botón principal está deshabilitado */
-  protected readonly primaryBtnDisabled = computed(() => {
-    const state = this.store.uiState();
-    const phase = this.store.stopPhase();
-    if (state === 'loading' || state === 'starting') return true;
-    if (state === 'active' && phase === 'moving') {
-      const noGps = !this.store.currentPosition(); // arrivalLocation es requerida
-      const outsideRadius = !this.store.isWithinRadius() && this.store.detectionMode() === 'manual';
-      return noGps || outsideRadius;
-    }
-    return false;
-  });
-
-  // ── Ciclo de vida ─────────────────────────────────────────────────────────
+  // #region Ciclo de vida
 
   ngOnInit(): void {
     this.store.load(this.routeId());
+    this.osrm.init(this.routeId());
   }
 
-  // ── Acciones del template ─────────────────────────────────────────────────
+  // #endregion
+
+  // #region Acciones del template
 
   protected handlePrimaryAction(): void {
     const state = this.store.uiState();
@@ -182,16 +221,12 @@ export default class Execute implements OnInit {
       case 'ready':
         this.store.start();
         break;
-      case 'active':
-        if (phase === 'moving') {
-          // Siempre 'completed' — el backend calcula isWithinRadius con PostGIS (RN-EX-07/11)
-          this.store.markArrival('completed');
-        } else {
-          this.store.markDeparture();
-        }
-        break;
       case 'finishing':
         this.store.complete();
+        break;
+      case 'active':
+        // El status siempre es 'completed' — el backend valida con PostGIS (RN-EX-07/11)
+        phase === 'moving' ? this.store.markArrival('completed') : this.store.markDeparture();
         break;
     }
   }
@@ -200,12 +235,21 @@ export default class Execute implements OnInit {
     this.store.skipStop();
   }
 
-  /** Determina el estado visual de una parada en la lista */
-  protected stopStatus(stopId: string, index: number): 'completed' | 'active' | 'pending' {
+  /** Estado visual de una parada en la lista lateral */
+  protected stopStatus(stopId: string, index: number): StopItemDisplayState {
     if (this.store.completedStopIds().has(stopId)) return 'completed';
-    if (index === this.store.activeStopIndex() && this.store.uiState() === 'active') {
+    if (index === this.store.activeStopIndex() && this.store.uiState() === 'active')
       return 'active';
-    }
     return 'pending';
   }
+
+  protected formatDuration(seconds: number): string {
+    return seconds < 60 ? `${Math.round(seconds)}s` : `${Math.round(seconds / 60)} min`;
+  }
+
+  protected formatDistance(meters: number): string {
+    return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+  }
+
+  // #endregion
 }
