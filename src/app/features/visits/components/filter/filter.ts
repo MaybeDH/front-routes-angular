@@ -1,73 +1,89 @@
-import { Component, EventEmitter, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Calendar, ChevronDown, FileText, List, LucideAngularModule, Store, User } from 'lucide-angular';
-import { RtButton } from "../../../../shared/components/rt-button/rt-button";
+import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { FileText, LucideAngularModule } from 'lucide-angular';
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { RtSelect } from '../../../../shared/components/rt-select';
+
+//#region TYPES
+export interface SelectOption {
+  value: string;
+  label: string;
+}
 
 export interface ActivityFilter {
-  dateRange: string;
-  collaborator: string;
-  branch: string;
-  visitStatus: string;
+  dateRange:    SelectOption | null;
+  collaborator: SelectOption | null;
+  branch:       SelectOption | null;
+  visitStatus:  SelectOption | null;
 }
+//#endregion TYPES
 
 @Component({
   selector: 'app-filter',
-  imports: [LucideAngularModule, FormsModule, RtButton, CommonModule],
+  imports: [LucideAngularModule, RtButton, RtSelect],
   templateUrl: './filter.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Filter {
 
-  protected readonly Calendar = Calendar;
-    protected readonly ChevronDown = ChevronDown;
-    protected readonly User = User;
-    protected readonly Store = Store;
-    protected readonly List = List;
-    protected readonly FileText = FileText;
-  @Output() filterChanged = new EventEmitter<ActivityFilter>();
-  @Output() generateReport = new EventEmitter<ActivityFilter>();
+  //#region ICONS
+  protected readonly FileText = FileText;
+  //#endregion ICONS
 
-  dateRangeOptions = [
-    { value: 'last7', label: 'Últimos 7 días' },
+  //#region OUTPUTS
+  readonly filterChanged  = output<ActivityFilter>();
+  readonly generateReport = output<ActivityFilter>();
+  //#endregion OUTPUTS
+
+  //#region OPTIONS
+  protected readonly dateRangeOptions: SelectOption[] = [
+    { value: 'last7',  label: 'Últimos 7 días'  },
     { value: 'last30', label: 'Últimos 30 días' },
     { value: 'last90', label: 'Últimos 90 días' },
-    { value: 'custom', label: 'Personalizado' },
+    { value: 'custom', label: 'Personalizado'   },
   ];
 
-  collaboratorOptions = [
-    { value: 'all', label: 'Todos los colaboradores' },
-    { value: 'juan_perez', label: 'Juan Pérez' },
-    { value: 'maria_garcia', label: 'María García' },
-    { value: 'carlos_lopez', label: 'Carlos López' },
+  // TODO: reemplazar con datos reales del backend cuando esté disponible
+  protected readonly collaboratorOptions: SelectOption[] = [
+    { value: 'all',          label: 'Todos los colaboradores' },
+    { value: 'juan_perez',   label: 'Juan Pérez'              },
+    { value: 'maria_garcia', label: 'María García'            },
+    { value: 'carlos_lopez', label: 'Carlos López'            },
   ];
 
-  branchOptions = [
-    { value: 'all', label: 'Todas las sucursales' },
-    { value: 'norte', label: 'Sucursal Norte' },
-    { value: 'centro', label: 'Centro Histórico' },
-    { value: 'sur', label: 'Plaza Sur' },
-    { value: 'oeste', label: 'Residencial Oeste' },
+  // TODO: reemplazar con datos reales del backend cuando esté disponible
+  protected readonly branchOptions: SelectOption[] = [
+    { value: 'all',    label: 'Todas las sucursales' },
+    { value: 'norte',  label: 'Sucursal Norte'       },
+    { value: 'centro', label: 'Centro Histórico'     },
+    { value: 'sur',    label: 'Plaza Sur'            },
+    { value: 'oeste',  label: 'Residencial Oeste'    },
   ];
 
-  visitStatusOptions = [
-    { value: 'all', label: 'Todos los estados' },
-    { value: 'exitosa', label: 'Exitosa' },
-    { value: 'fallida', label: 'Fallida' },
-    { value: 'omitida', label: 'Omitida' },
+  protected readonly visitStatusOptions: SelectOption[] = [
+    { value: 'all',           label: 'Todos los estados' },
+    { value: 'completed',     label: 'Exitosa'           },
+    { value: 'failed_closed', label: 'Fallida'           },
+    { value: 'failed_other',  label: 'Omitida'           },
+    { value: 'skipped',       label: 'Omitida (salto)'   },
   ];
+  //#endregion OPTIONS
 
-  filter: ActivityFilter = {
-    dateRange: 'last7',
-    collaborator: 'all',
-    branch: 'all',
-    visitStatus: 'all',
+  //#region STATE
+  protected filter: ActivityFilter = {
+    dateRange:    this.dateRangeOptions[0],
+    collaborator: null,
+    branch:       null,
+    visitStatus:  null,
   };
+  //#endregion STATE
 
-  onFilterChange(): void {
+  //#region HANDLERS
+  protected onFilterChange(): void {
     this.filterChanged.emit({ ...this.filter });
   }
 
-  onGenerateReport(): void {
+  protected onGenerateReport(): void {
     this.generateReport.emit({ ...this.filter });
   }
+  //#endregion HANDLERS
 }

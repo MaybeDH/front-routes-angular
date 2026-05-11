@@ -1,113 +1,38 @@
 <div class="rounded-xl p-6 shadow-sm">
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-    <!-- Rango de Fechas -->
-    <div class="flex flex-col gap-1.5">
-      <label
-        class="text-xs font-semibold tracking-widest rt-text-muted uppercase flex items-center gap-1"
-      >
-        Rango de Fechas <span class="text-red-500">*</span>
-      </label>
-      <div class="relative">
-        <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none rt-text-muted">
-          <lucide-angular [img]="Calendar" [size]="16" />
-        </span>
-        <select
-          [(ngModel)]="filter.dateRange"
-          (ngModelChange)="onFilterChange()"
-          class="w-full pl-9 pr-8 py-2.5 text-sm rt-text-secondary rt-bg-surface border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-rt-accent-400 focus:border-rt-accent-400 transition-all hover:border-gray-400"
-        >
-          @for (opt of dateRangeOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <span
-          class="absolute inset-y-0 right-3 flex items-center pointer-events-none rt-text-muted"
-        >
-          <lucide-angular [img]="ChevronDown" [size]="16" />
-        </span>
-      </div>
-    </div>
 
-    <!-- Colaborador -->
-    <div class="flex flex-col gap-1.5">
-      <label class="text-xs font-semibold tracking-widest rt-text-muted uppercase">
-        Colaborador
-      </label>
-      <div class="relative">
-        <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none rt-text-muted">
-          <lucide-angular [img]="User" [size]="16" />
-        </span>
-        <select
-          [(ngModel)]="filter.dateRange"
-          (ngModelChange)="onFilterChange()"
-          class="w-full pl-9 pr-8 py-2.5 text-sm rt-text-secondary rt-bg-surface border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-rt-accent-400 focus:border-rt-accent-400 transition-all hover:border-gray-400"
-        >
-          @for (opt of collaboratorOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <span
-          class="absolute inset-y-0 right-3 flex items-center pointer-events-none rt-text-muted"
-        >
-          <lucide-angular [img]="ChevronDown" [size]="16" />
-        </span>
-      </div>
-    </div>
+    <rt-select
+      label="Rango de Fechas *"
+      [options]="dateRangeOptions"
+      [(value)]="filter.dateRange"
+      (valueChange)="onFilterChange()"
+    />
 
-    <!-- Punto de Venta -->
-    <div class="flex flex-col gap-1.5">
-      <label class="text-xs font-semibold tracking-widest rt-text-muted uppercase">
-        Punto de Venta
-      </label>
-      <div class="relative">
-        <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none rt-text-muted">
-          <lucide-angular [img]="Store" [size]="16" />
-        </span>
-        <select
-          [(ngModel)]="filter.dateRange"
-          (ngModelChange)="onFilterChange()"
-          class="w-full pl-9 pr-8 py-2.5 text-sm rt-text-secondary rt-bg-surface border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-rt-accent-400 focus:border-rt-accent-400 transition-all hover:border-gray-400"
-        >
-          @for (opt of branchOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <span
-          class="absolute inset-y-0 right-3 flex items-center pointer-events-none rt-text-muted"
-        >
-          <lucide-angular [img]="ChevronDown" [size]="16" />
-        </span>
-      </div>
-    </div>
+    <!-- Deshabilitado — sin soporte backend aún -->
+    <rt-select
+      label="Colaborador"
+      [options]="collaboratorOptions"
+      [(value)]="filter.collaborator"
+      [disabled]="true"
+    />
 
-    <!-- Estado de Visita -->
-    <div class="flex flex-col gap-1.5">
-      <label class="text-xs font-semibold tracking-widest rt-text-muted uppercase">
-        Estado de Visita
-      </label>
-      <div class="relative">
-        <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none rt-text-muted">
-          <lucide-angular [img]="List" [size]="16" />
-        </span>
-        <select
-          [(ngModel)]="filter.dateRange"
-          (ngModelChange)="onFilterChange()"
-          class="w-full pl-9 pr-8 py-2.5 text-sm rt-text-secondary rt-bg-surface border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-rt-accent-400 focus:border-rt-accent-400 transition-all hover:border-gray-400"
-        >
-          @for (opt of visitStatusOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <span
-          class="absolute inset-y-0 right-3 flex items-center pointer-events-none rt-text-muted"
-        >
-          <lucide-angular [img]="ChevronDown" [size]="16" />
-        </span>
-      </div>
-    </div>
+    <!-- Deshabilitado — sin soporte backend aún -->
+    <rt-select
+      label="Punto de Venta"
+      [options]="branchOptions"
+      [(value)]="filter.branch"
+      [disabled]="true"
+    />
+
+    <rt-select
+      label="Estado de Visita"
+      [options]="visitStatusOptions"
+      [(value)]="filter.visitStatus"
+      (valueChange)="onFilterChange()"
+    />
+
   </div>
 
-  <!-- Actions -->
   <div class="flex justify-end mt-5">
     <rt-button variant="primary" (click)="onGenerateReport()">
       <lucide-angular [img]="FileText" [size]="16" />

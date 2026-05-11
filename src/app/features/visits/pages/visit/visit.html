@@ -38,10 +38,9 @@
   </rt-card>
 
   <!-- ── Lista de visitas ───────────────────────────────────── -->
-  @let visits = visitsResource.value()?.data || [];
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-    @for (visit of visits; track visit.id) {
+    @for (visit of visits(); track visit.id) {
       <rt-card class="block overflow-hidden transition-shadow hover:shadow-md active:shadow-sm">
         <!-- Borde lateral de estado -->
         <div
@@ -104,12 +103,12 @@
   
 
   <!-- ── Cargar más ─────────────────────────────────────────── -->
-  @if (hasMore()) {
+  <!-- @if (hasMore()) {
     <div class="flex justify-center pt-2 pb-6">
       <rt-button variant="secondary" size="md" [loading]="isLoading()" (click)="loadMore()">
         Cargar más registros
         <lucide-angular [img]="SquareChevronDown" [size]="16" />
       </rt-button>
     </div>
-  }
+  } -->
 </div>
