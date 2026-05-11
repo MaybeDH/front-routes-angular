@@ -1,0 +1,17 @@
+<div
+  aria-live="polite"
+  aria-atomic="false"
+  class="fixed z-50 flex flex-col gap-2
+         bottom-4 left-4 right-4
+         md:bottom-auto md:top-4 md:right-4 md:left-auto
+         md:w-full md:max-w-sm"
+>
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast-enter">
+      <rt-toast-item
+        [toast]="toast"
+        (dismissed)="dismiss($event)"
+      />
+    </div>
+  }
+</div>

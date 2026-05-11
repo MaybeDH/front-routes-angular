@@ -1,0 +1,31 @@
+.toast-enter {
+      animation: slideInRight 0.25s ease-out;
+    }
+
+    @media (max-width: 767px) {
+      .toast-enter {
+        animation: slideInUp 0.25s ease-out;
+      }
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(1rem);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(1rem);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }

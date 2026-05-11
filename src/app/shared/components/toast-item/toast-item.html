@@ -1,0 +1,55 @@
+<div
+  role="alert"
+  class="relative flex items-center gap-3 rounded-lg border-l-4 bg-white px-4 py-3 shadow-lg
+         w-full max-w-sm transition-all duration-200"
+  [ngClass]="config().container"
+  (click)="toggle()"
+  [class.cursor-pointer]="isExpandable()"
+>
+
+  <!-- Icono con fondo circular -->
+  <div
+    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+    [ngClass]="config().iconBg"
+  >
+    <lucide-angular
+      [img]="config().icon"
+      [size]="16"
+      [ngClass]="config().iconClass"
+    />
+  </div>
+
+  <!-- Contenido -->
+  <div class="flex-1 min-w-0">
+    <p class="text-sm font-semibold text-gray-800 leading-snug">
+      {{ toast().title }}
+    </p>
+
+    @if (showDescription()) {
+      <p class="mt-1 text-sm text-gray-600 leading-snug">
+        {{ toast().description }}
+      </p>
+    }
+
+    @if (isExpandable() && !expanded()) {
+      <p class="mt-0.5 text-xs text-gray-400 md:hidden">
+        Toca para ver más
+      </p>
+    }
+  </div>
+
+  <!-- Botón dismiss -->
+  <button
+    type="button"
+    class="shrink-0 opacity-50 hover:opacity-100 transition-opacity"
+    (click)="$event.stopPropagation(); dismiss()"
+    aria-label="Cerrar notificación"
+  >
+    <lucide-angular
+      [img]="closeIcon"
+      [size]="16"
+      class="text-gray-500"
+    />
+  </button>
+
+</div>
