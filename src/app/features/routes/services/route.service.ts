@@ -12,6 +12,7 @@ const baseUrl = `${environment.baseUrl}/route`;
 @Injectable({
   providedIn: 'root',
 })
+//TODO servico deprecado
 export class RouteService {
   private readonly http = inject(HttpClient);
 
