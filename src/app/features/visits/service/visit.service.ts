@@ -1,9 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { map, Observable } from 'rxjs';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
 import { HistoryVisits } from '../../../models/visits/history-visit.response';
+import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
 export interface VisitFilters {
   status?: string;
   fromDate?: string;
@@ -15,13 +16,16 @@ const baseUrl = `${environment.baseUrl}/visit`;
 export class VisitService {
   private readonly http = inject(HttpClient);
 
-  public getVisits(filters: VisitFilters = {}): Observable<ApiSuccessResponse<HistoryVisits[]>> {
-    return this.http.get<ApiSuccessResponse<HistoryVisits[]>>(`${baseUrl}`, {
-      params: {
-        ...(filters.status && { status: filters.status }),
-        ...(filters.fromDate && { fromDate: filters.fromDate }),
-        ...(filters.toDate && { toDate: filters.toDate }),
-      },
-    });
+  public getVisits(filters: VisitFilters = {}): Observable<HistoryVisits[]> {
+    return this.http
+      .get<ApiSuccessResponse<HistoryVisits[]>>(`${baseUrl}`, {
+        params: {
+          ...(filters.status && { status: filters.status }),
+          ...(filters.fromDate && { fromDate: filters.fromDate }),
+          ...(filters.toDate && { toDate: filters.toDate }),
+        },
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 }

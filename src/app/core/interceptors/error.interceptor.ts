@@ -1,30 +1,59 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpContext } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-// import { ToastService } from '../services/toast.service';
+import { ToastService } from '../services/toast.service';
+import { SKIP_GLOBAL_ERROR } from '../constants/http-context-tokens';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-//   const toast = inject(ToastService);
-  
+  const toast = inject(ToastService);
+
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      let message = 'Ha ocurrido un error inesperado';
-      
-      if (error.status === 0) {
-        message = 'No hay conexión a internet';
-      } else if (error.status === 400) {
-        message = error.error?.message || 'Datos inválidos';
-      } else if (error.status === 403) {
-        message = 'No tienes permiso para realizar esta acción';
-      } else if (error.status === 404) {
-        message = 'Recurso no encontrado';
-      } else if (error.status === 500) {
-        message = 'Error interno del servidor';
+      const skip = req.context.get(SKIP_GLOBAL_ERROR);
+
+      if (!skip) {
+        const { title, description } = resolveError(error);
+        toast.error(title, description);
       }
-      
-    //   toast.error(message);
-      
+
       return throwError(() => error);
-    })
+    }),
   );
 };
+
+function resolveError(error: HttpErrorResponse): { title: string; description?: string } {
+  if (error.status === 0) {
+    return {
+      title: 'Sin conexión',
+      description: 'Verifica tu conexión a internet e intenta nuevamente',
+    };
+  }
+
+  if (error.status === 400) {
+    return {
+      title: error.error?.message || 'Datos inválidos',
+    };
+  }
+
+  if (error.status === 403) {
+    return {
+      title: 'Acción no permitida',
+      description: 'No tienes permiso para realizar esta acción',
+    };
+  }
+
+  if (error.status === 404) {
+    return {
+      title: 'Recurso no encontrado',
+    };
+  }
+
+  if (error.status === 500) {
+    return {
+      title: 'Error del servidor',
+      description: 'Intenta nuevamente en unos momentos',
+    };
+  }
+
+  return { title: 'Ha ocurrido un error inesperado' };
+}
