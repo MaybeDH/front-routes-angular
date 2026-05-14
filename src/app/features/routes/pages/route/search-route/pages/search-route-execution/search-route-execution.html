@@ -59,7 +59,7 @@
 <!-- Mobile View (Cards) -->
 <div class="block sm:hidden space-y-3">
   @for (
-    item of searchRouteExecutionService.routeExecutionResource.value()?.data?.items;
+    item of searchRouteExecutionService.routeExecutionResource.value()?.items;
     track item.id
   ) {
     <div
@@ -193,7 +193,7 @@
 
       <tbody class="divide-y divide-(--rt-border-light)">
         @for (
-          item of searchRouteExecutionService.routeExecutionResource.value()?.data?.items;
+          item of searchRouteExecutionService.routeExecutionResource.value()?.items;
           track item.id
         ) {
           <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
@@ -263,6 +263,6 @@
 </div>
 
 <rt-paginator
-  [pagination]="searchRouteExecutionService.routeExecutionResource.value()?.data"
+  [pagination]="searchRouteExecutionService.routeExecutionResource.value()"
   (pageChange)="onPageChange($event)"
 />
