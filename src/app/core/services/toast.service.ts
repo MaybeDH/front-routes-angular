@@ -36,20 +36,12 @@ export class ToastService {
   // #endregion
 
   // #region Private
-
   #add(toast: Omit<Toast, 'id'>): string {
-    const isDuplicate = this.toasts().some(
-      (t) =>
-        t.type === toast.type && t.title === toast.title && t.description === toast.description,
-    );
-    if (isDuplicate) return '';
     const id = crypto.randomUUID();
-    this.toasts.update((current) => [...current, { ...toast, id }]);
-
+    this.toasts.update(current => [...current, { ...toast, id }]);
     if (!toast.description) {
       setTimeout(() => this.dismiss(id), toast.duration ?? DEFAULT_DURATION);
     }
-
     return id;
   }
 

@@ -31,11 +31,20 @@ import { RouteMap } from '../../../routes/components/route-map/route-map';
 import { RouteStop as RouteMapStop } from '../../../../models/route/route.model';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
-import { RtSkeleton } from "../../../../shared/components/rt-skeleton/rt-skeleton";
+import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, RtAvatar, FeedMap, RouteMap, RtSkeleton],
+  imports: [
+    RtCard,
+    RtButton,
+    RtBadge,
+    LucideAngularModule,
+    RtAvatar,
+    FeedMap,
+    RouteMap,
+    RtSkeleton,
+  ],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './dashboard.html',
 })
@@ -66,8 +75,8 @@ export class Dashboard {
   // ── Colaborador ───────────────────────────────────────────────────────────
   protected readonly routeResource = this.#dashboardService.routeTodayResource;
   protected readonly routeToday = computed(() =>
-  this.routeResource.hasValue() ? (this.routeResource.value() ?? null) : null
-);
+    this.routeResource.hasValue() ? (this.routeResource.value() ?? null) : null,
+  );
   protected readonly progressPercent = computed(() => this.routeToday()?.progress.percentage ?? 0);
   protected readonly pendingStops = computed(
     () => this.routeToday()?.stops.filter((s) => s.status === 'pending') ?? [],
@@ -121,7 +130,7 @@ export class Dashboard {
     this.#dashboardService.collaboratorsLiveResource.reload();
     setTimeout(() => this.mapRefreshing.set(false), 1000);
   }
-
+  readonly #errorNotified = signal(false);
   constructor() {
     effect(() => {
       const hasError =
@@ -129,8 +138,13 @@ export class Dashboard {
         this.collaboratorsLiveResource.error() ||
         this.activityFeedResource.error() ||
         this.routeResource.error();
-      if (hasError) {
+      //  TODO evaluar si el manejo del error es correcto
+      if (hasError && !this.#errorNotified()) {
+        this.#errorNotified.set(true);
         this.#toast.error('Error al cargar', 'No se pudieron obtener los datos del dashboard.');
+      }
+      if (!hasError) {
+        this.#errorNotified.set(false); // reset al recuperarse
       }
     });
   }
