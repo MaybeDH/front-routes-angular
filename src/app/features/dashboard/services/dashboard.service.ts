@@ -6,21 +6,22 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ReportsService } from '../../reports/services/reports.service';
 import { VisitService } from '../../visits/service/visit.service';
+import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
+import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
 
 @Injectable({ providedIn: 'root' })
 export class DashboarService {
   private readonly routeService = inject(RouteExecutionService);
   private readonly reportService = inject(ReportsService);
-  private readonly visitService = inject(VisitService);
 
   private get todayString(): string {
     return new Date().toISOString().split('T')[0];
   }
 
   // Collaboratorservices
-  routeTodayResource = rxResource({
+  routeTodayResource = rxResource<RouteExecutionToday | null, void>({
     stream: () =>
-      this.routeService.getRouteExecutionToday().pipe(map((response) => response.data[0] ?? null)),
+      this.routeService.getRouteExecutionToday(),
   });
 
   changeRouteStatus(routeExecutionId: string, status: string) {
@@ -29,12 +30,12 @@ export class DashboarService {
 
   // ── Admin: KPIs superiores ───────────────────────────────
   dashboardSummaryResource = rxResource({
-    stream: () => this.reportService.getDashboardSummary().pipe(map((res) => res.data)),
+    stream: () => this.reportService.getDashboardSummary(),
   });
 
   // ── Admin: mapa con colaboradores en vivo ────────────────
-  collaboratorsLiveResource = rxResource({
-    stream: () => this.reportService.getLiveCollaborators().pipe(map((res) => res.data)),
+  collaboratorsLiveResource = rxResource<CollaboratorLive[], void>({
+    stream: () => this.reportService.getLiveCollaborators(),
   });
 
   // ── Admin: actividad reciente (visitas de hoy) ───────────
@@ -45,7 +46,6 @@ export class DashboarService {
           limit: 10,
           fromDate: this.todayString,
         })
-        .pipe(map((res) => res.data)),
   });
 
   // ── Admin: rutas activas de hoy ──────────────────────────
@@ -55,7 +55,6 @@ export class DashboarService {
         .findAllRouteExecutions({
           status: 'in_progress',
           scheduledDate: this.todayString,
-        })
-        .pipe(map((res) => res.data)),
+        }),
   });
 }

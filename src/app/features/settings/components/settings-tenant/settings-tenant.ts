@@ -43,7 +43,7 @@ export class SettingsTenant {
   private tenantService = inject(TenantService);
 
   protected collaboratorsResource = rxResource<Collaborator[], void>({
-    stream: () => this.usersService.getCollaborators().pipe(map((resp) => resp.data)),
+    stream: () => this.usersService.getCollaborators().pipe(map((resp) => resp)),
   });
 
   addCollaborator(): void {

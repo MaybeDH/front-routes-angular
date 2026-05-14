@@ -1,16 +1,20 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { map, Observable } from 'rxjs';
-import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
+import {
+  ApiPaginatedResponse,
+  ApiSuccessResponse,
+  PaginatedData,
+} from '../../../models/api-response.model';
 import { RouteExecutionGetById } from '../models/route-execution/dtos/response/get-by-id';
 import { ExecuteSession } from '../models/route-execution/dtos/response/execute-session';
 import { RouteStatus } from '../models/route-execution/enums/route-status.enum';
 import { RouteExecution } from '../models/route-execution/dtos/response/find-all-route-executions';
 import { RouteExecutionToday } from '../models/route-execution/dtos/response/route-execution-today';
 import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
-import { FindAllRouteExecutionsFilters} from '../models/route-execution/dtos/request/route-execution-filters.request';
-
+import { FindAllRouteExecutionsFilters } from '../models/route-execution/dtos/request/route-execution-filters.request';
+import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
 
 const baseUrl = `${environment.baseUrl}/route-executions`;
 
@@ -31,13 +35,16 @@ export class RouteExecutionService {
   }
   public findAllRouteExecutions(
     filters: FindAllRouteExecutionsFilters,
-  ): Observable<ApiPaginatedResponse<RouteExecution>> {
-    return this.http.get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`, {
-      params: {
-        page: filters.page ?? 1,
-        limit: filters.limit ?? 20,
-      },
-    });
+  ): Observable<PaginatedData<RouteExecution>> {
+    return this.http
+      .get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`, {
+        params: {
+          page: filters.page ?? 1,
+          limit: filters.limit ?? 20,
+        },
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 
   public findRouteExecutionById(
@@ -97,8 +104,12 @@ export class RouteExecutionService {
   public getRouteGeometry(routeId: string): Observable<ApiSuccessResponse<RouteGeometry>> {
     return this.http.get<ApiSuccessResponse<RouteGeometry>>(`${baseUrl}/${routeId}/geometry`);
   }
-  public getRouteExecutionToday(): Observable<ApiSuccessResponse<RouteExecutionToday[]>> {
-    return this.http.get<ApiSuccessResponse<RouteExecutionToday[]>>(`${baseUrl}/today`);
+  public getRouteExecutionToday(): Observable<RouteExecutionToday | null> {
+    return this.http
+      .get<
+        ApiSuccessResponse<RouteExecutionToday[]>
+      >(`${baseUrl}/today`, { context: new HttpContext().set(SKIP_GLOBAL_ERROR, true) })
+      .pipe(map((response) => response.data[0] ?? null));
   }
 
   //#endregion WRITE

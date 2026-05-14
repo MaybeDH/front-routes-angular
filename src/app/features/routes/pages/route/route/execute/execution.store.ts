@@ -6,10 +6,14 @@ import { TrackingSocketService } from '../../../../../../core/tracking/tracking-
 import { VisitQueueService } from '../../../../../../core/services/visit-queue.service';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
-import { ExecuteSession, ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
+import {
+  ExecuteSession,
+  ExecuteSessionStop,
+} from '../../../../models/route-execution/dtos/response/execute-session';
 import { TenantVisitSettings } from '../../../../models/tenant-settings/tenant-visit-settings.model';
 import { RouteStatus } from '../../../../models/route-execution/enums/route-status.enum';
 import { CreateVisitDto, RegisterDepartureDto } from '../../../../models/visit/visit.model';
+import { ToastService } from '../../../../../../core/services/toast.service';
 
 // ── Tipos públicos ─────────────────────────────────────────────────────────────
 
@@ -28,6 +32,7 @@ export class ExecutionStore implements OnDestroy {
   private readonly geolocation = inject(GeolocationService);
   private readonly proximity = inject(ProximityService);
   private readonly trackingSocket = inject(TrackingSocketService);
+  private readonly toast = inject(ToastService);
 
   // ── Estado primario ───────────────────────────────────────────────────────
 
@@ -120,7 +125,10 @@ export class ExecutionStore implements OnDestroy {
       },
       error: () => {
         this.uiState.set('error');
-        this.errorMessage.set('No se pudo cargar la ejecución de ruta.');
+        this.toast.error(
+          'Error al cargar la ruta',
+          'No se pudo cargar la ejecución. Intenta nuevamente.',
+        );
       },
     });
   }
@@ -133,7 +141,7 @@ export class ExecutionStore implements OnDestroy {
     this.uiState.set('starting');
     this.executionService.changeStatus(s.id, RouteStatus.IN_PROGRESS).subscribe({
       next: () => {
-        this.session.update((prev) => prev ? { ...prev, status: RouteStatus.IN_PROGRESS } : prev);
+        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.IN_PROGRESS } : prev));
         this.uiState.set('active');
         this.startGps();
         this.startWs();
@@ -141,7 +149,7 @@ export class ExecutionStore implements OnDestroy {
       },
       error: () => {
         this.uiState.set('ready');
-        this.errorMessage.set('Error al iniciar la ruta. Intenta nuevamente.');
+        this.toast.error('Error al iniciar la ruta', 'Intenta nuevamente.');
       },
     });
   }
@@ -220,7 +228,7 @@ export class ExecutionStore implements OnDestroy {
     this.uiState.set('finishing');
     this.executionService.changeStatus(s.id, RouteStatus.COMPLETED).subscribe({
       next: () => {
-        this.session.update((prev) => prev ? { ...prev, status: RouteStatus.COMPLETED } : prev);
+        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
         this.stopGps();
         this.stopWs();
         this.uiState.set('done');
@@ -228,7 +236,7 @@ export class ExecutionStore implements OnDestroy {
       error: () => {
         const prev = this.completedCount() >= this.totalStops() ? 'finishing' : 'active';
         this.uiState.set(prev);
-        this.errorMessage.set('Error al finalizar la ruta. Intenta nuevamente.');
+        this.toast.error('Error al finalizar la ruta', 'Intenta nuevamente.');
       },
     });
   }
@@ -242,9 +250,7 @@ export class ExecutionStore implements OnDestroy {
   private reconstructState(session: ExecuteSession): void {
     // Reconstruir paradas completadas (llegada + salida registradas)
     const completed = new Set(
-      session.stops
-        .filter((s) => s.visit?.departureTimestamp != null)
-        .map((s) => s.id),
+      session.stops.filter((s) => s.visit?.departureTimestamp != null).map((s) => s.id),
     );
     this.completedStopIds.set(completed);
 
@@ -314,7 +320,10 @@ export class ExecutionStore implements OnDestroy {
   private updateProximityTarget(): void {
     const stop = untracked(() => this.activeStop());
     const settings = untracked(() => this.settings());
-    if (!stop || !settings) { this.proximity.setTarget(null); return; }
+    if (!stop || !settings) {
+      this.proximity.setTarget(null);
+      return;
+    }
 
     this.proximity.setTarget({
       latitude: stop.latitude,
@@ -327,7 +336,9 @@ export class ExecutionStore implements OnDestroy {
     this.geolocation.start(untracked(() => this.settings()?.gpsThrottleSeconds ?? 10));
   }
 
-  private stopGps(): void { this.geolocation.stop(); }
+  private stopGps(): void {
+    this.geolocation.stop();
+  }
 
   private startWs(): void {
     if (!this.executionId) return;

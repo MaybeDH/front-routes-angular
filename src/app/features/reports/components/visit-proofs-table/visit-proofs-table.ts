@@ -1,28 +1,31 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RtButton } from "../../../../shared/components/rt-button/rt-button";
-import { ChevronLeft, ChevronRight, Eye, LucideAngularModule } from "lucide-angular";
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
+import { ChevronLeft, ChevronRight, Eye, LucideAngularModule } from 'lucide-angular';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
 import { RtAlert } from '../../../../shared/components/rt-alert/rt-alert';
 import { DatePipe } from '@angular/common';
-import { ReportsService, VisitProof } from '../../services/reports.service';
 import { DialogService } from '../../../../shared/dialog/dialog.service';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuditMapDialog } from '../audit-map-dialog/audit-map-dialog';
-const STATUS_MAP: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'neutral' }> = {
-  pending:   { label: 'Pendiente',  variant: 'warning' },
-  generated: { label: 'Generado',   variant: 'success' },
-  sent:      { label: 'Enviado',    variant: 'success' },
+import { VisitProofService } from '../../services/visit-proofs.service';
+import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
+import { VisitProof } from '../../models/response/visit-proof';
+const STATUS_MAP: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'danger' | 'neutral' }
+> = {
+  pending: { label: 'Pendiente', variant: 'warning' },
+  generated: { label: 'Generado', variant: 'success' },
+  sent: { label: 'Enviado', variant: 'success' },
 };
 
 @Component({
   selector: 'app-visit-proofs-table',
-  imports: [RtCard, RtButton, RtBadge, RtAlert, LucideAngularModule, DatePipe],
+  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, DatePipe, RtSkeleton],
   templateUrl: './visit-proofs-table.html',
 })
-export class VisitProofsTable { 
-
-
+export class VisitProofsTable {
   // 1. Iconos / constantes
   protected readonly Eye = Eye;
   protected readonly ChevronLeft = ChevronLeft;
@@ -30,7 +33,7 @@ export class VisitProofsTable {
   protected readonly statusMap = STATUS_MAP;
 
   // 2. Servicios
-  private readonly reportsService = inject(ReportsService);
+  private readonly visitProofService = inject(VisitProofService);
   private readonly dialogService = inject(DialogService);
 
   // 3. Signals de datos
@@ -50,21 +53,23 @@ export class VisitProofsTable {
       endDate: this.endDate() || undefined,
       collaboratorId: this.collaboratorId() || undefined,
     }),
-    stream: ({ params }) => this.reportsService.getVisitProofs(params),
+    stream: ({ params }) => this.visitProofService.getVisitProofs(params),
   });
 
   // 4. Signals de UI
   readonly isLoading = computed(() => this.proofsResource.isLoading());
 
   // 5. Computeds
-  readonly proofs = computed<VisitProof[]>(() => {
-    const d = this.proofsResource.value()?.data;
-    return Array.isArray(d) ? d : [];
-  });
+  readonly proofs = computed<VisitProof[]>(() =>
+    this.proofsResource.hasValue() ? (this.proofsResource.value()?.items ?? []) : [],
+  );
 
-  readonly totalItems = computed(() => this.proofsResource.value()?.data?.total ?? 0);
-  readonly totalPages = computed(() => Math.ceil(this.totalItems() / this.limit()));
-
+  readonly totalItems = computed(() =>
+    this.proofsResource.hasValue() ? (this.proofsResource.value()?.total ?? 0) : 0,
+  );
+  readonly totalPages = computed(() =>
+    this.proofsResource.hasValue() ? (this.proofsResource.value()?.totalPages ?? 0) : 0,
+  );
   readonly statusBadge = (status: string) =>
     this.statusMap[status] ?? { label: status, variant: 'neutral' as const };
 
@@ -81,11 +86,11 @@ export class VisitProofsTable {
   }
 
   prevPage(): void {
-    if (this.page() > 1) this.page.update(p => p - 1);
+    if (this.page() > 1) this.page.update((p) => p - 1);
   }
 
   nextPage(): void {
-    if (this.page() < this.totalPages()) this.page.update(p => p + 1);
+    if (this.page() < this.totalPages()) this.page.update((p) => p + 1);
   }
 
   openAuditMap(visitId: string): void {

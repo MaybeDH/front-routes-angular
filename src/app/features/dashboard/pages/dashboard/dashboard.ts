@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, signal, computed, inject, effect } from '@angular/core';
 import {
   LucideAngularModule,
   LayoutDashboard,
@@ -27,12 +27,15 @@ import { ActivityFeedItem } from '../../../reports/models/response/activity-feed
 import { RtAvatar } from '../../../../shared/components/rt-avatar/rt-avatar';
 import { FeedMap } from '../../components/feed-map/feed-map';
 
-import { RouteMap } from "../../../routes/components/route-map/route-map";
-import { RouteStop  as RouteMapStop } from '../../../../models/route/route.model';
+import { RouteMap } from '../../../routes/components/route-map/route-map';
+import { RouteStop as RouteMapStop } from '../../../../models/route/route.model';
+import { ToastService } from '../../../../core/services/toast.service';
+import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
+import { RtSkeleton } from "../../../../shared/components/rt-skeleton/rt-skeleton";
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, RtAvatar, FeedMap, RouteMap],
+  imports: [RtCard, RtButton, RtBadge, LucideAngularModule, RtAvatar, FeedMap, RouteMap, RtSkeleton],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './dashboard.html',
 })
@@ -55,38 +58,48 @@ export class Dashboard {
   protected readonly Circle = Circle;
   protected readonly CircleCheck = CircleCheck;
   //#endregion Icons
-
-  private readonly dashboardService = inject(DashboarService);
+  // #region Services
+  readonly #dashboardService = inject(DashboarService);
+  readonly #toast = inject(ToastService);
+  // #endregion Services
 
   // ── Colaborador ───────────────────────────────────────────────────────────
-  protected readonly routeResource = this.dashboardService.routeTodayResource;
-  protected readonly routeToday = computed(() => this.routeResource.value());
+  protected readonly routeResource = this.#dashboardService.routeTodayResource;
+  protected readonly routeToday = computed(() =>
+  this.routeResource.hasValue() ? (this.routeResource.value() ?? null) : null
+);
   protected readonly progressPercent = computed(() => this.routeToday()?.progress.percentage ?? 0);
   protected readonly pendingStops = computed(
     () => this.routeToday()?.stops.filter((s) => s.status === 'pending') ?? [],
   );
 
   // ── Admin: KPIs ───────────────────────────────────────────────────────────
-  protected readonly summary = this.dashboardService.dashboardSummaryResource;
-  protected readonly summaryLoading = computed(() => this.summary.isLoading());
-  protected readonly summaryError = computed(() => this.summary.error());
+  protected readonly summaryResource = this.#dashboardService.dashboardSummaryResource;
+  // protected readonly summaryLoading = computed(() => this.summaryResource.isLoading());
+  // protected readonly summaryError = computed(() => this.summaryResource.error());
 
-  protected readonly activeRoutes = computed(() => this.summary.value()?.activeRoutes ?? null);
+  protected readonly activeRoutes = computed(
+    () => this.summaryResource.value()?.activeRoutes ?? null,
+  );
   protected readonly effectivenessPercent = computed(
-    () => this.summary.value()?.effectiveness ?? null,
+    () => this.summaryResource.value()?.effectiveness ?? null,
   );
   protected readonly criticalAlerts = computed(
-    () => this.summary.value()?.alerts.outOfRadius ?? null,
+    () => this.summaryResource.value()?.alerts.outOfRadius ?? null,
   );
   protected readonly totalCollaborators = computed(
-    () => this.summary.value()?.collaborators.activeToday ?? null,
+    () => this.summaryResource.value()?.collaborators.activeToday ?? null,
   );
 
   // ── Admin: Mapa ───────────────────────────────────────────────────────────
-  protected readonly collaboratorsLive = this.dashboardService.collaboratorsLiveResource;
-  protected readonly collaboratorsList = computed(() => this.collaboratorsLive.value() ?? []);
-  protected readonly collaboratorsLoading = computed(() => this.collaboratorsLive.isLoading());
-  protected readonly collaboratorsError = computed(() => !!this.collaboratorsLive.error());
+  protected readonly collaboratorsLiveResource = this.#dashboardService.collaboratorsLiveResource;
+  protected readonly collaboratorsList = computed<CollaboratorLive[]>(() =>
+    this.collaboratorsLiveResource.hasValue() ? (this.collaboratorsLiveResource.value() ?? []) : [],
+  );
+  protected readonly collaboratorsLoading = computed(() =>
+    this.collaboratorsLiveResource.isLoading(),
+  );
+  protected readonly collaboratorsError = computed(() => !!this.collaboratorsLiveResource.error());
   protected readonly mapEmpty = computed(() => {
     if (this.collaboratorsLoading() || this.collaboratorsError()) return false;
     const list = this.collaboratorsList();
@@ -105,15 +118,28 @@ export class Dashboard {
 
   protected onRefreshMap(): void {
     this.mapRefreshing.set(true);
-    this.dashboardService.collaboratorsLiveResource.reload();
+    this.#dashboardService.collaboratorsLiveResource.reload();
     setTimeout(() => this.mapRefreshing.set(false), 1000);
   }
 
+  constructor() {
+    effect(() => {
+      const hasError =
+        this.summaryResource.error() ||
+        this.collaboratorsLiveResource.error() ||
+        this.activityFeedResource.error() ||
+        this.routeResource.error();
+      if (hasError) {
+        this.#toast.error('Error al cargar', 'No se pudieron obtener los datos del dashboard.');
+      }
+    });
+  }
+
   // ── Admin: Feed ───────────────────────────────────────────────────────────
-  protected readonly activityFeed = this.dashboardService.activityFeedResource;
-  protected readonly feedList = computed(() => this.activityFeed.value() ?? []);
-  protected readonly feedLoading = computed(() => this.activityFeed.isLoading());
-  protected readonly feedError = computed(() => !!this.activityFeed.error());
+  protected readonly activityFeedResource = this.#dashboardService.activityFeedResource;
+  protected readonly feedList = computed(() => this.activityFeedResource.value() ?? []);
+  // protected readonly feedLoading = computed(() => this.activityFeedResource.isLoading());
+  // protected readonly feedError = computed(() => !!this.activityFeedResource.error());
 
   // ── UI state ──────────────────────────────────────────────────────────────
   activeTab = signal<'collaborator' | 'admin'>('admin');
@@ -138,99 +164,85 @@ export class Dashboard {
     };
     return labels[type];
   }
+  // Stop seleccionado para foco en mapa
+  protected readonly selectedStopId = signal<string | null>(null);
 
-  // ── Acciones ──────────────────────────────────────────────────────────────
-  
+  // Adaptador: convierte stops de routeToday al formato que espera RouteMap
+  protected readonly adaptedStops = computed<RouteMapStop[]>(() => {
+    const route = this.routeToday();
+    if (!route) return [];
 
+    return route.stops.map((s) => ({
+      id: s.id,
+      routeId: route.id,
+      waypointId: s.waypoint.id,
+      stopOrder: s.order, // order → stopOrder
+      status:
+        s.status === 'completed' // completed → visited
+          ? 'visited'
+          : (s.status as 'pending' | 'skipped'),
+      estimatedArrival: s.estimatedArrival != null ? String(s.estimatedArrival) : null,
+      distanceFromPrevious: null,
+      arrivedAt: null,
+      notes: s.notes ?? null,
+      waypoint: {
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        createdBy: null,
+        updatedBy: null,
+        id: s.waypoint.id,
+        tenantId: '',
+        name: s.waypoint.name,
+        contactName: s.waypoint.contactName ?? '',
+        contactPhone: s.waypoint.contactPhone ?? '',
+        address: s.waypoint.address ?? '',
+        zone: s.waypoint.zone ?? '',
+        visitFrequency: 'weekly' as any,
+        status: 'active',
+        notes: '',
+        location: {
+          type: 'Point',
+          coordinates: s.waypoint.location
+            ? [s.waypoint.location.lng, s.waypoint.location.lat]
+            : [0, 0],
+        },
+      },
+    }));
+  });
 
-  // ── Colaborador: mapa ─────────────────────────────────────────────────────
+  // Set de IDs completados para RouteMap
+  protected readonly completedStopIds = computed<ReadonlySet<string>>(
+    () =>
+      new Set(
+        this.routeToday()
+          ?.stops.filter((s) => s.status === 'completed')
+          .map((s) => s.id) ?? [],
+      ),
+  );
 
-// Stop seleccionado para foco en mapa
-protected readonly selectedStopId = signal<string | null>(null);
+  // ── Colaborador: acciones ─────────────────────────────────────────────────
 
-// Adaptador: convierte stops de routeToday al formato que espera RouteMap
-protected readonly adaptedStops = computed<RouteMapStop[]>(() => {
-  const route = this.routeToday();
-  if (!route) return [];
-
-  return route.stops.map((s) => ({
-    id: s.id,
-    routeId: route.id,
-    waypointId: s.waypoint.id,
-    stopOrder: s.order,                          // order → stopOrder
-    status: s.status === 'completed'             // completed → visited
-      ? 'visited'
-      : s.status as 'pending' | 'skipped',
-    estimatedArrival: s.estimatedArrival != null
-      ? String(s.estimatedArrival)
-      : null,
-    distanceFromPrevious: null,
-    arrivedAt: null,
-    notes: s.notes ?? null,
-    waypoint: {
-      createdAt:     new Date(),
-      updatedAt:     new Date(),
-      createdBy:     null,
-      updatedBy:     null,
-      id:            s.waypoint.id,
-      tenantId:      '',
-      name:          s.waypoint.name,
-      contactName:   s.waypoint.contactName  ?? '',
-      contactPhone:  s.waypoint.contactPhone ?? '',
-      address:       s.waypoint.address      ?? '',
-      zone:          s.waypoint.zone         ?? '',
-      visitFrequency: 'weekly' as any,
-      status:        'active',
-      notes:         '',
-      location: {
-  type: 'Point',
-  coordinates: s.waypoint.location
-    ? [s.waypoint.location.lng, s.waypoint.location.lat]
-    : [0, 0],
-},
-    },
-  }));
-});
-
-// Set de IDs completados para RouteMap
-protected readonly completedStopIds = computed<ReadonlySet<string>>(
-  () => new Set(
-    this.routeToday()?.stops
-      .filter((s) => s.status === 'completed')
-      .map((s) => s.id) ?? []
-  )
-);
-
-// ── Colaborador: acciones ─────────────────────────────────────────────────
-
-onVisitStop(stopId: string): void {
-  // Cambia a vista mapa y selecciona el stop para foco
-  this.collaboratorView.set('map');
-  this.selectedStopId.set(stopId);
-}
-
-isStartingRoute = signal(false);
-
-onStartRoute(): void {
-  const route = this.routeToday();
-  if (!route || this.isStartingRoute()) return;
-
-  if (route.status === 'in_progress') {
-    // Ya en progreso — navegar a pantalla de ejecución
-    console.log('Continuar ruta:', route.id);
-    return;
+  onVisitStop(stopId: string): void {
+    // Cambia a vista mapa y selecciona el stop para foco
+    this.collaboratorView.set('map');
+    this.selectedStopId.set(stopId);
   }
 
-  // Iniciar ruta
-  this.isStartingRoute.set(true);
-  this.dashboardService
-    .changeRouteStatus(route.id, 'in_progress')
-    .subscribe({
+  protected readonly isStartingRoute = signal(false);
+
+  onStartRoute(): void {
+    const route = this.routeToday();
+    if (!route || this.isStartingRoute()) return;
+
+    if (route.status === 'in_progress') return;
+
+    this.isStartingRoute.set(true);
+    this.#dashboardService.changeRouteStatus(route.id, 'in_progress').subscribe({
       next: () => {
         this.isStartingRoute.set(false);
-        this.dashboardService.routeTodayResource.reload();
+        this.routeResource.reload();
       },
-      error: () => this.isStartingRoute.set(false),
+      // sin error — el servicio ya lo absorbió con EMPTY
     });
-}
+  }
 }

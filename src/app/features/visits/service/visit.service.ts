@@ -5,6 +5,7 @@ import { map, Observable } from 'rxjs';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
 import { HistoryVisits } from '../../../models/visits/history-visit.response';
 import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
+import { AuditMap } from '../models/request/audit-map';
 export interface VisitFilters {
   status?: string;
   fromDate?: string;
@@ -27,5 +28,9 @@ export class VisitService {
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })
       .pipe(map((response) => response.data));
+  }
+
+  public getAuditMap(visitId: string): Observable<ApiSuccessResponse<AuditMap>> {
+    return this.http.get<ApiSuccessResponse<AuditMap>>(`${baseUrl}/visit/${visitId}/audit-map`);
   }
 }

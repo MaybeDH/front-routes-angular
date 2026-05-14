@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { map, Observable } from 'rxjs';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
 import { UsersData } from '../../../models/user.model';
 import type { Collaborator } from '../interfaces/collaborators.interface';
+import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
 
 const baseUrl = `${environment.baseUrl}/users`;
 @Injectable({ providedIn: 'root' })
@@ -14,7 +15,11 @@ export class UserService {
   public getAll(): Observable<ApiSuccessResponse<UsersData>> {
     return this.http.get<ApiSuccessResponse<UsersData>>(`${baseUrl}`);
   }
-  public getCollaborators(): Observable<ApiSuccessResponse<Collaborator[]>> {
-    return this.http.get<ApiSuccessResponse<Collaborator[]>>(`${baseUrl}/collaborators`);
+  public getCollaborators(): Observable<Collaborator[]> {
+    return this.http
+      .get<ApiSuccessResponse<Collaborator[]>>(`${baseUrl}`, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 }

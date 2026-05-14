@@ -1,15 +1,14 @@
-
 export interface DashboardSumary {
-    activeRoutes:  number;
-    effectiveness: number;
-    alerts:        Alerts;
-    collaborators: Collaborators;
+  activeRoutes: number;
+  effectiveness: number;
+  alerts: Alerts;
+  collaborators: Collaborators;
 }
 
 export interface Alerts {
-    outOfRadius: number;
+  outOfRadius: number;
 }
 
 export interface Collaborators {
-    activeToday: number;
+  activeToday: number;
 }

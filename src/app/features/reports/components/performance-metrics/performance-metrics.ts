@@ -18,9 +18,15 @@ import { Collaborator } from '../../../tenant/interfaces/collaborators.interface
 import { RtAlert } from '../../../../shared/components/rt-alert/rt-alert';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
-import { RtProgress, RtProgressVariant } from '../../../../shared/components/rt-progress/rt-progress';
+import {
+  RtProgress,
+  RtProgressVariant,
+} from '../../../../shared/components/rt-progress/rt-progress';
 import { RtSelect } from '../../../../shared/components/rt-select';
 import { VisitProofsTable } from '../visit-proofs-table/visit-proofs-table';
+import { tap } from 'rxjs';
+import { ToastService } from '../../../../core/services/toast.service';
+import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 
 // #region Tipos de dominio visual
 
@@ -53,11 +59,11 @@ export interface Incidence {
     RtProgress,
     RtSelect,
     VisitProofsTable,
+    RtSkeleton,
   ],
   templateUrl: './performance-metrics.html',
 })
 export class PerformanceMetrics {
-
   // #region Icons
   protected readonly FileText = FileText;
   // #endregion
@@ -65,6 +71,7 @@ export class PerformanceMetrics {
   // #region Services
   private readonly reportsService = inject(ReportsService);
   private readonly userService = inject(UserService);
+  readonly #toast = inject(ToastService);
   // #endregion
 
   // #region Signals
@@ -74,7 +81,7 @@ export class PerformanceMetrics {
   // #endregion
 
   // #region Resources
-  readonly collaboratorsResource = rxResource({
+  readonly collaboratorsResource = rxResource<Collaborator[], void>({
     stream: () => this.userService.getCollaborators(),
   });
 
@@ -89,8 +96,8 @@ export class PerformanceMetrics {
   // #endregion
 
   // #region Computeds — dominio
-  readonly collaborators = computed<Collaborator[]>(
-    () => this.collaboratorsResource.value()?.data ?? [],
+  readonly collaborators = computed<Collaborator[]>(() =>
+    this.collaboratorsResource.hasValue() ? (this.collaboratorsResource.value() ?? []) : [],
   );
 
   readonly isLoading = computed(
@@ -98,7 +105,8 @@ export class PerformanceMetrics {
   );
 
   readonly kpis = computed(() => {
-    const data = this.kpisResource.value()?.data;
+    if (!this.kpisResource.hasValue()) return null;
+    const data = this.kpisResource.value();
     if (!data) return null;
 
     const totalVisits =
@@ -107,14 +115,10 @@ export class PerformanceMetrics {
       data.visits.failed_other +
       data.visits.skipped;
 
-    const totalFailed =
-      data.visits.failed_closed +
-      data.visits.failed_other +
-      data.visits.skipped;
+    const totalFailed = data.visits.failed_closed + data.visits.failed_other + data.visits.skipped;
 
-    const successRate = totalVisits > 0
-      ? ((data.visits.completed / totalVisits) * 100).toFixed(1)
-      : '0.0';
+    const successRate =
+      totalVisits > 0 ? ((data.visits.completed / totalVisits) * 100).toFixed(1) : '0.0';
 
     return {
       routesCompleted: data.routes.completed,
@@ -127,13 +131,11 @@ export class PerformanceMetrics {
   });
 
   readonly incidences = computed<Incidence[]>(() => {
-    const data = this.kpisResource.value()?.data;
+    if (!this.kpisResource.hasValue()) return [];
+    const data = this.kpisResource.value();
     if (!data) return [];
 
-    const total =
-      data.visits.failed_closed +
-      data.visits.failed_other +
-      data.visits.skipped;
+    const total = data.visits.failed_closed + data.visits.failed_other + data.visits.skipped;
 
     if (total === 0) return [];
 
@@ -176,26 +178,40 @@ export class PerformanceMetrics {
 
   constructor() {
     effect(() => {
+      const hasError = this.collaboratorsResource.error() || this.kpisResource.error();
+      if (hasError) {
+        this.#toast.error(
+          'Error al cargar métricas',
+          'No se pudieron obtener los datos. Intenta nuevamente.',
+        );
+      }
+    });
+
+    // ResizeObserver — igual que antes
+    effect(() => {
       const el = this.chartContainer()?.nativeElement;
       if (!el) return;
-
       const ro = new ResizeObserver((entries) => {
         const width = entries[0]?.contentRect.width;
         if (width > 0) this.svgWidth.set(Math.floor(width));
       });
       ro.observe(el);
-
       return () => ro.disconnect();
     });
   }
 
   readonly chartBars = computed<ChartBar[]>(() => {
-    const data = this.kpisResource.value()?.data;
+    if (!this.kpisResource.hasValue()) return [];
+    const data = this.kpisResource.value();
     if (!data) return [];
 
     return [
       { label: 'Completadas', value: data.visits.completed, colorClass: 'fill-emerald-500' },
-      { label: 'Fallidas', value: data.visits.failed_closed + data.visits.failed_other, colorClass: 'fill-rose-500' },
+      {
+        label: 'Fallidas',
+        value: data.visits.failed_closed + data.visits.failed_other,
+        colorClass: 'fill-rose-500',
+      },
       { label: 'Omitidas', value: data.visits.skipped, colorClass: 'fill-amber-400' },
       { label: 'Canceladas', value: data.routes.cancelled, colorClass: 'fill-neutral-400' },
     ];
@@ -216,9 +232,7 @@ export class PerformanceMetrics {
     const gap = slotWidth * this.barPadding;
 
     return bars.map((bar, i) => {
-      const barHeight = bar.value > 0
-        ? Math.max((bar.value / maxValue) * this.svgHeight, 4)
-        : 2;
+      const barHeight = bar.value > 0 ? Math.max((bar.value / maxValue) * this.svgHeight, 4) : 2;
       const x = i * slotWidth + gap / 2;
       const y = this.svgHeight - barHeight;
       return { ...bar, x, y, barWidth, barHeight };

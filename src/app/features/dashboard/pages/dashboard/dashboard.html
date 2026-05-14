@@ -29,345 +29,134 @@
        VISTA ADMINISTRADOR
   ════════════════════════════════════════ -->
   @if (activeTab() === 'admin') {
-    @if (activeTab() === 'admin') {
-      <div class="flex flex-col gap-4">
-        <!-- KPIs -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <rt-card>
-            <div class="p-4">
-              <div class="flex items-center justify-between mb-3">
-                <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
-                  Rutas Activas
-                </p>
-                <lucide-angular [img]="RotateCw" [size]="16" class="text-blue-500" />
-              </div>
-              @if (summaryLoading()) {
-                <p class="text-3xl font-bold rt-text-muted">—</p>
-              } @else if (summaryError()) {
-                <p class="text-3xl font-bold text-red-400">!</p>
-              } @else {
-                <p class="text-3xl font-bold">{{ activeRoutes() ?? 0 }}</p>
-              }
-              <p class="text-xs rt-text-muted mt-1">en progreso ahora</p>
-            </div>
-          </rt-card>
-
-          <rt-card>
-            <div class="p-4">
-              <div class="flex items-center justify-between mb-3">
-                <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
-                  Efectividad
-                </p>
-                <lucide-angular [img]="TrendingUp" [size]="16" class="text-green-500" />
-              </div>
-              @if (summaryLoading()) {
-                <p class="text-3xl font-bold rt-text-muted">—</p>
-              } @else if (summaryError()) {
-                <p class="text-3xl font-bold text-red-400">!</p>
-              } @else {
-                <p class="text-3xl font-bold">
-                  {{ effectivenessPercent() ?? 0
-                  }}<span class="text-lg font-medium rt-text-muted">%</span>
-                </p>
-              }
-              <p class="text-xs rt-text-muted mt-1">visitas completadas hoy</p>
-            </div>
-          </rt-card>
-
-          <rt-card>
-            <div class="p-4">
-              <div class="flex items-center justify-between mb-3">
-                <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Alertas</p>
-                <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-500" />
-              </div>
-              @if (summaryLoading()) {
-                <p class="text-3xl font-bold rt-text-muted">—</p>
-              } @else if (summaryError()) {
-                <p class="text-3xl font-bold text-red-400">!</p>
-              } @else {
-                <p class="text-3xl font-bold text-red-500">{{ criticalAlerts() ?? 0 }}</p>
-              }
-              <p class="text-xs rt-text-muted mt-1">fuera de radio</p>
-            </div>
-          </rt-card>
-
-          <rt-card>
-            <div class="p-4">
-              <div class="flex items-center justify-between mb-3">
-                <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
-                  Colaboradores
-                </p>
-                <lucide-angular [img]="Users" [size]="16" class="text-amber-500" />
-              </div>
-              @if (summaryLoading()) {
-                <p class="text-3xl font-bold rt-text-muted">—</p>
-              } @else if (summaryError()) {
-                <p class="text-3xl font-bold text-red-400">!</p>
-              } @else {
-                <p class="text-3xl font-bold">{{ totalCollaborators() ?? 0 }}</p>
-              }
-              <p class="text-xs rt-text-muted mt-1">activos hoy</p>
-            </div>
-          </rt-card>
-        </div>
-
-        <div class="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-280px)] lg:min-h-[400px]">
-          <!-- Mapa -->
-          <rt-card class="flex-1 flex flex-col min-h-0">
-            <div class="p-4 border-b border-neutral-100 shrink-0">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <lucide-angular [img]="Map" [size]="16" class="text-amber-500" />
-                  <p class="text-sm font-semibold">Monitor en Tiempo Real</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    (click)="onRefreshMap()"
-                    class="p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
-                    [class.animate-spin]="mapRefreshing()"
-                    title="Actualizar mapa"
-                  >
-                    <lucide-angular [img]="RotateCw" [size]="14" class="rt-text-muted" />
-                  </button>
-                  <rt-badge variant="success" size="sm">Live</rt-badge>
-                </div>
-              </div>
-            </div>
-
-            <!-- Mapa ocupa el espacio restante de la card -->
-            <div class="relative flex-1 min-h-0 overflow-hidden rounded-b-xl">
-              @if (collaboratorsError()) {
-                <div class="h-full flex flex-col items-center justify-center gap-2">
-                  <lucide-angular [img]="AlertTriangle" [size]="20" class="text-red-400" />
-                  <p class="text-xs text-red-400">Error al cargar el mapa</p>
-                  <button
-                    type="button"
-                    class="text-xs text-blue-500 underline"
-                    (click)="onRefreshMap()"
-                  >
-                    Reintentar
-                  </button>
-                </div>
-              } @else if (mapEmpty()) {
-                <div class="h-full flex flex-col items-center justify-center gap-2">
-                  <lucide-angular [img]="Users" [size]="20" class="rt-text-muted" />
-                  <p class="text-xs rt-text-muted">{{ mapStatusMessage() }}</p>
-                </div>
-              } @else {
-                @defer {
-                  <app-feed-map
-                    [collaborators]="collaboratorsList()"
-                    style="height: 100%; display: block"
-                  />
-                } @placeholder {
-                  <div class="h-full bg-neutral-800 flex items-center justify-center">
-                    <p class="text-xs text-neutral-500">Cargando mapa...</p>
-                  </div>
-                }
-              }
-            </div>
-          </rt-card>
-
-          <!-- Feed actividad -->
-          <rt-card class="w-full lg:w-80 flex flex-col min-h-0">
-            <div class="p-4 border-b border-neutral-100 shrink-0">
-              <div class="flex items-center gap-2">
-                <lucide-angular [img]="Clock" [size]="16" class="text-amber-500" />
-                <p class="text-sm font-semibold">Actividad Reciente</p>
-              </div>
-            </div>
-
-            @if (feedLoading()) {
-              <div class="px-4 py-6 text-center">
-                <p class="text-xs rt-text-muted">Cargando actividad...</p>
-              </div>
-            } @else if (feedError()) {
-              <div class="px-4 py-6 flex flex-col items-center gap-1">
-                <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-400" />
-                <p class="text-xs text-red-400">Error al cargar actividad</p>
-              </div>
-            } @else {
-              <!-- scroll interno aquí -->
-              <div class="divide-y divide-neutral-100 overflow-y-auto flex-1 min-h-0">
-                @for (item of feedList(); track item.id) {
-                  <div class="px-4 py-3 flex items-start gap-3">
-                    <rt-avatar [name]="item.collaboratorName" size="sm" />
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-medium truncate">{{ item.collaboratorName }}</p>
-                      <p class="text-xs rt-text-muted">
-                        {{ actionLabel(item.type) }} •
-                        <span class="font-medium">{{ item.locationLabel }}</span>
-                      </p>
-                    </div>
-                    <span class="text-[10px] rt-text-muted shrink-0 mt-0.5">
-                      {{ timeAgo(item.occurredAt) }}
-                    </span>
-                  </div>
-                } @empty {
-                  <div class="px-4 py-6 text-center">
-                    <p class="text-xs rt-text-muted">Sin actividad reciente</p>
-                  </div>
-                }
-              </div>
-            }
-          </rt-card>
-        </div>
-      </div>
-    }
-  }
-
-  <!-- ═══════════════════════════════════════
-       VISTA COLABORADOR
-  ════════════════════════════════════════ -->
-  @if (activeTab() === 'collaborator') {
-    <div class="flex flex-col gap-4 max-w-md mx-auto">
-      <!-- Estado online + ruta -->
-      <rt-card>
-        <div class="p-4">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted mb-0.5">
-                Ruta de Hoy
-              </p>
-              <p class="text-base font-semibold">{{ routeToday()?.routeName }}</p>
-            </div>
-            <!-- Indicador offline -->
-            <div class="flex items-center gap-1.5">
-              @if (isOnline()) {
-                <lucide-angular [img]="Wifi" [size]="15" class="text-green-500" />
-                <span class="text-xs text-green-600 font-medium">Online</span>
-              } @else {
-                <lucide-angular [img]="WifiOff" [size]="15" class="text-amber-500" />
-                <span class="text-xs text-amber-600 font-medium"
-                  >{{ pendingSync() }} pendientes</span
-                >
-              }
-            </div>
-          </div>
-
-          <!-- Barra de progreso -->
-          <div class="mb-3">
-            <div class="flex justify-between text-xs rt-text-muted mb-1.5">
-              <span
-                >{{ routeToday()?.progress?.completed }} de
-                {{ routeToday()?.progress?.total }} paradas</span
-              >
-              <span class="font-semibold">{{ progressPercent() }}%</span>
-            </div>
-            <div class="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
-              <div
-                class="h-full bg-amber-500 rounded-full transition-all duration-500"
-                [style.width.%]="progressPercent()"
-              ></div>
-            </div>
-          </div>
-
-          <!-- Botón acción principal -->
-          <rt-button variant="primary" class="w-full mt-2" (click)="onStartRoute()">
-            @if (routeToday()?.status === 'planned') {
-              <lucide-angular [img]="Play" [size]="16" /> Iniciar Ruta
-            } @else {
-              <lucide-angular [img]="RotateCw" [size]="16" /> Continuar Ruta
-            }
-          </rt-button>
-        </div>
-      </rt-card>
-
-      <!-- Toggle mapa / lista -->
-      <div class="flex gap-1 rt-bg-surface-secondary rounded-xl p-1 w-fit">
-        <button
-          type="button"
-          (click)="collaboratorView.set('list')"
-          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
-          [class.bg-white]="collaboratorView() === 'list'"
-          [class.shadow-sm]="collaboratorView() === 'list'"
-          [class.rt-text-primary]="collaboratorView() === 'list'"
-          [class.rt-text-muted]="collaboratorView() !== 'list'"
-        >
-          <lucide-angular [img]="List" [size]="14" /> Lista
-        </button>
-        <button
-          type="button"
-          (click)="collaboratorView.set('map')"
-          class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
-          [class.bg-white]="collaboratorView() === 'map'"
-          [class.shadow-sm]="collaboratorView() === 'map'"
-          [class.rt-text-primary]="collaboratorView() === 'map'"
-          [class.rt-text-muted]="collaboratorView() !== 'map'"
-        >
-          <lucide-angular [img]="Map" [size]="14" /> Mapa
-        </button>
-      </div>
-
-      <!-- Vista Lista -->
-      @if (collaboratorView() === 'list') {
+    <div class="flex flex-col gap-4">
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <rt-card>
-          <div class="divide-y divide-neutral-100">
-            @for (stop of routeToday()?.stops; track stop.id) {
-              <div
-                class="px-4 py-3.5 flex items-center gap-3 transition-colors"
-                [class.opacity-50]="stop.status === 'completed'"
-              >
-                <!-- Número / check -->
-                <div
-                  class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                  [class.bg-green-100]="stop.status === 'completed'"
-                  [class.text-green-600]="stop.status === 'completed'"
-                  [class.rt-bg-surface-secondary]="stop.status === 'pending'"
-                  [class.rt-text-muted]="stop.status === 'pending'"
-                >
-                  @switch (stop.status) {
-                    @case ('completed') {
-                      <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
-                    }
-                    @case ('alert') {
-                      <!-- Fue pero con problema -->
-                      <lucide-angular [img]="AlertTriangle" [size]="14" class="text-red-500" />
-                    }
-                    @default {
-                      {{ stop.order }}
-                    }
-                  }
-                </div>
-
-                <div class="flex-1 min-w-0">
-                  <!-- nombre viene del waypoint ahora -->
-                  <p class="text-sm font-medium truncate">{{ stop.waypoint.name }}</p>
-                  <p class="text-xs rt-text-muted truncate">{{ stop.waypoint.address }}</p>
-
-                  <!-- Razón de fallo si existe -->
-                  @if (stop.status === 'alert' && stop.visit?.failureReason) {
-                    <p class="text-xs text-red-500 truncate">{{ stop.visit?.failureReason }}</p>
-                  }
-                </div>
-
-                @if (stop.status === 'pending') {
-                  <rt-button variant="ghost" size="sm" (click)="onVisitStop(stop.id)">
-                    <lucide-angular [img]="ChevronRight" [size]="16" />
-                  </rt-button>
-                }
-              </div>
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Rutas Activas
+              </p>
+              <lucide-angular [img]="RotateCw" [size]="16" class="text-blue-500" />
+            </div>
+            @if (summaryResource.isLoading()) {
+              <rt-skeleton class="h-9 w-1/2 mb-1" />
+            } @else if (summaryResource.error()) {
+              <p class="text-3xl font-bold text-red-400">!</p>
+            } @else {
+              <p class="text-3xl font-bold">{{ activeRoutes() ?? 0 }}</p>
             }
+            <p class="text-xs rt-text-muted mt-1">en progreso ahora</p>
           </div>
         </rt-card>
-      }
 
-      <!-- Vista Mapa -->
-      @if (collaboratorView() === 'map') {
         <rt-card>
-          <div class="relative h-96 overflow-hidden rounded-xl">
-            @if (adaptedStops().length === 0) {
-              <div class="h-full flex items-center justify-center">
-                <p class="text-xs rt-text-muted">Sin paradas disponibles</p>
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Efectividad
+              </p>
+              <lucide-angular [img]="TrendingUp" [size]="16" class="text-green-500" />
+            </div>
+            @if (summaryResource.isLoading()) {
+              <rt-skeleton class="h-9 w-1/2 mb-1" />
+            } @else if (summaryResource.error()) {
+              <p class="text-3xl font-bold text-red-400">!</p>
+            } @else {
+              <p class="text-3xl font-bold">
+                {{ effectivenessPercent() ?? 0
+                }}<span class="text-lg font-medium rt-text-muted">%</span>
+              </p>
+            }
+            <p class="text-xs rt-text-muted mt-1">visitas completadas hoy</p>
+          </div>
+        </rt-card>
+
+        <rt-card>
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Alertas</p>
+              <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-500" />
+            </div>
+            @if (summaryResource.isLoading()) {
+              <rt-skeleton class="h-9 w-1/2 mb-1" />
+            } @else if (summaryResource.error()) {
+              <p class="text-3xl font-bold text-red-400">!</p>
+            } @else {
+              <p class="text-3xl font-bold text-red-500">{{ criticalAlerts() ?? 0 }}</p>
+            }
+            <p class="text-xs rt-text-muted mt-1">fuera de radio</p>
+          </div>
+        </rt-card>
+
+        <rt-card>
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+                Colaboradores
+              </p>
+              <lucide-angular [img]="Users" [size]="16" class="text-amber-500" />
+            </div>
+            @if (summaryResource.isLoading()) {
+              <rt-skeleton class="h-9 w-1/2 mb-1" />
+            } @else if (summaryResource.error()) {
+              <p class="text-3xl font-bold text-red-400">!</p>
+            } @else {
+              <p class="text-3xl font-bold">{{ totalCollaborators() ?? 0 }}</p>
+            }
+            <p class="text-xs rt-text-muted mt-1">activos hoy</p>
+          </div>
+        </rt-card>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-280px)] lg:min-h-[400px]">
+        <!-- Mapa -->
+        <rt-card class="flex-1 flex flex-col min-h-0">
+          <div class="p-4 border-b border-neutral-100 shrink-0">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <lucide-angular [img]="Map" [size]="16" class="text-amber-500" />
+                <p class="text-sm font-semibold">Monitor en Tiempo Real</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="onRefreshMap()"
+                  class="p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
+                  [class.animate-spin]="mapRefreshing()"
+                  title="Actualizar mapa"
+                >
+                  <lucide-angular [img]="RotateCw" [size]="14" class="rt-text-muted" />
+                </button>
+                <rt-badge variant="success" size="sm">Live</rt-badge>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mapa ocupa el espacio restante de la card -->
+          <div class="relative flex-1 min-h-0 overflow-hidden rounded-b-xl">
+            @if (collaboratorsError()) {
+              <div class="h-full flex flex-col items-center justify-center gap-2">
+                <lucide-angular [img]="AlertTriangle" [size]="20" class="text-red-400" />
+                <p class="text-xs text-red-400">Error al cargar el mapa</p>
+                <button
+                  type="button"
+                  class="text-xs text-blue-500 underline"
+                  (click)="onRefreshMap()"
+                >
+                  Reintentar
+                </button>
+              </div>
+            } @else if (mapEmpty()) {
+              <div class="h-full flex flex-col items-center justify-center gap-2">
+                <lucide-angular [img]="Users" [size]="20" class="rt-text-muted" />
+                <p class="text-xs rt-text-muted">{{ mapStatusMessage() }}</p>
               </div>
             } @else {
               @defer {
-                <app-route-map
-                  [stops]="adaptedStops()"
-                  [completedStopIds]="completedStopIds()"
-                  [focusStopId]="selectedStopId()"
-                  [showPolyline]="false"
+                <app-feed-map
+                  [collaborators]="collaboratorsList()"
                   style="height: 100%; display: block"
                 />
               } @placeholder {
@@ -378,6 +167,253 @@
             }
           </div>
         </rt-card>
+
+        <!-- Feed actividad -->
+        <rt-card class="w-full lg:w-80 flex flex-col min-h-0">
+          <div class="p-4 border-b border-neutral-100 shrink-0">
+            <div class="flex items-center gap-2">
+              <lucide-angular [img]="Clock" [size]="16" class="text-amber-500" />
+              <p class="text-sm font-semibold">Actividad Reciente</p>
+            </div>
+          </div>
+
+          @if (activityFeedResource.isLoading()) {
+            <div class="flex flex-col gap-3 px-4 py-4">
+              @for (_ of [1, 2, 3, 4, 5]; track $index) {
+                <div class="flex items-center gap-3">
+                  <rt-skeleton class="h-8 w-8 rounded-full shrink-0" />
+                  <div class="flex flex-col gap-1.5 flex-1">
+                    <rt-skeleton class="h-3 w-2/3" />
+                    <rt-skeleton class="h-3 w-1/2" />
+                  </div>
+                </div>
+              }
+            </div>
+          } @else if (activityFeedResource.error()) {
+            <div class="px-4 py-6 flex flex-col items-center gap-1">
+              <lucide-angular [img]="AlertTriangle" [size]="16" class="text-red-400" />
+              <p class="text-xs text-red-400">Error al cargar actividad</p>
+            </div>
+          } @else {
+            <!-- scroll interno aquí -->
+            <div class="divide-y divide-neutral-100 overflow-y-auto flex-1 min-h-0">
+              @for (item of feedList(); track item.id) {
+                <div class="px-4 py-3 flex items-start gap-3">
+                  <rt-avatar [name]="item.collaboratorName" size="sm" />
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium truncate">{{ item.collaboratorName }}</p>
+                    <p class="text-xs rt-text-muted">
+                      {{ actionLabel(item.type) }} •
+                      <span class="font-medium">{{ item.locationLabel }}</span>
+                    </p>
+                  </div>
+                  <span class="text-[10px] rt-text-muted shrink-0 mt-0.5">
+                    {{ timeAgo(item.occurredAt) }}
+                  </span>
+                </div>
+              } @empty {
+                <div class="px-4 py-6 text-center">
+                  <p class="text-xs rt-text-muted">Sin actividad reciente</p>
+                </div>
+              }
+            </div>
+          }
+        </rt-card>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════
+       VISTA COLABORADOR
+  ════════════════════════════════════════ -->
+  @if (activeTab() === 'collaborator') {
+    <div class="flex flex-col gap-4 max-w-md mx-auto">
+      @if (routeResource.isLoading()) {
+        <rt-card>
+          <div class="flex flex-col gap-3 p-4">
+            <rt-skeleton class="h-4 w-1/3" />
+            <rt-skeleton class="h-5 w-2/3" />
+            <rt-skeleton class="h-2 w-full" />
+            <rt-skeleton class="h-10 w-full" />
+          </div>
+        </rt-card>
+      } @else if (routeResource.error()) {
+        <rt-card>
+          <div class="flex flex-col items-center gap-2 p-6 text-center">
+            <p class="text-sm rt-text-muted">No se pudo cargar la ruta de hoy.</p>
+            <rt-button variant="secondary" size="sm" (click)="routeResource.reload()">
+              Reintentar
+            </rt-button>
+          </div>
+        </rt-card>
+      } @else {
+        <!-- Estado online + ruta -->
+        <rt-card>
+          <div class="p-4">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted mb-0.5">
+                  Ruta de Hoy
+                </p>
+                <p class="text-base font-semibold">{{ routeToday()?.routeName }}</p>
+              </div>
+              <!-- Indicador offline -->
+              <div class="flex items-center gap-1.5">
+                @if (isOnline()) {
+                  <lucide-angular [img]="Wifi" [size]="15" class="text-green-500" />
+                  <span class="text-xs text-green-600 font-medium">Online</span>
+                } @else {
+                  <lucide-angular [img]="WifiOff" [size]="15" class="text-amber-500" />
+                  <span class="text-xs text-amber-600 font-medium"
+                    >{{ pendingSync() }} pendientes</span
+                  >
+                }
+              </div>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="mb-3">
+              <div class="flex justify-between text-xs rt-text-muted mb-1.5">
+                <span
+                  >{{ routeToday()?.progress?.completed }} de
+                  {{ routeToday()?.progress?.total }} paradas</span
+                >
+                <span class="font-semibold">{{ progressPercent() }}%</span>
+              </div>
+              <div class="h-2 w-full bg-neutral-100 rounded-full overflow-hidden">
+                <div
+                  class="h-full bg-amber-500 rounded-full transition-all duration-500"
+                  [style.width.%]="progressPercent()"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Botón acción principal -->
+            <rt-button variant="primary" class="w-full mt-2" (click)="onStartRoute()">
+              @if (routeToday()?.status === 'planned') {
+                <lucide-angular [img]="Play" [size]="16" /> Iniciar Ruta
+              } @else {
+                <lucide-angular [img]="RotateCw" [size]="16" /> Continuar Ruta
+              }
+            </rt-button>
+          </div>
+        </rt-card>
+        <!-- Toggle mapa / lista -->
+        <div class="flex gap-1 rt-bg-surface-secondary rounded-xl p-1 w-fit">
+          <button
+            type="button"
+            (click)="collaboratorView.set('list')"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
+            [class.bg-white]="collaboratorView() === 'list'"
+            [class.shadow-sm]="collaboratorView() === 'list'"
+            [class.rt-text-primary]="collaboratorView() === 'list'"
+            [class.rt-text-muted]="collaboratorView() !== 'list'"
+          >
+            <lucide-angular [img]="List" [size]="14" /> Lista
+          </button>
+          <button
+            type="button"
+            (click)="collaboratorView.set('map')"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
+            [class.bg-white]="collaboratorView() === 'map'"
+            [class.shadow-sm]="collaboratorView() === 'map'"
+            [class.rt-text-primary]="collaboratorView() === 'map'"
+            [class.rt-text-muted]="collaboratorView() !== 'map'"
+          >
+            <lucide-angular [img]="Map" [size]="14" /> Mapa
+          </button>
+        </div>
+        <!-- Vista Lista -->
+        @if (collaboratorView() === 'list') {
+          <rt-card>
+            <div class="divide-y divide-neutral-100">
+              @if (routeResource.isLoading()) {
+                @for (_ of [1, 2, 3, 4]; track $index) {
+                  <div class="px-4 py-3.5 flex items-center gap-3">
+                    <rt-skeleton class="h-7 w-7 rounded-full shrink-0" />
+                    <div class="flex flex-col gap-1.5 flex-1">
+                      <rt-skeleton class="h-3 w-1/2" />
+                      <rt-skeleton class="h-3 w-1/3" />
+                    </div>
+                  </div>
+                }
+              } @else {
+                @for (stop of routeToday()?.stops; track stop.id) {
+                  <div
+                    class="px-4 py-3.5 flex items-center gap-3 transition-colors"
+                    [class.opacity-50]="stop.status === 'completed'"
+                  >
+                    <!-- Número / check -->
+                    <div
+                      class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
+                      [class.bg-green-100]="stop.status === 'completed'"
+                      [class.text-green-600]="stop.status === 'completed'"
+                      [class.rt-bg-surface-secondary]="stop.status === 'pending'"
+                      [class.rt-text-muted]="stop.status === 'pending'"
+                    >
+                      @switch (stop.status) {
+                        @case ('completed') {
+                          <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
+                        }
+                        @case ('alert') {
+                          <!-- Fue pero con problema -->
+                          <lucide-angular [img]="AlertTriangle" [size]="14" class="text-red-500" />
+                        }
+                        @default {
+                          {{ stop.order }}
+                        }
+                      }
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                      <!-- nombre viene del waypoint ahora -->
+                      <p class="text-sm font-medium truncate">{{ stop.waypoint.name }}</p>
+                      <p class="text-xs rt-text-muted truncate">{{ stop.waypoint.address }}</p>
+
+                      <!-- Razón de fallo si existe -->
+                      @if (stop.status === 'alert' && stop.visit?.failureReason) {
+                        <p class="text-xs text-red-500 truncate">{{ stop.visit?.failureReason }}</p>
+                      }
+                    </div>
+
+                    @if (stop.status === 'pending') {
+                      <rt-button variant="ghost" size="sm" (click)="onVisitStop(stop.id)">
+                        <lucide-angular [img]="ChevronRight" [size]="16" />
+                      </rt-button>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </rt-card>
+        }
+
+        <!-- Vista Mapa -->
+        @if (collaboratorView() === 'map') {
+          <rt-card>
+            <div class="relative h-96 overflow-hidden rounded-xl">
+              @if (adaptedStops().length === 0) {
+                <div class="h-full flex items-center justify-center">
+                  <p class="text-xs rt-text-muted">Sin paradas disponibles</p>
+                </div>
+              } @else {
+                @defer {
+                  <app-route-map
+                    [stops]="adaptedStops()"
+                    [completedStopIds]="completedStopIds()"
+                    [focusStopId]="selectedStopId()"
+                    [showPolyline]="false"
+                    style="height: 100%; display: block"
+                  />
+                } @placeholder {
+                  <div class="h-full bg-neutral-800 flex items-center justify-center">
+                    <p class="text-xs text-neutral-500">Cargando mapa...</p>
+                  </div>
+                }
+              }
+            </div>
+          </rt-card>
+        }
       }
     </div>
   }

@@ -9,6 +9,7 @@ import { DialogRef } from '../../../../shared/dialog/dialog-ref';
 import { DIALOG_DATA } from '../../../../shared/dialog/dialog.tokens';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { VisitService } from '../../../visits/service/visit.service';
 
 @Component({
   selector: 'app-audit-map-dialog',
@@ -23,13 +24,13 @@ export class AuditMapDialog {
   protected readonly Navigation = Navigation;
 
   // 2. Servicios
-  private readonly reportsService = inject(ReportsService);
+  private readonly visitService = inject(VisitService);
   protected readonly dialogRef = inject(DialogRef);
   private readonly visitId = inject<string>(DIALOG_DATA);
 
   // 3. Resources
   readonly mapResource = rxResource({
-    stream: () => this.reportsService.getAuditMap(this.visitId),
+    stream: () => this.visitService.getAuditMap(this.visitId),
   });
 
   // 5. Computeds para SVG (viewBox 200x200, centro = cliente)

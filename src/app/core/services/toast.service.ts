@@ -5,7 +5,6 @@ const DEFAULT_DURATION = 4000;
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-
   // #region State
 
   readonly toasts = signal<Toast[]>([]);
@@ -31,7 +30,7 @@ export class ToastService {
   }
 
   dismiss(id: string): void {
-    this.toasts.update(current => current.filter(t => t.id !== id));
+    this.toasts.update((current) => current.filter((t) => t.id !== id));
   }
 
   // #endregion
@@ -39,8 +38,13 @@ export class ToastService {
   // #region Private
 
   #add(toast: Omit<Toast, 'id'>): string {
+    const isDuplicate = this.toasts().some(
+      (t) =>
+        t.type === toast.type && t.title === toast.title && t.description === toast.description,
+    );
+    if (isDuplicate) return '';
     const id = crypto.randomUUID();
-    this.toasts.update(current => [...current, { ...toast, id }]);
+    this.toasts.update((current) => [...current, { ...toast, id }]);
 
     if (!toast.description) {
       setTimeout(() => this.dismiss(id), toast.duration ?? DEFAULT_DURATION);

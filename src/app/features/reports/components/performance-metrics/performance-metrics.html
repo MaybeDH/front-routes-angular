@@ -61,15 +61,49 @@
 
   <!-- Loading / Error -->
   @if (isLoading()) {
-    <rt-alert variant="info">Cargando métricas...</rt-alert>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      @for (_ of [1, 2, 3, 4]; track $index) {
+        <rt-card class="block">
+          <div class="flex flex-col gap-2 px-4 py-4">
+            <rt-skeleton class="h-3 w-2/3" />
+            <rt-skeleton class="h-8 w-1/2" />
+            <rt-skeleton class="h-3 w-1/3" />
+          </div>
+        </rt-card>
+      }
+    </div>
+
+    <!-- Loading — Gráfico + Distribución skeleton -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <rt-card class="block lg:col-span-2">
+        <div class="flex flex-col gap-3 px-4 py-4">
+          <rt-skeleton class="h-4 w-1/4" />
+          <rt-skeleton class="h-3 w-1/3" />
+          <rt-skeleton class="h-40 w-full" />
+        </div>
+      </rt-card>
+
+      <rt-card class="block">
+        <div class="flex flex-col gap-4 px-4 py-4">
+          <rt-skeleton class="h-4 w-1/2" />
+          <rt-skeleton class="h-12 w-1/3 mx-auto" />
+          @for (_ of [1, 2, 3]; track $index) {
+            <div class="flex flex-col gap-1">
+              <rt-skeleton class="h-3 w-full" />
+              <rt-skeleton class="h-2 w-full" />
+            </div>
+          }
+        </div>
+      </rt-card>
+    </div>
   }
 
-  @if (kpisResource.error()) {
+  @if (!isLoading() && kpisResource.error()) {
     <rt-alert variant="danger">Error al cargar los KPIs. Intenta nuevamente.</rt-alert>
   }
 
   <!-- KPI Cards -->
-  @if (kpis(); as k) {
+  @if (kpisResource.hasValue() && kpis(); as k) {
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <rt-card class="block">
         <div class="flex flex-col gap-1 px-4 py-4">
@@ -111,103 +145,109 @@
         </div>
       </rt-card>
     </div>
+    @if (kpisResource.hasValue()) {
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <!-- Barras SVG -->
+        <rt-card class="block lg:col-span-2">
+          <div class="px-4 pt-4 pb-4">
+            <p class="text-sm font-semibold">Distribución de Visitas</p>
+            <p class="text-xs text-neutral-400 mb-4">
+              Desglose por estado del período seleccionado
+            </p>
 
-    <!-- Gráfico de barras + Distribución de fallos -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <!-- Barras SVG -->
-      <rt-card class="block lg:col-span-2">
-        <div class="px-4 pt-4 pb-4">
-          <p class="text-sm font-semibold">Distribución de Visitas</p>
-          <p class="text-xs text-neutral-400 mb-4">Desglose por estado del período seleccionado</p>
-
-          @if (showEmptyChart()) {
-            <div class="flex items-center justify-center h-40 text-xs text-neutral-400">
-              Sin visitas en el período seleccionado
-            </div>
-          } @else {
-            <div class="w-full h-48" #chartContainer>
-              <svg
-                [attr.viewBox]="'0 0 ' + svgWidth + ' ' + (svgHeight + 36)"
-                preserveAspectRatio="xMidYMid meet"
-                class="w-full h-full"
-                aria-label="Gráfico de distribución de visitas"
-              >
-                @for (rect of chartRects(); track rect.label) {
-                  <rect
-                    [attr.x]="rect.x"
-                    [attr.y]="rect.y"
-                    [attr.width]="rect.barWidth"
-                    [attr.height]="rect.barHeight"
-                    [attr.class]="rect.value === 0 ? 'fill-neutral-700' : rect.colorClass"
-                    rx="3"
-                  />
-                  <text
-                    [attr.x]="rect.x + rect.barWidth / 2"
-                    [attr.y]="rect.y - 4"
-                    text-anchor="middle"
-                    font-size="10"
-                    class="fill-neutral-500 font-semibold"
-                  >
-                    {{ rect.value }}
-                  </text>
-                  <text
-                    [attr.x]="rect.x + rect.barWidth / 2"
-                    [attr.y]="svgHeight + 16"
-                    text-anchor="middle"
-                    class="fill-neutral-400"
-                    font-size="10"
-                  >
-                    {{ rect.label }}
-                  </text>
-                }
-              </svg>
-            </div>
-          }
-        </div>
-      </rt-card>
-
-      <!-- Distribución de fallos -->
-      <rt-card class="block">
-        <div class="px-4 pt-4 pb-4 flex flex-col gap-4">
-          <div>
-            <p class="text-sm font-semibold">Distribución de Fallos</p>
-            <p class="text-xs text-neutral-400">Clasificación de visitas no exitosas</p>
+            @if (showEmptyChart()) {
+              <div class="flex items-center justify-center h-40 text-xs text-neutral-400">
+                Sin visitas en el período seleccionado
+              </div>
+            } @else {
+              <div class="w-full h-48" #chartContainer>
+                <svg
+                  [attr.viewBox]="'0 0 ' + svgWidth() + ' ' + (svgHeight + 36)"
+                  preserveAspectRatio="xMidYMid meet"
+                  class="w-full h-full"
+                  aria-label="Gráfico de distribución de visitas"
+                >
+                  @for (rect of chartRects(); track rect.label) {
+                    <rect
+                      [attr.x]="rect.x"
+                      [attr.y]="rect.y"
+                      [attr.width]="rect.barWidth"
+                      [attr.height]="rect.barHeight"
+                      [attr.class]="rect.value === 0 ? 'fill-neutral-700' : rect.colorClass"
+                      rx="3"
+                    />
+                    <text
+                      [attr.x]="rect.x + rect.barWidth / 2"
+                      [attr.y]="rect.y - 4"
+                      text-anchor="middle"
+                      font-size="10"
+                      class="fill-neutral-500 font-semibold"
+                    >
+                      {{ rect.value }}
+                    </text>
+                    <text
+                      [attr.x]="rect.x + rect.barWidth / 2"
+                      [attr.y]="svgHeight + 16"
+                      text-anchor="middle"
+                      class="fill-neutral-400"
+                      font-size="10"
+                    >
+                      {{ rect.label }}
+                    </text>
+                  }
+                </svg>
+              </div>
+            }
           </div>
+        </rt-card>
 
-          <div class="flex flex-col items-center py-2">
-            <span class="text-4xl font-bold">{{ k.totalFailed }}</span>
-            <span class="text-xs text-neutral-400 mt-0.5">Total fallos</span>
-          </div>
+        <!-- Distribución de fallos -->
+        <rt-card class="block">
+          <div class="px-4 pt-4 pb-4 flex flex-col gap-4">
+            <div>
+              <p class="text-sm font-semibold">Distribución de Fallos</p>
+              <p class="text-xs text-neutral-400">Clasificación de visitas no exitosas</p>
+            </div>
+            @if (kpis(); as k) {
+              <div class="flex flex-col items-center py-2">
+                <span class="text-4xl font-bold">{{ k.totalFailed }}</span>
+                <span class="text-xs text-neutral-400 mt-0.5">Total fallos</span>
+              </div>
+            }
 
-          @if (incidences().length === 0) {
-            <p class="text-xs text-neutral-400 text-center py-4">Sin fallos en el período 🎉</p>
-          } @else {
-            <div class="flex flex-col gap-3">
-              @for (inc of incidences(); track inc.label) {
-                <div class="flex flex-col gap-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="inc.bg"></span>
-                      <div class="min-w-0">
-                        <p class="text-xs font-semibold leading-tight truncate">{{ inc.label }}</p>
-                        <p class="text-xs text-neutral-400 leading-tight truncate">
-                          {{ inc.sublabel }}
-                        </p>
+            @if (incidences().length === 0) {
+              <p class="text-xs text-neutral-400 text-center py-4">Sin fallos en el período 🎉</p>
+            } @else {
+              <div class="flex flex-col gap-3">
+                @for (inc of incidences(); track inc.label) {
+                  <div class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="inc.bg"></span>
+                        <div class="min-w-0">
+                          <p class="text-xs font-semibold leading-tight truncate">
+                            {{ inc.label }}
+                          </p>
+                          <p class="text-xs text-neutral-400 leading-tight truncate">
+                            {{ inc.sublabel }}
+                          </p>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <p class="text-xs font-bold">{{ inc.percent }}%</p>
+                        <p class="text-xs text-neutral-400">{{ inc.cases }} casos</p>
                       </div>
                     </div>
-                    <div class="text-right shrink-0">
-                      <p class="text-xs font-bold">{{ inc.percent }}%</p>
-                      <p class="text-xs text-neutral-400">{{ inc.cases }} casos</p>
-                    </div>
+                    <rt-progress [value]="inc.percent" [variant]="inc.progressVariant" size="sm" />
                   </div>
-                  <rt-progress [value]="inc.percent" [variant]="inc.progressVariant" size="sm" />
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </rt-card>
-    </div>
+                }
+              </div>
+            }
+          </div>
+        </rt-card>
+      </div>
+    }
+    <!-- Gráfico de barras + Distribución de fallos -->
   }
 
   <app-visit-proofs-table />
