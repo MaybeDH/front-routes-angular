@@ -1,21 +1,34 @@
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
-import { form, FormField, required, minLength } from '@angular/forms/signals';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { form, FormField, required, minLength, validate, pattern } from '@angular/forms/signals';
 import { WaypointService } from '../../services/waypoints.service';
 import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
 import { catchError, map, of, tap } from 'rxjs';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
-import { LucideAngularModule, Save } from 'lucide-angular';
+import { ArrowLeft, LucideAngularModule, Save } from 'lucide-angular';
 import {
   LocationPicker,
   LatLng,
 } from '../../../../shared/components/maps/location-picker/location-picker';
+import { ToastService } from '../../../../core/services/toast.service';
+import { RtButton } from "../../../../shared/components/rt-button/rt-button";
+import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, LucideAngularModule, LocationPicker],
+  imports: [FormField, LucideAngularModule, LocationPicker, RtButton, RtInput],
   templateUrl: './waypoint.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
       display: block;
@@ -26,13 +39,19 @@ import {
   },
 })
 export default class Waypoint {
+  // #region Services
   private readonly waypointService = inject(WaypointService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+  // #endregion Services
 
-  public readonly Save = Save;
-
+  // #region Icons
+  protected readonly Save = Save;
+  protected readonly ArrowLeft = ArrowLeft;
+  // #endregion
   protected readonly visitFrequencyLabelsList = Object.values(VisitFrequency).map((value) => ({
     value,
     label: VisitFrequencyLabel[value],
@@ -55,13 +74,18 @@ export default class Waypoint {
   protected waypointForm = form(this.model, (path) => {
     required(path.name, { message: 'Nombre es requerido' });
     minLength(path.name, 3);
-    required(path.address, { message: 'Dirección es requerida' });
-    minLength(path.address, 5);
-    required(path.latitude, { message: 'Latitud es requerida' });
-    required(path.longitude, { message: 'Longitud es requerida' });
+    validate(path.latitude, (ctx) =>
+      ctx.value() === 0 ? [{ kind: 'required', message: 'Latitud es requerida' }] : [],
+    );
+    validate(path.longitude, (ctx) =>
+      ctx.value() === 0 ? [{ kind: 'required', message: 'Longitud es requerida' }] : [],
+    );
+    pattern(path.contactPhone, /^\+591\s?[2-9]\d{7}$/, {
+      message: 'Formato inválido. Ej: +591 71234567',
+    });
   });
 
-  protected waypoint = rxResource({
+  protected waypointResource = rxResource({
     params: () => ({ id: this.waypointId() }),
     stream: ({ params }) => {
       if (!params.id || params.id === '0') {
@@ -69,29 +93,26 @@ export default class Waypoint {
       }
 
       return this.waypointService.getById(params.id).pipe(
-        map((result) => result.data),
-        tap((waypoint) => {
-          this.model.set({
-            ...this.model(),
-            name: waypoint.name,
-            address: waypoint.address,
-            latitude: waypoint.location.coordinates[1],
-            longitude: waypoint.location.coordinates[0],
-            contactName: waypoint.contactName ?? '',
-            contactPhone: waypoint.contactPhone ?? '',
-            zone: waypoint.zone ?? '',
-            visitFrequency: waypoint.visitFrequency as VisitFrequency,
-            notes: waypoint.notes ?? '',
-          });
-        }),
-        catchError(() => {
-          this.goBack();
-          return of(null);
+        tap({
+          next: (waypoint) => {
+            this.model.set({
+              ...this.model(),
+              name: waypoint.name,
+              address: waypoint.address,
+              latitude: waypoint.location.coordinates[1],
+              longitude: waypoint.location.coordinates[0],
+              contactName: waypoint.contactName ?? '',
+              contactPhone: waypoint.contactPhone ?? '',
+              zone: waypoint.zone ?? '',
+              visitFrequency: waypoint.visitFrequency as VisitFrequency,
+              notes: waypoint.notes ?? '',
+            });
+          },
+          error: () => this.goBack(),
         }),
       );
     },
   });
-
   protected initialLocation = computed<LatLng | null>(() => {
     const { latitude, longitude } = this.model();
     if (!latitude || !longitude) return null;
@@ -108,9 +129,8 @@ export default class Waypoint {
 
   protected onSubmit(event: Event) {
     event.preventDefault();
-    if (this.waypointForm().invalid()) {
-      return;
-    }
+    this.markAllFieldsAsTouched();
+    if (this.waypointForm().invalid()) return;
     const waypointId = this.waypointId();
 
     if (!waypointId || waypointId === '0') {
@@ -119,18 +139,30 @@ export default class Waypoint {
       this.updateWaypoint(waypointId);
     }
   }
-
-  protected goBack() {
+  protected goBack(): void {
     this.router.navigate(['/waypoint/search-waypoint'], { relativeTo: this.route });
+  }
+  private markAllFieldsAsTouched(): void {
+    const f = this.waypointForm;
+    f.name().markAsTouched();
+    f.latitude().markAsTouched();
+    f.longitude().markAsTouched();
+    f.address().markAsTouched();
+    f.contactName().markAsTouched();
+    f.contactPhone().markAsTouched();
+    f.zone().markAsTouched();
+    f.visitFrequency().markAsTouched();
+    f.notes().markAsTouched();
+    this.cdr.markForCheck();
   }
 
   private buildDto(): CreateWaypointDto {
     const data = this.model();
     return {
       name: data.name,
-      address: data.address,
       latitude: Number(Number(data.latitude).toFixed(8)),
       longitude: Number(Number(data.longitude).toFixed(8)),
+      ...(data.address && { address: data.address }),
       ...(data.contactName && { contactName: data.contactName }),
       ...(data.contactPhone && { contactPhone: data.contactPhone }),
       ...(data.zone && { zone: data.zone }),
@@ -143,9 +175,9 @@ export default class Waypoint {
       .save(this.buildDto())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.goBack(),
-        error: (err) => {
-          // mostrar toast/snackbar con el error
+        next: () => {
+          this.toast.success('Cliente guardado', 'El cliente fue creado correctamente.');
+          this.goBack();
         },
       });
   }
@@ -155,9 +187,9 @@ export default class Waypoint {
       .update(id, this.buildDto())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.goBack(),
-        error: (err) => {
-          // mostrar toast/snackbar con el error
+        next: () => {
+          this.toast.success('Cliente actualizado', 'El cliente fue actualizado correctamente.');
+          this.goBack();
         },
       });
   }

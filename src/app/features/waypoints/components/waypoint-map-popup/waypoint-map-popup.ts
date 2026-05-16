@@ -30,8 +30,7 @@ export class WaypointMapPopup {
 
       this.marker = L.marker([lat, lng]).addTo(this.map);
 
-      this.marker.bindPopup(`<b>${waypoint.name}</b><br>${waypoint.address}`).openPopup();
-
+      this.marker.bindPopup(`<b>${waypoint.name}</b>${waypoint.address ? '<br>' + waypoint.address : ''}`).openPopup();
       this.map.setView([lat, lng], 15);
     });
   }

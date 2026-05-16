@@ -4,15 +4,11 @@
 
 <section class="w-full px-rt-md sm:px-rt-lg lg:px-rt-xl">
   <div
-    class="pt-rt-lg pb-rt-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
+    class="pt-rt-lg pb-rt-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
   >
     <div>
-      <h1 class="text-rt-xl sm:text-rt-2xl lg:text-rt-3xl font-rt-bold leading-rt-tight">
-        Gestión de Clientes
-      </h1>
-      <p class="text-rt-xs sm:text-rt-sm rt-text-muted mt-0.5">
-        Administra de manera fácil tus rutas
-      </p>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">Gestión de Puntos de Venta</h1>
+      <p class="text-sm text-(--rt-text-muted)">Administra tu cartera de clientes</p>
     </div>
 
     <rt-button variant="primary" (click)="navigateTo()">
@@ -62,7 +58,7 @@
   }
 
   @if (!loading && !error) {
-    @let waypoints = waypointsResource.value()?.data?.items || [];
+    @let waypoints = waypointsResource.value()?.items || [];
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-rt-md pb-rt-xl">
       @for (waypoint of waypoints; track waypoint.id) {
         <rt-card>
@@ -145,7 +141,7 @@
       }
     </div>
 
-    <rt-paginator [pagination]="pagination()" (pageChange)="onPageChange($event)" />
+    <rt-paginator [pagination]="pagination() ?? undefined" (pageChange)="onPageChange($event)" />
   }
 </section>
 
