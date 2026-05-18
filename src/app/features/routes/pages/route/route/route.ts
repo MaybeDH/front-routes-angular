@@ -9,9 +9,9 @@ import {
 } from '@angular/core';
 import { form, minLength, required, FormField } from '@angular/forms/signals';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, map, of, tap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideAngularModule, Plus, Sparkle, X } from 'lucide-angular';
+import { ArrowLeft, LucideAngularModule, Plus, Save, Sparkle, X } from 'lucide-angular';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../../shared/components/rt-input/rt-input';
 import { RouteTemplateService } from '../../../services/route-template.service';
@@ -24,10 +24,11 @@ import { CreateRouteTemplateDto } from '../../../models/route-template/dtos/requ
 import { DialogService } from '../../../../../shared/dialog/dialog.service';
 import { AddWaypointsToRouteTemplateDialog } from './components/add-waypoints-to-route-template-dialog/add-waypoints-to-route-template-dialog';
 import { AddWaypointsToRouteTemplateDialogData } from './components/add-waypoints-to-route-template-dialog/interfaces/add-stops-dialog-data.interface';
+import { RtBadge } from '../../../../../shared/components/rt-badge/rt-badge';
 
 @Component({
   selector: 'route-page',
-  imports: [FormField, RtButton, RtInput, LucideAngularModule],
+  imports: [FormField, RtButton, RtInput, LucideAngularModule, RtBadge],
   templateUrl: './route.html',
   styles: `
     :host {
@@ -54,6 +55,9 @@ export default class Route {
   protected readonly Plus = Plus;
   protected readonly Sparkle = Sparkle;
   protected readonly X = X;
+  protected readonly ArrowLeft = ArrowLeft;
+  protected readonly Save = Save;
+
   //#endregion Icons
 
   protected model = signal({
@@ -62,6 +66,7 @@ export default class Route {
     notes: '',
     isActive: true,
     waypointIds: [] as string[],
+    waypointChips: [] as { id: string; name: string; address: string }[], // ← nuevo
   });
 
   protected routeForm = form(this.model, (path) => {
@@ -89,6 +94,13 @@ export default class Route {
             name: route.name,
             scheduledDays: route.scheduledDays,
             notes: route.notes ?? '',
+            waypointIds: route.stops.map((stop) => stop.waypointId),
+            waypointChips: route.stops.map((s) => ({
+              // ← nuevo
+              id: s.waypointId,
+              name: s.waypoint.name,
+              address: s.waypoint.address,
+            })),
           });
         }),
         catchError(() => {
@@ -135,30 +147,39 @@ export default class Route {
   }
 
   protected openAddWaypointsDialog(): void {
-    const routeTemplateId = this.routeId() == '0' ? undefined : this.routeId();
+    const routeTemplateId = this.routeId() === '0' ? undefined : this.routeId();
 
     const ref = this.#dialogService.open<AddWaypointsToRouteTemplateDialogData, string[]>(
       AddWaypointsToRouteTemplateDialog,
       {
-        data: { routeId: routeTemplateId },
+        data: {
+          routeId: routeTemplateId,
+          preselected: this.model().waypointChips, // ← nuevo
+        },
       },
     );
 
-    ref.onClose((selectedWaypointIds) => {
-      console.log({ selectedWaypointIds });
-      if (selectedWaypointIds && selectedWaypointIds.length > 0) {
+    ref.onClose((selectedIds) => {
+      if (selectedIds != null) {
         this.model.update((m) => ({
           ...m,
-          waypointIds: [...(m.waypointIds ?? []), ...selectedWaypointIds],
+          waypointIds: selectedIds,
+          // waypointChips se actualizará cuando el backend confirme — o podemos reconstruirlo
         }));
       }
     });
   }
 
-  //#region Private Methods
-  private buildDto(): CreateRouteTemplateDto {
-    const data = this.model();
+  removeWaypoint(id: string): void {
+    this.model.update((m) => ({
+      ...m,
+      waypointIds: m.waypointIds.filter((wId) => wId !== id),
+    }));
+  }
 
+  //#region Private Methods
+  private buildCreateDto() {
+    const data = this.model();
     return {
       name: data.name,
       scheduledDays: data.scheduledDays,
@@ -168,9 +189,19 @@ export default class Route {
     };
   }
 
+  private buildUpdateDto() {
+    const data = this.model();
+    return {
+      name: data.name,
+      scheduledDays: data.scheduledDays,
+      notes: data.notes || '',
+      isActive: data.isActive,
+      // sin waypointIds — va por separado en PUT /stops
+    };
+  }
   private save() {
     this.routeTemplateService
-      .createRouteTemplate(this.buildDto())
+      .createRouteTemplate(this.buildCreateDto())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -187,14 +218,18 @@ export default class Route {
     if (!id) return;
 
     this.routeTemplateService
-      .updateRouteTemplate(id, this.buildDto())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .updateRouteTemplate(id, this.buildUpdateDto())
+      .pipe(
+        switchMap(() =>
+          this.routeTemplateService.replaceStopsRouteTemplate(id, {
+            waypointIds: this.model().waypointIds,
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.goBack(),
-        error: (err) => {
-          console.error('Error al actualizar:', err);
-          // mostrar toast/snackbar con el error
-        },
+        error: (err) => console.error('Error al actualizar:', err),
       });
   }
   //#endregion Private Methods
