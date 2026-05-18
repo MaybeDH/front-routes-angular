@@ -23,6 +23,7 @@ import { VisitStatus } from '../../../../models/visits/enums/status-visit.enum';
 import { ToastService } from '../../../../core/services/toast.service';
 import { tap } from 'rxjs';
 import { HistoryVisits } from '../../../../models/visits/history-visit.response';
+import DetailVisit from "./detail-visit/detail-visit";
 
 const STATUS_CONFIG: Record<VisitStatus, { label: string; variant: RtBadgeVariant }> = {
   completed: { label: 'Exitosa', variant: 'success' },
@@ -40,7 +41,7 @@ const BORDER_CLASS: Record<VisitStatus, string> = {
 
 @Component({
   selector: 'app-visit',
-  imports: [DatePipe, NgClass, RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, Filter],
+  imports: [DatePipe, NgClass, RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, Filter, DetailVisit],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './visit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

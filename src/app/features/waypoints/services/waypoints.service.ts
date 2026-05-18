@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -10,14 +10,12 @@ import {
 import { Waypoint, ClientFilters } from '../../../models/waypoint/waypoint.model';
 import { CreateWaypointDto } from '../../../models/waypoint/dtos/create-waypoint.dto';
 import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
-import { HttpService } from '../../../core/services/http.service';
 
 const baseUrl = `${environment.baseUrl}/wayPoint`;
 
 @Injectable({ providedIn: 'root' })
 export class WaypointService {
   private readonly http = inject(HttpClient);
-  readonly https = inject(HttpService);
 
   public getAll(): Observable<ApiSuccessResponse<Waypoint[]>> {
     return this.http.get<ApiSuccessResponse<Waypoint[]>>(`${baseUrl}`);
@@ -47,14 +45,20 @@ export class WaypointService {
   }
 
   public save(dto: CreateWaypointDto): Observable<ApiSuccessResponse<Waypoint>> {
-    return this.https.post<ApiSuccessResponse<Waypoint>>(`${baseUrl}`, dto);
+    return this.http.post<ApiSuccessResponse<Waypoint>>(`${baseUrl}`, dto, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 
   public update(id: string, dto: CreateWaypointDto): Observable<ApiSuccessResponse<Waypoint>> {
-    return this.https.put<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, dto);
+    return this.http.put<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, dto, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 
   public delete(id: string): Observable<ApiSuccessResponse<null>> {
-    return this.https.delete<ApiSuccessResponse<null>>(`${baseUrl}/${id}`);
+    return this.http.delete<ApiSuccessResponse<null>>(`${baseUrl}/${id}`, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 }

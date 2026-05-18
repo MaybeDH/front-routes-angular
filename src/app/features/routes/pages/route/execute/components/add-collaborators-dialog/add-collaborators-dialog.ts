@@ -37,7 +37,7 @@ export class AddCollaboratorsDialog {
 
   protected availableCollaborators = rxResource({
     stream: () => {
-      return this.userService.getCollaborators().pipe(map((resp) => resp));
+      return this.userService.getCollaborators();
     },
   });
 

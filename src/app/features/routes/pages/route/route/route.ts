@@ -20,7 +20,6 @@ import {
   WeekDayFilterOption,
   WeekDayLabels,
 } from '../../../../../models/enums/week-day.enum';
-import { CreateRouteTemplateDto } from '../../../models/route-template/dtos/request/create-route-template.dto';
 import { DialogService } from '../../../../../shared/dialog/dialog.service';
 import { AddWaypointsToRouteTemplateDialog } from './components/add-waypoints-to-route-template-dialog/add-waypoints-to-route-template-dialog';
 import { AddWaypointsToRouteTemplateDialogData } from './components/add-waypoints-to-route-template-dialog/interfaces/add-stops-dialog-data.interface';
