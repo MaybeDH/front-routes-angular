@@ -5,7 +5,10 @@ import { Observable } from 'rxjs';
 import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
 import { RouteTemplateResponse } from '../models/route-template/dtos/response/route-template.response';
 import { RouteTemplateStopResponse } from '../models/route-template/dtos/response/route-template-stop.response';
-import { RouteTemplateByIdResponse } from '../models/route-template/dtos/response/route-template-by-id.response';
+import {
+  RouteTemplateByIdResponse,
+  Stop,
+} from '../models/route-template/dtos/response/route-template-by-id.response';
 import { CreateRouteTemplateDto } from '../models/route-template/dtos/request/create-route-template.dto';
 import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
 import { RouteTemplateLiteResponse } from '../models/route-template/dtos/response/route-template-lite.response';
@@ -68,9 +71,21 @@ export class RouteTemplateService {
     routeTemplateId: string,
     updateRouteTemplateDto: Partial<CreateRouteTemplateDto>,
   ): Observable<ApiSuccessResponse<{ id: string }>> {
-    return this.http.put<ApiSuccessResponse<{ id: string }>>(
+    return this.http.patch<ApiSuccessResponse<{ id: string }>>(
       `${baseUrl}/${routeTemplateId}`,
       updateRouteTemplateDto,
+    );
+  }
+
+  public replaceStopsRouteTemplate(
+    routeTemplateId: string,
+    waypointsId: { waypointIds: string[] },
+  ): Observable<ApiSuccessResponse<Stop[]>> {
+    console.log('se estan reemplazandoparadas');
+
+    return this.http.put<ApiSuccessResponse<Stop[]>>(
+      `${baseUrl}/${routeTemplateId}/stops`,
+      waypointsId,
     );
   }
 

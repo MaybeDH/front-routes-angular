@@ -30,7 +30,9 @@ export class AddWaypointsToRouteTemplateDialog {
   readonly MapPinPlusInsideIcon = MapPinPlusInsideIcon;
   readonly XIcon = XIcon;
 
-  protected readonly selected = signal<AvailableWaypoint[]>([]);
+  protected readonly selected = signal<AvailableWaypoint[]>(
+    (this.data.preselected ?? []) as AvailableWaypoint[],
+  );
   protected readonly searchQuery = signal('');
   protected readonly saving = signal(false);
 

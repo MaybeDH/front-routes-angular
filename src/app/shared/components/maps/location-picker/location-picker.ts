@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   input,
   output,
   signal,
@@ -88,13 +89,24 @@ export class LocationPicker {
   }
 
   // ── Acciones ───────────────────────────────────────────────────────────────
-
+  constructor() {
+    effect(() => {
+      const initial = this.initialLocation();
+      if (initial && !this.selectedLocation()) {
+        this.selectedLocation.set(initial);
+      }
+    });
+  }
   openDialog(): void {
     this.dialogOpen.set(true);
-    // El `@defer` necesita un tick para renderizar el mapa antes de mostrarlo.
-    setTimeout(() => this.dialogRef().nativeElement.showModal(), 0);
+    setTimeout(() => {
+      this.dialogRef().nativeElement.showModal();
+      // Solo captar GPS si no hay ubicación inicial (creación) ni seleccionada
+      if (!this.initialLocation() && !this.selectedLocation()) {
+        this.useMyLocation();
+      }
+    }, 0);
   }
-
   closeDialog(): void {
     this.dialogRef().nativeElement.close();
   }

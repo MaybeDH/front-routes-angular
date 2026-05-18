@@ -23,6 +23,7 @@ import { PageChangeEvent } from '../../../../shared/components/rt-paginator/inte
 import { debounceTime, distinctUntilChanged, tap } from 'rxjs';
 import { DialogService } from '../../../../shared/dialog/dialog.service';
 import { DialogVariant } from '../../../../shared/dialog/dialog.models';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-search-waypoint',
@@ -36,6 +37,8 @@ export default class SearchWaypoint {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly waypointsService = inject(WaypointService);
+  private readonly toast = inject(ToastService);
+
   private readonly destroyRef = inject(DestroyRef);
 
   // Lucide icons
@@ -75,7 +78,9 @@ export default class SearchWaypoint {
       }),
   });
 
-  protected pagination = computed(() => this.waypointsResource.value()?.data);
+  protected readonly pagination = computed(() =>
+    this.waypointsResource.hasValue() ? (this.waypointsResource.value() ?? null) : null,
+  );
 
   selectedWaypoint = signal<Waypoint | null>(null);
 
@@ -114,7 +119,10 @@ export default class SearchWaypoint {
           this.waypointsService
             .delete(waypointId)
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() => this.waypointsResource.reload());
+            .subscribe(() => {
+              this.toast.success('Cliente eliminado', 'El cliente fue eliminado correctamente.');
+              this.waypointsResource.reload();
+            });
         }
       });
   }

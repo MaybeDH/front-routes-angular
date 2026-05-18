@@ -17,7 +17,7 @@ export class UserService {
   }
   public getCollaborators(): Observable<Collaborator[]> {
     return this.http
-      .get<ApiSuccessResponse<Collaborator[]>>(`${baseUrl}`, {
+      .get<ApiSuccessResponse<Collaborator[]>>(`${baseUrl}/collaborators`, {
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })
       .pipe(map((response) => response.data));

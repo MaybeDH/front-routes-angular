@@ -1,10 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
+import {
+  ApiPaginatedResponse,
+  ApiSuccessResponse,
+  PaginatedData,
+} from '../../../models/api-response.model';
 import { Waypoint, ClientFilters } from '../../../models/waypoint/waypoint.model';
 import { CreateWaypointDto } from '../../../models/waypoint/dtos/create-waypoint.dto';
+import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
 
 const baseUrl = `${environment.baseUrl}/wayPoint`;
 
@@ -16,31 +21,44 @@ export class WaypointService {
     return this.http.get<ApiSuccessResponse<Waypoint[]>>(`${baseUrl}`);
   }
 
-  public filter(filters: ClientFilters): Observable<ApiPaginatedResponse<Waypoint>> {
-    return this.http.get<ApiPaginatedResponse<Waypoint>>(`${baseUrl}/filter`, {
-      params: {
-        page: filters.page ?? 1,
-        limit: filters.limit ?? 10,
-        ...(filters.search && { search: filters.search }),
-        ...(filters.zone && { zone: filters.zone }),
-        ...(filters.visitFrequency && { visitFrequency: filters.visitFrequency }),
-      },
-    });
+  public filter(filters: ClientFilters): Observable<PaginatedData<Waypoint>> {
+    return this.http
+      .get<ApiPaginatedResponse<Waypoint>>(`${baseUrl}/filter`, {
+        params: {
+          page: filters.page ?? 1,
+          limit: filters.limit ?? 10,
+          ...(filters.search && { search: filters.search }),
+          ...(filters.zone && { zone: filters.zone }),
+          ...(filters.visitFrequency && { visitFrequency: filters.visitFrequency }),
+        },
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 
-  public getById(id: string): Observable<ApiSuccessResponse<Waypoint>> {
-    return this.http.get<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`);
+  public getById(id: string): Observable<Waypoint> {
+    return this.http
+      .get<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 
   public save(dto: CreateWaypointDto): Observable<ApiSuccessResponse<Waypoint>> {
-    return this.http.post<ApiSuccessResponse<Waypoint>>(`${baseUrl}`, dto);
+    return this.http.post<ApiSuccessResponse<Waypoint>>(`${baseUrl}`, dto, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 
   public update(id: string, dto: CreateWaypointDto): Observable<ApiSuccessResponse<Waypoint>> {
-    return this.http.put<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, dto);
+    return this.http.put<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, dto, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 
   public delete(id: string): Observable<ApiSuccessResponse<null>> {
-    return this.http.delete<ApiSuccessResponse<null>>(`${baseUrl}/${id}`);
+    return this.http.delete<ApiSuccessResponse<null>>(`${baseUrl}/${id}`, {
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 }

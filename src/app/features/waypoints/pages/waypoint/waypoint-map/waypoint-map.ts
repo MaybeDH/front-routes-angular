@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, input } from '@angular/core';
-import { catchError, map, of } from 'rxjs';
+import { catchError, map, of, tap } from 'rxjs';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WaypointService } from '../../../services/waypoints.service';
@@ -8,19 +8,34 @@ import {
   VisitFrequencyLabel,
 } from '../../../../../models/enums/visit-frequency.enum';
 import { WaypointMapPopup } from '../../../components/waypoint-map-popup/waypoint-map-popup';
+import { ArrowLeft, CalendarClock, MapPin, NotebookPen, Pencil, Phone, User, Map, LucideAngularModule } from 'lucide-angular';
+import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
+import { DecimalPipe } from '@angular/common';
+import { RtSkeleton } from "../../../../../shared/components/rt-skeleton/rt-skeleton";
 
 @Component({
   selector: 'app-waypoint-map',
-  imports: [WaypointMapPopup],
+  imports: [WaypointMapPopup, LucideAngularModule, RtButton, DecimalPipe, RtSkeleton],
   templateUrl: './waypoint-map.html',
   host: {
-    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto sm:px-rt-lg lg:px-rt-xl pt-rt-md',
-  },
+  class: 'block lg:flex lg:flex-row lg:flex-1 lg:min-h-0 overflow-y-auto lg:overflow-hidden',
+},
 })
 export default class WaypointMap {
   private readonly waypointService = inject(WaypointService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  // #region Icons
+protected readonly ArrowLeft = ArrowLeft;
+protected readonly Pencil = Pencil;
+protected readonly MapPin = MapPin;
+protected readonly Map = Map;
+protected readonly CalendarClock = CalendarClock;
+protected readonly NotebookPen = NotebookPen;
+protected readonly User = User;
+protected readonly Phone = Phone;
+// #endregion
 
   protected readonly visitFrequencyLabelsList = Object.values(VisitFrequency).map((value) => ({
     value,
@@ -43,11 +58,13 @@ export default class WaypointMap {
       }
 
       return this.waypointService.getById(params.id).pipe(
-        map((result) => result.data),
-        catchError(() => {
-          this.goBack();
-          return of(null);
-        }),
+       tap({
+        next: (waypoint)=>{
+          if(!waypoint){
+            this.router.navigate(['/waypoint/search-waypoint']);
+          }
+        }
+       })
       );
     },
   });
