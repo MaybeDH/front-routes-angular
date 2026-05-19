@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from '../../core/guards/role.guard';
 
 export const routesRoutes: Routes = [
   {
@@ -16,6 +17,11 @@ export const routesRoutes: Routes = [
   {
     path: ':routeId/execute',
     loadComponent: () => import('./pages/route/route/execute/execute'),
+  },
+  {
+    path: ':routeId/watch',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/route/route/watch/watch'),
   },
 
   {

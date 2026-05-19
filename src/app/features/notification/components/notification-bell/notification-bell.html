@@ -1,0 +1,98 @@
+<div #container class="relative">
+  <button
+    type="button"
+    class="relative flex items-center justify-center rounded-rt-md p-rt-xs text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) hover:text-(--rt-text-primary) cursor-pointer border-none bg-transparent transition-colors"
+    [class.text-blue-600]="hasUnread()"
+    [attr.aria-label]="
+      hasUnread() ? 'Tienes ' + unreadCount() + ' notificaciones nuevas' : 'Notificaciones'
+    "
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle()"
+  >
+    <lucide-angular [img]="hasUnread() ? BellRing : Bell" [size]="18" />
+
+    @if (hasUnread()) {
+      <span
+        class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1
+               flex items-center justify-center
+               text-[10px] font-bold text-white bg-red-500 rounded-full"
+        aria-hidden="true"
+      >
+        {{ badgeLabel() }}
+      </span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div
+      class="absolute right-0 top-full mt-2 w-96 max-h-[480px]
+             flex flex-col
+             bg-white dark:bg-gray-900
+             border border-gray-200 dark:border-gray-700
+             rounded-xl shadow-xl
+             z-50"
+      role="dialog"
+      aria-label="Notificaciones"
+    >
+      <header class="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700">
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+          Notificaciones
+        </h3>
+
+        @if (hasUnread()) {
+          <button
+            type="button"
+            class="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+            (click)="onMarkAllRead()"
+          >
+            <lucide-angular [img]="CheckCheck" size="14"></lucide-angular>
+            Marcar todas como leídas
+          </button>
+        }
+      </header>
+
+      <ul class="flex-1 overflow-y-auto p-2 space-y-1">
+        @for (n of items(); track n.id) {
+          <app-notification-item
+            [notification]="n"
+            (read)="onRead($event)"
+            (archive)="onArchive($event)"
+            (click)="onNotificationClick(n.id)"
+            class="cursor-pointer"
+          />
+        } @empty {
+          <li class="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+            @if (isLoading()) {
+              Cargando...
+            } @else {
+              No tenés notificaciones
+            }
+          </li>
+        }
+      </ul>
+
+      <footer class="p-2 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
+        @if (hasMore()) {
+          <button
+            type="button"
+            class="text-xs text-gray-600 dark:text-gray-400 hover:underline"
+            (click)="onLoadMore()"
+            [disabled]="isLoading()"
+          >
+            Cargar más
+          </button>
+        } @else {
+          <span></span>
+        }
+
+        <a
+          routerLink="/notifications"
+          class="text-xs text-blue-600 hover:underline"
+          (click)="toggle()"
+        >
+          Ver todas
+        </a>
+      </footer>
+    </div>
+  }
+</div>

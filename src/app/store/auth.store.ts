@@ -1,9 +1,12 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { User, AuthTokens } from '../models/user.model';
 import { StorageKey } from '../models/enums/storage-key.enum';
+import { NotificationStore } from './notification.store';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
+  private readonly notificationStore = inject(NotificationStore);
+
   // State
   private _user = signal<User | null>(this.loadUser());
   private _accessToken = signal<string | null>(this.loadToken(StorageKey.ACCESS_TOKEN));
@@ -59,6 +62,8 @@ export class AuthStore {
     localStorage.removeItem(StorageKey.REFRESH_TOKEN);
     localStorage.removeItem(StorageKey.USER);
     localStorage.removeItem(StorageKey.ACTIVE_TENANT_ID);
+
+    this.notificationStore.reset();
   }
   
   // Helpers

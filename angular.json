@@ -22,7 +22,10 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              }
+              },
+              "src/manifest.webmanifest",
+              "src/combined-sw.js",
+              { "glob": "**/*", "input": "src/sw-additions", "output": "/sw-additions" }
             ],
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",

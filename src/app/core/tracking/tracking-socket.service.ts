@@ -1,6 +1,12 @@
 import { DestroyRef, inject, Injectable, Signal } from '@angular/core';
 import { SocketService } from '../socket/socket.service';
-import { LocationUpdate, SocketConnectionStatus, TrackingLocationPayload } from '../socket/socket.types';
+import {
+  LocationUpdate,
+  SocketConnectionStatus,
+  TrackingLocationPayload,
+  VisitArrivedEvent,
+  VisitDepartedEvent,
+} from '../socket/socket.types';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -44,6 +50,14 @@ export class TrackingSocketService {
    */
   readonly locationUpdate: Signal<LocationUpdate | null> =
     this.socketService.on<LocationUpdate>('locationUpdate');
+
+  /** Latest visitArrived broadcast — emitted by the backend when a driver registers arrival. */
+  readonly visitArrived: Signal<VisitArrivedEvent | null> =
+    this.socketService.on<VisitArrivedEvent>('visitArrived');
+
+  /** Latest visitDeparted broadcast — emitted by the backend when a driver registers departure. */
+  readonly visitDeparted: Signal<VisitDepartedEvent | null> =
+    this.socketService.on<VisitDepartedEvent>('visitDeparted');
 
   // ── Internal state ────────────────────────────────────────────────────────
 

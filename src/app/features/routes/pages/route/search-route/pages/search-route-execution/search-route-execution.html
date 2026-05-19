@@ -142,6 +142,16 @@
       >
         Control de ruta
       </button>
+
+      @if (canWatch() && item.status === 'in_progress') {
+        <button
+          (click)="navigateToWatch(item.id)"
+          class="w-full flex items-center justify-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+        >
+          <lucide-angular [img]="Eye" [size]="13" />
+          Observar
+        </button>
+      }
     </div>
   } @empty {
     <div class="text-center py-8 text-(--rt-text-muted)">
@@ -234,6 +244,17 @@
                 >
                   Control de ruta
                 </button>
+
+                @if (canWatch() && item.status === 'in_progress') {
+                  <button
+                    (click)="navigateToWatch(item.id)"
+                    title="Observar en vivo"
+                    class="flex items-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-1.5 rounded-rt-md transition whitespace-nowrap"
+                  >
+                    <lucide-angular [img]="Eye" [size]="13" />
+                    Observar
+                  </button>
+                }
 
                 <button
                   (click)="navigateToRoute(item.id)"

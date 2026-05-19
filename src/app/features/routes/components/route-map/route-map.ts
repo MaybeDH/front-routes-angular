@@ -1,10 +1,17 @@
 import { Component, ChangeDetectionStrategy, input, effect, signal } from '@angular/core';
 import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
-import { Map, LucideAngularModule } from 'lucide-angular';
+import { Map as MapIcon, LucideAngularModule } from 'lucide-angular';
 import { RouteStop } from '../../../../models/route/route.model';
-import { MapContainer, MapOptions } from '../../../../shared/components/maps/map-container/map-container';
-import { DEFAULT_MAP_OPTIONS, GEOJSON_LAT_INDEX, GEOJSON_LNG_INDEX } from '../../../../core/constants/map.constants';
+import {
+  MapContainer,
+  MapOptions,
+} from '../../../../shared/components/maps/map-container/map-container';
+import {
+  DEFAULT_MAP_OPTIONS,
+  GEOJSON_LAT_INDEX,
+  GEOJSON_LNG_INDEX,
+} from '../../../../core/constants/map.constants';
 
 // TODO: refactorizar input `stops` para usar MapStop[] en lugar de RouteStop[]
 //       RouteStop es un tipo de dominio de ejecución; el mapa solo necesita coords + datos visuales.
@@ -14,33 +21,52 @@ import { DEFAULT_MAP_OPTIONS, GEOJSON_LAT_INDEX, GEOJSON_LNG_INDEX } from '../..
   selector: 'app-route-map',
   imports: [MapContainer, LucideAngularModule],
   templateUrl: './route-map.html',
-  styles: `:host { display: block; height: 100%; }`,
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RouteMap {
-
   //#region ICONS
-  protected readonly Map = Map;
+  protected readonly MapIcon = MapIcon;
   //#endregion ICONS
 
   //#region INPUTS
-  stops            = input<RouteStop[]>([]);
-  geometry         = input<any>(null);
-  mapOptions       = input<MapOptions>(DEFAULT_MAP_OPTIONS);
-  currentPosition  = input<GeolocationCoordinates | null>(null);
+  stops = input<RouteStop[]>([]);
+  geometry = input<any>(null);
+  mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
+  currentPosition = input<GeolocationCoordinates | null>(null);
   /** false = solo markers, sin trazar línea entre paradas */
-  showPolyline     = input<boolean>(true);
+  showPolyline = input<boolean>(true);
   completedStopIds = input<ReadonlySet<string>>(new Set());
   /** Centra el mapa y abre el popup del stop con este id */
-  focusStopId      = input<string | null>(null);
+  focusStopId = input<string | null>(null);
   //#endregion INPUTS
+  /**
+   * Posiciones en vivo de múltiples conductores (modo observador).
+   * Cada entrada se renderiza como un marcador independiente identificado por userId.
+   */
+  driverPositions = input<
+    ReadonlyArray<{
+      userId: string;
+      latitude: number;
+      longitude: number;
+      accuracy?: number;
+      label?: string;
+    }>
+  >([]);
 
   //#region STATE
-  private readonly map   = signal<L.Map | null>(null);
+  private readonly map = signal<L.Map | null>(null);
   private layers: L.Layer[] = [];
   private positionMarker: L.Marker | null = null;
   private accuracyCircle: L.Circle | null = null;
   //#endregion STATE
+  /** Markers por userId para modo observador */
+  private driverMarkers = new Map<string, L.Marker>();
 
   //#region EFFECTS
   constructor() {
@@ -69,7 +95,7 @@ export class RouteMap {
     });
 
     effect(() => {
-      const stopId  = this.focusStopId();
+      const stopId = this.focusStopId();
       const currentMap = this.map();
       if (!stopId || !currentMap) return;
 
@@ -84,6 +110,14 @@ export class RouteMap {
 
       currentMap.setView(latlng, 16, { animate: true });
       this.openPopupAt(latlng);
+      // Actualiza los markers multi-conductor (modo watch)
+    });
+
+    effect(() => {
+      const drivers = this.driverPositions();
+      const currentMap = this.map();
+      if (!currentMap) return;
+      this.syncDriverMarkers(currentMap, drivers);
     });
   }
   //#endregion EFFECTS
@@ -95,14 +129,21 @@ export class RouteMap {
   //#endregion MAP READY
 
   //#region DRAW ROUTE
-  private drawRoute(map: L.Map, stops: RouteStop[], geometry: string | null, showPolyline: boolean): void {
+  private drawRoute(
+    map: L.Map,
+    stops: RouteStop[],
+    geometry: string | null,
+    showPolyline: boolean,
+  ): void {
     const coords: L.LatLngExpression[] = stops.map((s) => [
       s.waypoint.location.coordinates[GEOJSON_LAT_INDEX],
       s.waypoint.location.coordinates[GEOJSON_LNG_INDEX],
     ]);
 
     if (showPolyline) {
-      geometry ? this.drawOsrmPolyline(map, coords, geometry) : this.drawFallbackPolyline(map, coords);
+      geometry
+        ? this.drawOsrmPolyline(map, coords, geometry)
+        : this.drawFallbackPolyline(map, coords);
     }
 
     stops.forEach((stop, i) => {
@@ -133,13 +174,20 @@ export class RouteMap {
       let minDist = Infinity;
       decoded.forEach(([lat, lng], i) => {
         const d = Math.hypot(lat - lastCoord[0], lng - lastCoord[1]);
-        if (d < minDist) { minDist = d; splitAt = i; }
+        if (d < minDist) {
+          minDist = d;
+          splitAt = i;
+        }
       });
     }
 
     if (splitAt > 0) {
       this.layers.push(
-        L.polyline(decoded.slice(0, splitAt + 1), { color: '#6B7280', weight: 3, opacity: 0.5 }).addTo(map),
+        L.polyline(decoded.slice(0, splitAt + 1), {
+          color: '#6B7280',
+          weight: 3,
+          opacity: 0.5,
+        }).addTo(map),
       );
     }
     this.layers.push(
@@ -149,7 +197,9 @@ export class RouteMap {
 
   private drawFallbackPolyline(map: L.Map, coords: L.LatLngExpression[]): void {
     this.layers.push(
-      L.polyline(coords, { color: '#FACC15', weight: 3, dashArray: '8, 8', opacity: 0.9 }).addTo(map),
+      L.polyline(coords, { color: '#FACC15', weight: 3, dashArray: '8, 8', opacity: 0.9 }).addTo(
+        map,
+      ),
     );
   }
   //#endregion DRAW ROUTE
@@ -184,9 +234,9 @@ export class RouteMap {
 
   private buildPopupContent(stop: RouteStop): string {
     const address = stop.waypoint.address || '';
-    const zone    = stop.waypoint.zone || '';
-    const freq    = stop.waypoint.visitFrequency || '';
-    const sep     = zone && freq ? ' · ' : '';
+    const zone = stop.waypoint.zone || '';
+    const freq = stop.waypoint.visitFrequency || '';
+    const sep = zone && freq ? ' · ' : '';
 
     return `
       <div style="font-size:13px;min-width:160px;">
@@ -216,15 +266,102 @@ export class RouteMap {
     if (accuracy > 0) {
       this.accuracyCircle = L.circle(latlng, {
         radius: accuracy,
-        color: '#6AA4E6', fillColor: '#6AA4E6', fillOpacity: 0.12,
-        weight: 1, dashArray: '4 4',
+        color: '#6AA4E6',
+        fillColor: '#6AA4E6',
+        fillOpacity: 0.12,
+        weight: 1,
+        dashArray: '4 4',
       }).addTo(map);
     }
   }
 
   private removePositionMarker(map: L.Map): void {
-    if (this.positionMarker) { map.removeLayer(this.positionMarker); this.positionMarker = null; }
-    if (this.accuracyCircle) { map.removeLayer(this.accuracyCircle); this.accuracyCircle = null; }
+    if (this.positionMarker) {
+      map.removeLayer(this.positionMarker);
+      this.positionMarker = null;
+    }
+    if (this.accuracyCircle) {
+      map.removeLayer(this.accuracyCircle);
+      this.accuracyCircle = null;
+    }
+  }
+
+  // ── Markers multi-conductor (modo watch) ──────────────────────────────────
+
+  private syncDriverMarkers(
+    map: L.Map,
+    drivers: ReadonlyArray<{
+      userId: string;
+      latitude: number;
+      longitude: number;
+      accuracy?: number;
+      label?: string;
+    }>,
+  ): void {
+    const seen = new Set<string>();
+
+    drivers.forEach((d) => {
+      seen.add(d.userId);
+      const latlng = L.latLng(d.latitude, d.longitude);
+      const existing = this.driverMarkers.get(d.userId);
+      if (existing) {
+        existing.setLatLng(latlng);
+        if (d.label) existing.bindTooltip(d.label, { permanent: false, direction: 'top' });
+      } else {
+        const marker = L.marker(latlng, {
+          icon: this.buildDriverIcon(d.userId),
+          zIndexOffset: 900,
+        }).addTo(map);
+        if (d.label) marker.bindTooltip(d.label, { permanent: false, direction: 'top' });
+        this.driverMarkers.set(d.userId, marker);
+      }
+    });
+
+    // Limpiar conductores que ya no están en la lista
+    for (const [userId, marker] of this.driverMarkers.entries()) {
+      if (!seen.has(userId)) {
+        map.removeLayer(marker);
+        this.driverMarkers.delete(userId);
+      }
+    }
+  }
+
+  /** Color determinista por userId para distinguir conductores. */
+  private colorForUserId(userId: string): string {
+    const palette = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#FBBF24', '#F87171', '#60A5FA'];
+    let hash = 0;
+    for (let i = 0; i < userId.length; i++) hash = (hash * 31 + userId.charCodeAt(i)) | 0;
+    return palette[Math.abs(hash) % palette.length];
+  }
+
+  private buildDriverIcon(userId: string): L.DivIcon {
+    const color = this.colorForUserId(userId);
+    return L.divIcon({
+      className: '',
+      html: `
+        <div style="position:relative;width:22px;height:22px;">
+          <div style="
+            position:absolute;inset:0;
+            background:${color};border-radius:50%;
+            opacity:0.30;animation:driverPing 1.6s ease-in-out infinite;
+          "></div>
+          <div style="
+            position:absolute;inset:3px;
+            background:${color};border-radius:50%;
+            border:2px solid #fff;
+            box-shadow:0 0 8px ${color}aa;
+          "></div>
+        </div>
+        <style>
+          @keyframes driverPing {
+            0%,100%{transform:scale(1);opacity:.30}
+            50%{transform:scale(1.9);opacity:0}
+          }
+        </style>
+      `,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
   }
 
   private buildPositionIcon(): L.DivIcon {

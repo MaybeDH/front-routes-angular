@@ -1,0 +1,47 @@
+<li
+  class="group flex items-start gap-3 p-3 rounded-lg transition hover:bg-gray-50 dark:hover:bg-gray-800"
+  [class.bg-blue-50]="isUnread()"
+  [class.dark:bg-blue-950]="isUnread()"
+>
+  <div
+    class="mt-1 w-2.5 h-2.5 rounded-full shrink-0"
+    [class]="accentClass()"
+    [attr.aria-hidden]="true"
+  ></div>
+
+  <div class="flex-1 min-w-0">
+    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+      {{ notification().title }}
+    </p>
+    <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+      {{ notification().body }}
+    </p>
+    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+      {{ relativeTime() }}
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition">
+    @if (isUnread()) {
+      <button
+        type="button"
+        class="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+        title="Marcar como leída"
+        aria-label="Marcar como leída"
+        (click)="onRead()"
+      >
+        <lucide-angular [img]="Check" size="16"></lucide-angular>
+      </button>
+    }
+
+    <button
+      type="button"
+      class="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+      title="Archivar"
+      aria-label="Archivar"
+      (click)="onArchive()"
+    >
+      <lucide-angular [img]="Trash2" size="16"></lucide-angular>
+    </button>
+  </div>
+</li>

@@ -3,12 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../../../store/auth.store';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { SidebarService } from '../sidebar/sidebar.service';
-import { LucideAngularModule, Search, Bell, Sun, Moon, Menu } from 'lucide-angular';
+import { LucideAngularModule, Search, Sun, Moon, Menu } from 'lucide-angular';
 import { RtBadge } from '../../rt-badge/rt-badge';
+import { NotificationBell } from '../../../../features/notification/components/notification-bell/notification-bell';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, LucideAngularModule, RtBadge],
+  imports: [RouterLink, LucideAngularModule, RtBadge, NotificationBell],
   templateUrl: './header.html',
 })
 export class Header {
@@ -18,7 +19,6 @@ export class Header {
   protected sidebarService = inject(SidebarService);
 
   readonly Search = Search;
-  readonly Bell = Bell;
   readonly Sun = Sun;
   readonly Moon = Moon;
   readonly Menu = Menu;

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ChevronDown, LucideAngularModule, Pause, Pencil, Plus } from 'lucide-angular';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChevronDown, Eye, LucideAngularModule, Pause, Pencil, Plus } from 'lucide-angular';
+import { AuthStore } from '../../../../../../../store/auth.store';
 import { SearchRouteExecutionService } from '../../services/search-route-execution.service';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -36,6 +37,7 @@ export class SearchRouteExecution {
   private readonly route = inject(ActivatedRoute);
   public readonly searchRouteExecutionService = inject(SearchRouteExecutionService);
   private readonly dialogService = inject(DialogService);
+  private readonly authStore = inject(AuthStore);
   //#endregion SERVICES
 
   //#region ICONS
@@ -43,7 +45,13 @@ export class SearchRouteExecution {
   protected readonly ChevronDown = ChevronDown;
   protected readonly Pencil = Pencil;
   protected readonly Pause = Pause;
+  protected readonly Eye = Eye;
   //#endregion ICONS
+
+  /** Solo superadmin o admin de tenant pueden observar en vivo. */
+  protected readonly canWatch = computed(
+    () => this.authStore.isSuperAdmin() || this.authStore.user()?.tenantRole === 'admin',
+  );
 
   public readonly RouteStatusLabels = RouteStatusLabels;
 
@@ -59,6 +67,10 @@ export class SearchRouteExecution {
 
   public routeControlNavigate(routeExecutionId: string) {
     this.router.navigate(['..', routeExecutionId, 'execute'], { relativeTo: this.route });
+  }
+
+  public navigateToWatch(routeExecutionId: string) {
+    this.router.navigate(['..', routeExecutionId, 'watch'], { relativeTo: this.route });
   }
 
   public navigateToRoute(routeExecutionId: string = 'new') {
