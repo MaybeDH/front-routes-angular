@@ -1,0 +1,79 @@
+<div
+  class="flex flex-col gap-rt-md p-rt-lg w-full max-w-[380px] max-h-[90vh] overflow-y-auto bg-(--rt-bg-surface) rounded-xl shadow-xl"
+>
+  <!-- Header -->
+  <div class="flex items-center gap-rt-sm">
+    <div class="w-9 h-9 rounded-lg bg-rt-primary-100 flex items-center justify-center shrink-0">
+      <lucide-angular [img]="Shuffle" [size]="18" class="text-rt-primary-600" />
+    </div>
+    <div>
+      <h2 class="text-sm font-semibold text-(--rt-text-primary)">Calculando ruta óptima</h2>
+      <p class="text-xs text-(--rt-text-muted)">
+        OSRM está procesando el orden de paradas. Mientras tanto, ten en cuenta:
+      </p>
+    </div>
+  </div>
+
+  <!-- Info cards -->
+  <div class="flex flex-col gap-rt-xs">
+    <!-- Origen fijo -->
+    <div
+      class="flex items-start gap-rt-sm p-rt-sm rounded-lg bg-(--rt-bg-surface-secondary) border border-(--rt-border-light)"
+    >
+      <div
+        class="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-rt-primary-100 flex items-center justify-center"
+      >
+        <lucide-angular [img]="MapPin" [size]="14" class="text-rt-primary-600" />
+      </div>
+      <p class="text-xs text-(--rt-text-secondary) leading-relaxed">
+        <strong class="text-(--rt-text-primary)">Origen fijo:</strong>
+        la primera parada no cambia de posición. El resto se reordena para minimizar el tiempo de
+        viaje.
+      </p>
+    </div>
+
+    <!-- Ajuste manual -->
+    <div
+      class="flex items-start gap-rt-sm p-rt-sm rounded-lg bg-(--rt-bg-surface-secondary) border border-(--rt-border-light)"
+    >
+      <div
+        class="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-rt-success-100 flex items-center justify-center"
+      >
+        <lucide-angular [img]="GripVertical" [size]="14" class="text-rt-success-600" />
+      </div>
+      <p class="text-xs text-(--rt-text-secondary) leading-relaxed">
+        <strong class="text-(--rt-text-primary)">Ajuste manual:</strong>
+        puedes arrastrar las paradas para afinar el orden después de ver la propuesta.
+      </p>
+    </div>
+
+    <!-- Advertencia ≥10 paradas -->
+    <div
+      class="flex items-start gap-rt-sm p-rt-sm rounded-lg bg-rt-warning-50 border border-rt-warning-200"
+    >
+      <div
+        class="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-rt-warning-100 flex items-center justify-center"
+      >
+        <lucide-angular [img]="TriangleAlert" [size]="14" class="text-rt-warning-600" />
+      </div>
+      <p class="text-xs text-rt-warning-800 leading-relaxed">
+        Con <strong>10 o más paradas</strong> el algoritmo usa una aproximación — el resultado es
+        muy bueno, pero no garantiza el orden matemáticamente perfecto.
+      </p>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="flex flex-col gap-1">
+    <div class="flex justify-between text-xs text-(--rt-text-muted)">
+      <span>Listo</span>
+      <span>{{ progress() | number: '1.0-0' }}%</span>
+    </div>
+    <rt-progress [value]="progress()" variant="primary" size="sm" [animated]="true" />
+  </div>
+
+  <!-- Footer -->
+  <rt-button variant="primary" size="md" type="button" (click)="close()">
+    Ver propuesta →
+  </rt-button>
+</div>

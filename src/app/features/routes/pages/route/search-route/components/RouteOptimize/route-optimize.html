@@ -1,0 +1,317 @@
+<section class="flex flex-col flex-1 min-h-0 overflow-hidden">
+  <!-- Loading modal -->
+  @if (showLoadingModal()) {
+    <div
+      class="fixed inset-0 z-9999 flex items-center justify-center bg-black/40 p-rt-md"
+      style="isolation: isolate"
+    >
+      <app-optimize-loading-modal (closed)="dismissLoading()" />
+    </div>
+  }
+
+  <!-- Header -->
+  <div
+    class="rt-bg-surface border-b border-(--rt-border-light) px-rt-md sm:px-rt-lg py-rt-sm flex items-center gap-rt-sm shrink-0"
+  >
+    <rt-button variant="ghost" size="sm" type="button" (click)="goBack()" class="shrink-0">
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </rt-button>
+
+    <div class="flex-1 min-w-0">
+      <h1 class="text-lg font-bold text-(--rt-text-primary) leading-tight truncate">
+        Optimización de paradas
+      </h1>
+      @if (proposal()) {
+        <p class="text-xs text-(--rt-text-muted) leading-tight">
+          {{ proposedStops().length }} paradas ·
+          <span class="text-rt-success-600 font-medium">
+            −{{ savedDistance() }} km · −{{ formatDuration(savedDuration()) }} · −{{
+              savingPercent()
+            }}%
+          </span>
+        </p>
+      }
+    </div>
+
+    <div class="flex items-center gap-rt-xs shrink-0">
+      <rt-button type="button" variant="ghost" size="sm" (click)="discard()">
+        <lucide-angular [img]="X" [size]="14" />
+        <span class="hidden sm:inline">Descartar</span>
+      </rt-button>
+      <rt-button
+        type="button"
+        variant="primary"
+        size="sm"
+        [disabled]="applying() || applied() || !proposal()"
+        (click)="apply()"
+      >
+        @if (applied()) {
+          <lucide-angular [img]="Check" [size]="14" /> Aplicado
+        } @else if (applying()) {
+          Aplicando...
+        } @else {
+          <lucide-angular [img]="Check" [size]="14" />
+          <span class="hidden sm:inline">Aplicar propuesta</span>
+          <span class="sm:hidden">Aplicar</span>
+        }
+      </rt-button>
+    </div>
+  </div>
+
+  <!-- Body: mapa + panel -->
+  <div class="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden">
+    <!-- Mapa — altura fija en móvil, flex-1 en desktop -->
+    <div class="relative rt-bg-surface-secondary h-[35vh] lg:h-auto lg:flex-1 shrink-0 lg:shrink">
+      <!-- Leyenda -->
+      <div
+        class="absolute top-rt-sm left-rt-sm z-10 rt-bg-surface border border-(--rt-border-light) rounded-rt-lg px-rt-sm py-rt-xs flex items-center gap-rt-sm text-xs text-(--rt-text-muted) shadow-sm"
+      >
+        <span class="inline-flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-rt-primary-500 inline-block"></span>
+          propuesta
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-(--rt-text-disabled) inline-block"></span>
+          previa
+        </span>
+      </div>
+
+      <app-optimize-map
+        [stops]="activeTab() === 'proposed' ? proposedStops() : originalStops()"
+        [proposedGeometry]="proposedGeometry()"
+        [currentGeometry]="currentGeometry()"
+        [warehouseStop]="null"
+        [activeTab]="activeTab()"
+        class="inset-0"
+      />
+    </div>
+
+    <!-- Panel lateral -->
+    <div
+      class="flex flex-col w-full lg:w-72 xl:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-(--rt-border-light) rt-bg-surface flex-1 lg:flex-none min-h-0 overflow-hidden"
+    >
+      <!-- Tabs -->
+      <div class="flex border-b border-(--rt-border-light) shrink-0">
+        <button
+          type="button"
+          (click)="setTab('proposed')"
+          class="flex-1 py-rt-sm text-xs font-medium transition-colors border-b-2"
+          [class]="
+            activeTab() === 'proposed'
+              ? 'text-rt-primary-600 border-rt-primary-600'
+              : 'text-(--rt-text-muted) border-transparent hover:text-(--rt-text-secondary)'
+          "
+        >
+          <lucide-angular [img]="Sparkles" [size]="11" class="inline mr-1" />
+          Ruta propuesta
+        </button>
+        <button
+          type="button"
+          (click)="setTab('prev')"
+          class="flex-1 py-rt-sm text-xs font-medium transition-colors border-b-2"
+          [class]="
+            activeTab() === 'prev'
+              ? 'text-rt-primary-600 border-rt-primary-600'
+              : 'text-(--rt-text-muted) border-transparent hover:text-(--rt-text-secondary)'
+          "
+        >
+          Ruta previa
+        </button>
+      </div>
+
+      <!-- Stats -->
+      @if (proposal()) {
+        <div
+          class="grid grid-cols-3 gap-rt-xs p-rt-sm border-b border-(--rt-border-light) shrink-0"
+        >
+          @if (activeTab() === 'proposed') {
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+            >
+              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
+              <span class="text-xs font-semibold text-(--rt-text-primary)"
+                >{{ proposal()!.distance }} km</span
+              >
+              <span class="text-[10px] text-(--rt-text-muted)">distancia</span>
+            </div>
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+            >
+              <lucide-angular [img]="Clock" [size]="12" class="text-(--rt-text-muted)" />
+              <span class="text-xs font-semibold text-(--rt-text-primary)">{{
+                formatDuration(proposal()!.duration)
+              }}</span>
+              <span class="text-[10px] text-(--rt-text-muted)">tiempo</span>
+            </div>
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg bg-rt-success-50 border border-rt-success-200"
+            >
+              <lucide-angular [img]="TrendingDown" [size]="12" class="text-rt-success-600" />
+              <span class="text-xs font-semibold text-rt-success-600">−{{ savingPercent() }}%</span>
+              <span class="text-[10px] text-rt-success-600">ahorro</span>
+            </div>
+          } @else {
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+            >
+              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
+              <span class="text-xs font-semibold text-(--rt-text-primary)"
+                >{{ currentDistance() }} km</span
+              >
+              <span class="text-[10px] text-(--rt-text-muted)">distancia</span>
+            </div>
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+            >
+              <lucide-angular [img]="Clock" [size]="12" class="text-(--rt-text-muted)" />
+              <span class="text-xs font-semibold text-(--rt-text-primary)">{{
+                formatDuration(currentDuration())
+              }}</span>
+              <span class="text-[10px] text-(--rt-text-muted)">tiempo</span>
+            </div>
+            <div
+              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+            >
+              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
+              <span class="text-xs font-semibold text-(--rt-text-primary)">actual</span>
+              <span class="text-[10px] text-(--rt-text-muted)">orden</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Lista propuesta — draggable -->
+      @if (activeTab() === 'proposed') {
+        <div class="flex flex-col gap-1 p-rt-xs overflow-y-auto flex-1 min-h-0">
+          @for (
+            stop of proposedStops();
+            track trackByStopId($index, stop);
+            let i = $index;
+            let first = $first;
+            let last = $last
+          ) {
+            <div
+              class="flex items-center gap-rt-xs px-rt-sm py-2 rounded-rt-lg border transition-colors"
+              [class]="
+                stop.moved
+                  ? 'border-rt-primary-200 bg-rt-primary-50 dark:border-rt-primary-800 dark:bg-rt-primary-900/20'
+                  : 'border-(--rt-border-light) rt-bg-surface'
+              "
+              [class.cursor-grab]="!first"
+              [class.cursor-default]="first"
+              [draggable]="!first"
+              (dragstart)="!first && onDragStart(i)"
+              (dragover)="onDragOver($event, i)"
+              (dragend)="onDragEnd()"
+            >
+              <lucide-angular
+                [img]="GripVertical"
+                [size]="14"
+                class="shrink-0 transition-opacity"
+                [class]="first ? 'opacity-20 pointer-events-none' : 'text-(--rt-text-disabled)'"
+              />
+              <!-- numero -->
+              <div
+                class="w-5 h-5 rounded-full text-white text-[10px] font-semibold flex items-center justify-center shrink-0"
+                [class]="stop.moved ? 'bg-rt-success-600' : 'bg-rt-primary-500'"
+              >
+                {{ stop.newOrder }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium text-(--rt-text-primary) truncate">{{ stop.name }}</p>
+                <p class="text-[10px] text-(--rt-text-muted) truncate">{{ stop.address }}</p>
+              </div>
+
+              <!-- Badge ORIGEN / DESTINO / ArrowUpDown -->
+
+              @if (first) {
+                <rt-badge variant="primary" size="sm">ORIGEN</rt-badge>
+              } @else if (last) {
+                <rt-badge variant="accent" size="sm">DESTINO</rt-badge>
+              } @else if (stop.moved) {
+                <lucide-angular
+                  [img]="ArrowUpDown"
+                  [size]="12"
+                  class="text-rt-primary-500 shrink-0"
+                />
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Footer propuesta -->
+        <div class="border-t border-(--rt-border-light) p-rt-sm shrink-0 flex flex-col gap-rt-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] text-(--rt-text-disabled) flex items-center gap-1">
+              <lucide-angular [img]="GripVertical" [size]="11" />
+              Arrastra para ajustar
+            </span>
+            @if (movedCount() > 0 && !hasManualChanges()) {
+              <rt-badge variant="primary" size="sm">{{ movedCount() }} cambios</rt-badge>
+            }
+          </div>
+
+          <!-- Botones — solo con cambios manuales -->
+          @if (hasManualChanges()) {
+            <rt-button
+              type="button"
+              variant="ghost"
+              size="sm"
+              class="w-full justify-center"
+              (click)="resetToOptimized()"
+              [disabled]="true"
+            >
+              <lucide-angular [img]="Sparkles" [size]="13" />
+              Volver al orden optimizado
+            </rt-button>
+            <rt-button
+              type="button"
+              variant="secondary"
+              size="sm"
+              class="w-full justify-center"
+              (click)="recalculateRoute()"
+              [disabled]="true"
+            >
+              <lucide-angular [img]="Route" [size]="13" />
+              Recalcular ruta en mapa
+            </rt-button>
+          }
+        </div>
+      }
+
+      <!-- Lista previa — solo lectura -->
+      @if (activeTab() === 'prev') {
+        <div class="flex flex-col gap-1 p-rt-xs overflow-y-auto flex-1 min-h-0">
+          @for (stop of originalStops(); track stop.stopId; let first = $first; let last = $last) {
+            <div
+              class="flex items-center gap-rt-xs px-rt-sm py-2 rounded-rt-lg border border-(--rt-border-light) rt-bg-surface"
+            >
+              <div
+                class="w-5 h-5 rounded-full bg-(--rt-text-disabled) text-white text-[10px] font-semibold flex items-center justify-center shrink-0"
+              >
+                {{ stop.currentOrder }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium text-(--rt-text-primary) truncate">{{ stop.name }}</p>
+                <p class="text-[10px] text-(--rt-text-muted) truncate">{{ stop.address }}</p>
+              </div>
+              @if (first) {
+                <rt-badge variant="primary" size="sm">ORIGEN</rt-badge>
+              } @else if (last) {
+                <rt-badge variant="accent" size="sm">DESTINO</rt-badge>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Footer previa -->
+        <div class="border-t border-(--rt-border-light) p-rt-sm shrink-0">
+          <span class="text-[10px] text-(--rt-text-disabled) flex items-center gap-1">
+            <lucide-angular [img]="Info" [size]="11" />
+            Orden original sin optimizar
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+</section>

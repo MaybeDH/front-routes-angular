@@ -21,6 +21,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Sparkle,
 } from 'lucide-angular';
 import { SearchRouteTemplateService } from '../../services/search-route-template.service';
 import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
@@ -80,6 +81,7 @@ export class SearchRouteTemplate {
   protected readonly ClipboardList = ClipboardList;
   protected readonly MapPin = MapPin;
   protected readonly ArchiveX = ArchiveX;
+  protected readonly Sparkle = Sparkle;
   //#endregion ICONS
 
   //#region ViewChild
@@ -146,6 +148,12 @@ export class SearchRouteTemplate {
     }
 
     this.router.navigate(['..', id], { relativeTo: this.route });
+  }
+  protected navigatetoRouteOptimization(id: string): void {
+    if (!id) {
+      return;
+    }
+    this.router.navigate(['..', id, 'optimize'], { relativeTo: this.route });
   }
 
   protected openAddStopDialog(routeTemplateId: string): void {

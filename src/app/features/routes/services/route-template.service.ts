@@ -12,6 +12,9 @@ import {
 import { CreateRouteTemplateDto } from '../models/route-template/dtos/request/create-route-template.dto';
 import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
 import { RouteTemplateLiteResponse } from '../models/route-template/dtos/response/route-template-lite.response';
+import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
+import { OptimizeOrderResponse } from '../models/route-template/dtos/response/optimize-order.response';
+import { ConfirmOptimizationResponse } from '../models/route-template/dtos/response/confirm-optimization.response';
 
 const baseUrl = `${environment.baseUrl}/route-templates`;
 
@@ -56,6 +59,12 @@ export class RouteTemplateService {
           ...(routeTemplateId && { routeTemplateId }),
         },
       },
+    );
+  }
+
+  public getRouteGeometry(routeTemplateId: string): Observable<ApiSuccessResponse<RouteGeometry>> {
+    return this.http.get<ApiSuccessResponse<RouteGeometry>>(
+      `${baseUrl}/${routeTemplateId}/geometry`,
     );
   }
   //#endregion READ
@@ -105,6 +114,24 @@ export class RouteTemplateService {
     routeTemplateId: string,
   ): Observable<ApiSuccessResponse<{ id: string }>> {
     return this.http.delete<ApiSuccessResponse<{ id: string }>>(`${baseUrl}/${routeTemplateId}`);
+  }
+
+  public confirmOptimization(
+    routeTemplateId: string,
+    orderedWaypointIds: string[],
+  ): Observable<ApiSuccessResponse<ConfirmOptimizationResponse>> {
+    return this.http.patch<ApiSuccessResponse<ConfirmOptimizationResponse>>(
+      `${baseUrl}/${routeTemplateId}/confirm-optimization`,
+      { orderedWaypointIds },
+    );
+  }
+  public optimizeOrder(
+    routeTemplateId: string,
+  ): Observable<ApiSuccessResponse<OptimizeOrderResponse>> {
+    return this.http.post<ApiSuccessResponse<OptimizeOrderResponse>>(
+      `${baseUrl}/${routeTemplateId}/optimize-order`,
+      '',
+    );
   }
   //#endregion WRITE
 }
