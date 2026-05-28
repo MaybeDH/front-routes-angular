@@ -30,7 +30,9 @@ export class VisitService {
       .pipe(map((response) => response.data));
   }
 
-  public getAuditMap(visitId: string): Observable<ApiSuccessResponse<AuditMap>> {
-    return this.http.get<ApiSuccessResponse<AuditMap>>(`${baseUrl}/visit/${visitId}/audit-map`);
+  public getAuditMap(visitId: string): Observable<AuditMap> {
+    return this.http
+      .get<ApiSuccessResponse<AuditMap>>(`${baseUrl}/${visitId}/audit-map`)
+      .pipe(map((response) => response.data));
   }
 }

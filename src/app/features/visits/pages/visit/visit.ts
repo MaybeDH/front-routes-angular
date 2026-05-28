@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtBadge } from '../../../../shared/components/rt-badge/rt-badge';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
@@ -14,6 +15,7 @@ import {
   CloudAlert,
   Cloud,
   SquareChevronDown,
+  ChevronRight,
 } from 'lucide-angular';
 import { CloudCheck } from 'lucide-angular/src/icons';
 import { ActivityFilter, Filter } from '../../components/filter/filter';
@@ -23,7 +25,6 @@ import { VisitStatus } from '../../../../models/visits/enums/status-visit.enum';
 import { ToastService } from '../../../../core/services/toast.service';
 import { tap } from 'rxjs';
 import { HistoryVisits } from '../../../../models/visits/history-visit.response';
-import DetailVisit from "./detail-visit/detail-visit";
 
 const STATUS_CONFIG: Record<VisitStatus, { label: string; variant: RtBadgeVariant }> = {
   completed: { label: 'Exitosa', variant: 'success' },
@@ -41,7 +42,7 @@ const BORDER_CLASS: Record<VisitStatus, string> = {
 
 @Component({
   selector: 'app-visit',
-  imports: [DatePipe, NgClass, RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, Filter, DetailVisit],
+  imports: [DatePipe, NgClass, RouterLink, RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, Filter],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './visit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +63,7 @@ export default class VisitHistory {
   protected readonly SquareCheckBig = SquareCheckBig;
   protected readonly Cloud = Cloud;
   protected readonly SquareChevronDown = SquareChevronDown;
+  protected readonly ChevronRight = ChevronRight;
 
   // #endregion
 
