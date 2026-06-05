@@ -14,6 +14,7 @@ import { TenantVisitSettings } from '../../../../models/tenant-settings/tenant-v
 import { RouteStatus } from '../../../../models/route-execution/enums/route-status.enum';
 import { CreateVisitDto, RegisterDepartureDto } from '../../../../models/visit/visit.model';
 import { ToastService } from '../../../../../../core/services/toast.service';
+import { RouteCacheService } from '../../../../../../core/services/route-cache.service';
 
 // ── Tipos públicos ─────────────────────────────────────────────────────────────
 
@@ -33,6 +34,7 @@ export class ExecutionStore implements OnDestroy {
   private readonly proximity = inject(ProximityService);
   private readonly trackingSocket = inject(TrackingSocketService);
   private readonly toast = inject(ToastService);
+  private readonly routeCache = inject(RouteCacheService);
 
   // ── Estado primario ───────────────────────────────────────────────────────
 
@@ -44,6 +46,7 @@ export class ExecutionStore implements OnDestroy {
   readonly currentVisitLocalId = signal<string | null>(null);
   readonly completedStopIds = signal<ReadonlySet<string>>(new Set());
   readonly errorMessage = signal<string | null>(null);
+  readonly loadedFromCache = signal(false);
 
   // ── Signals delegadas ─────────────────────────────────────────────────────
 
@@ -113,6 +116,7 @@ export class ExecutionStore implements OnDestroy {
   load(executionId: string): void {
     this.executionId = executionId;
     this.uiState.set('loading');
+    this.loadedFromCache.set(false);
 
     forkJoin({
       session: this.executionService.getExecuteSession(executionId),
@@ -122,13 +126,24 @@ export class ExecutionStore implements OnDestroy {
         this.session.set(session.data);
         this.settings.set(settings.data);
         this.reconstructState(session.data);
+        this.routeCache.saveRouteSnapshot(session.data);
       },
-      error: () => {
-        this.uiState.set('error');
-        this.toast.error(
-          'Error al cargar la ruta',
-          'No se pudo cargar la ejecución. Intenta nuevamente.',
-        );
+      error: async () => {
+        const cached = await this.routeCache.getRouteSnapshot(executionId);
+        if (cached) {
+          this.session.set(cached);
+          this.loadedFromCache.set(true);
+          this.settingsService.getSettings().subscribe({
+            next: (settings) => this.settings.set(settings.data),
+          });
+          this.reconstructState(cached);
+        } else {
+          this.uiState.set('error');
+          this.toast.error(
+            'Sin conexión',
+            'No se pudo cargar la ejecución y no hay datos guardados para esta ruta.',
+          );
+        }
       },
     });
   }
@@ -234,9 +249,16 @@ export class ExecutionStore implements OnDestroy {
         this.uiState.set('done');
       },
       error: () => {
-        const prev = this.completedCount() >= this.totalStops() ? 'finishing' : 'active';
-        this.uiState.set(prev);
-        this.toast.error('Error al finalizar la ruta', 'Intenta nuevamente.');
+        this.visitQueue.enqueueRouteStatus(
+          s.id,
+          RouteStatus.COMPLETED,
+          s.startTime ?? undefined,
+        );
+        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
+        this.stopGps();
+        this.stopWs();
+        this.uiState.set('done');
+        this.toast.info('Ruta finalizada offline', 'Se sincronizará cuando haya conexión.');
       },
     });
   }

@@ -26,7 +26,7 @@ export const appConfig: ApplicationConfig = {
 
     provideServiceWorker('combined-sw.js', {
       enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:30000',
+      registrationStrategy: 'registerImmediately',
     }),
   ],
 };

@@ -1,6 +1,20 @@
 import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { CreateVisitDto, RegisterDepartureDto } from '../../features/routes/models/visit/visit.model';
 import { VisitService } from '../../features/routes/services/visit.service';
+import { environment } from '../../../environments/environment';
+
+declare global {
+  interface ServiceWorkerRegistration {
+    sync: {
+      register(tag: string): Promise<void>;
+      getTags(): Promise<string[]>;
+    };
+  }
+  interface Window {
+    SyncManager: unknown;
+  }
+}
 
 // ── Tipos internos ────────────────────────────────────────────────────────────
 
@@ -24,12 +38,24 @@ interface DepartureQueueItem extends BaseQueueItem {
   payload: RegisterDepartureDto;
 }
 
-type QueueItem = ArrivalQueueItem | DepartureQueueItem;
+interface RouteStatusQueueItem extends BaseQueueItem {
+  type: 'route-status';
+  routeExecutionId: string;
+  payload: {
+    status: string;
+    clientEndTime?: string;
+    clientDurationMinutes?: number;
+    notes?: string;
+  };
+}
+
+type QueueItem = ArrivalQueueItem | DepartureQueueItem | RouteStatusQueueItem;
 
 const DB_NAME = 'routes-app';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'visit-queue';
 const MAX_RETRIES = 5;
+const ROUTE_EXECUTIONS_BASE = `${environment.baseUrl}/route-executions`;
 
 /**
  * Cola offline-first para visitas.
@@ -44,6 +70,7 @@ const MAX_RETRIES = 5;
 @Injectable({ providedIn: 'root' })
 export class VisitQueueService {
   private readonly visitService = inject(VisitService);
+  private readonly http = inject(HttpClient);
 
   private db: IDBDatabase | null = null;
   private dbReady: Promise<void>;
@@ -69,6 +96,7 @@ export class VisitQueueService {
     };
     await this.dbReady;
     await this.save(item);
+    await this.registerBackgroundSync();
     this.flush();
   }
 
@@ -85,6 +113,37 @@ export class VisitQueueService {
     };
     await this.dbReady;
     await this.save(item);
+    await this.registerBackgroundSync();
+    this.flush();
+  }
+
+  /** Encola cambio de status de ejecución de ruta */
+  async enqueueRouteStatus(
+    routeExecutionId: string,
+    status: string,
+    startTime?: string,
+    notes?: string,
+  ): Promise<void> {
+    const now = new Date();
+    const item: RouteStatusQueueItem = {
+      queueId: crypto.randomUUID(),
+      type: 'route-status',
+      status: 'pending',
+      retryCount: 0,
+      createdAt: now.toISOString(),
+      routeExecutionId,
+      payload: {
+        status,
+        clientEndTime: now.toISOString(),
+        clientDurationMinutes: startTime
+          ? Math.round((now.getTime() - new Date(startTime).getTime()) / 60000)
+          : undefined,
+        notes,
+      },
+    };
+    await this.dbReady;
+    await this.save(item);
+    await this.registerBackgroundSync();
     this.flush();
   }
 
@@ -115,8 +174,12 @@ export class VisitQueueService {
     try {
       if (item.type === 'arrival') {
         await this.visitService.createVisit(item.payload).toPromise();
-      } else {
+      } else if (item.type === 'departure') {
         await this.visitService.registerDeparture(item.visitLocalId, item.payload).toPromise();
+      } else {
+        await this.http
+          .patch(`${ROUTE_EXECUTIONS_BASE}/${item.routeExecutionId}/status`, item.payload)
+          .toPromise();
       }
       await this.updateStatus(item.queueId, 'done');
     } catch {
@@ -125,10 +188,19 @@ export class VisitQueueService {
         await this.updateStatus(item.queueId, 'error', nextRetry);
       } else {
         await this.updateStatus(item.queueId, 'pending', nextRetry);
-        // Backoff exponencial: 2s, 4s, 8s, 16s, ...
-        const delay = Math.min(1000 * 2 ** nextRetry, 30_000);
-        setTimeout(() => this.flush(), delay);
+        const base = Math.min(1000 * 2 ** nextRetry, 30_000);
+        const jitter = (Math.random() - 0.5) * 0.4 * base;
+        setTimeout(() => this.flush(), base + jitter);
       }
+    }
+  }
+
+  // ── Background Sync ───────────────────────────────────────────────────────
+
+  private async registerBackgroundSync(): Promise<void> {
+    if ('serviceWorker' in navigator && 'SyncManager' in window) {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.sync.register('flush-visit-queue');
     }
   }
 
@@ -143,6 +215,9 @@ export class VisitQueueService {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: 'queueId' });
           store.createIndex('status', 'status', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('auth-store')) {
+          db.createObjectStore('auth-store', { keyPath: 'key' });
         }
       };
 
@@ -165,14 +240,18 @@ export class VisitQueueService {
     });
   }
 
-  private getPending(): Promise<QueueItem[]> {
+  getPending(): Promise<QueueItem[]> {
     return new Promise((resolve, reject) => {
       const tx = this.db!.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const index = store.index('status');
-      const req = index.getAll('pending');
-      req.onsuccess = () => resolve(req.result as QueueItem[]);
-      req.onerror = () => reject(req.error);
+    const store = tx.objectStore(STORE_NAME);
+    const index = store.index('status');
+    const req = index.getAll('pending');
+    req.onsuccess = () => {
+      const items = req.result as QueueItem[];
+      items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)); // ← FIFO
+      resolve(items);
+    };
+    req.onerror = () => reject(req.error);
     });
   }
 

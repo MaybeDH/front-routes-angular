@@ -23,6 +23,11 @@
                 "glob": "**/*",
                 "input": "public"
               },
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "/assets"
+              },
               "src/manifest.webmanifest",
               "src/combined-sw.js",
               { "glob": "**/*", "input": "src/sw-additions", "output": "/sw-additions" }
@@ -47,7 +52,8 @@
                   "maximumError": "16kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json"
             },
             "development": {
               "optimization": false,

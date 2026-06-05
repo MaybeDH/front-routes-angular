@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, effect } from '@angular/core';
+import { Component, signal, computed, inject, effect, DestroyRef } from '@angular/core';
 import {
   LucideAngularModule,
   LayoutDashboard,
@@ -34,6 +34,7 @@ import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/re
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
 import { AuthStore } from '../../../../store/auth.store';
 import { HasRoleDirective } from '../../../../shared/directives/has-role.directive';
+import { VisitQueueService } from '../../../../core/services/visit-queue.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -78,6 +79,9 @@ export class Dashboard {
   // #region Services
   readonly #dashboardService = inject(DashboarService);
   readonly #toast = inject(ToastService);
+  readonly #visitQueue = inject(VisitQueueService);
+  readonly #destroyRef = inject(DestroyRef);
+
   // #endregion Services
 
   // ── Colaborador ───────────────────────────────────────────────────────────
@@ -146,17 +150,43 @@ export class Dashboard {
         this.collaboratorsLiveResource.error() ||
         this.activityFeedResource.error() ||
         this.routeResource.error();
-      //  TODO evaluar si el manejo del error es correcto
       if (hasError && !this.#errorNotified()) {
         this.#errorNotified.set(true);
         this.#toast.error('Error al cargar', 'No se pudieron obtener los datos del dashboard.');
       }
       if (!hasError) {
-        this.#errorNotified.set(false); // reset al recuperarse
+        this.#errorNotified.set(false);
       }
     });
+
+    // Listeners de red con cleanup automático vía DestroyRef
+    const onOnline = () => {
+      this.isOnline.set(true);
+      this.#refreshPendingCount();
+    };
+    const onOffline = () => {
+      this.isOnline.set(false);
+      this.#refreshPendingCount();
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    this.#destroyRef.onDestroy(() => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    });
+
+    // Carga inicial del contador
+    this.#refreshPendingCount();
   }
 
+  #refreshPendingCount(): void {
+    this.#visitQueue
+      .getPending()
+      .then((items) => this.pendingSync.set(items.length))
+      .catch(() => {}); // cola aún no inicializada al arrancar
+  }
   // ── Admin: Feed ───────────────────────────────────────────────────────────
   protected readonly activityFeedResource = this.#dashboardService.activityFeedResource;
   protected readonly feedList = computed(() => this.activityFeedResource.value() ?? []);
@@ -167,8 +197,8 @@ export class Dashboard {
   // Admin arranca en su vista; el colaborador solo tiene su propia vista.
   activeTab = signal<'collaborator' | 'admin'>(this.isAdmin() ? 'admin' : 'collaborator');
   collaboratorView = signal<'list' | 'map'>('list');
-  isOnline = signal(true);
-  pendingSync = signal(2);
+  isOnline = signal(navigator.onLine);
+  pendingSync = signal(0);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   protected timeAgo(occurredAt: string): string {
