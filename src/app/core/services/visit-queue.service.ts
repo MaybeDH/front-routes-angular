@@ -1,5 +1,5 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, DestroyRef } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { CreateVisitDto, RegisterDepartureDto } from '../../features/routes/models/visit/visit.model';
 import { VisitService } from '../../features/routes/services/visit.service';
 import { environment } from '../../../environments/environment';
@@ -71,6 +71,7 @@ const ROUTE_EXECUTIONS_BASE = `${environment.baseUrl}/route-executions`;
 export class VisitQueueService {
   private readonly visitService = inject(VisitService);
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
 
   private db: IDBDatabase | null = null;
   private dbReady: Promise<void>;
@@ -79,7 +80,10 @@ export class VisitQueueService {
   constructor() {
     this.dbReady = this.openDb();
     this.dbReady.then(() => this.flush());
-    window.addEventListener('online', () => this.flush());
+    const onlineHandler = () => this.flush();
+    window.addEventListener('online', onlineHandler);
+    this.destroyRef.onDestroy(() =>
+      window.removeEventListener('online', onlineHandler));
   }
 
   // ── API pública ────────────────────────────────────────────────────────────
@@ -182,8 +186,21 @@ export class VisitQueueService {
           .toPromise();
       }
       await this.updateStatus(item.queueId, 'done');
-    } catch {
+    } catch (error) {
       const nextRetry = item.retryCount + 1;
+
+      const isClientError =
+        error instanceof HttpErrorResponse &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 408 &&
+        error.status !== 429;
+
+      if (isClientError) {
+        await this.updateStatus(item.queueId, 'error', nextRetry);
+        return;
+      }
+
       if (nextRetry >= MAX_RETRIES) {
         await this.updateStatus(item.queueId, 'error', nextRetry);
       } else {

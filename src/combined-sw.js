@@ -71,7 +71,8 @@ function getPending(db) {
     const store = tx.objectStore(STORE_NAME);
     const index = store.index('status');
     const req = index.getAll('pending');
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () =>
+      resolve(req.result.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
     req.onerror = () => reject(req.error);
   });
 }
@@ -108,11 +109,30 @@ async function sendItem(db, item) {
 
     if (response.ok) {
       await updateStatus(db, item.queueId, 'done');
-    } else {
-      await updateStatus(db, item.queueId, 'pending', item.retryCount + 1);
-      throw new Error(`HTTP ${response.status}`);
+      return;
     }
+
+    const nextRetry = item.retryCount + 1;
+    const isClientError =
+      response.status >= 400 &&
+      response.status < 500 &&
+      response.status !== 408 &&
+      response.status !== 429;
+
+    if (isClientError) {
+      await updateStatus(db, item.queueId, 'error', nextRetry);
+      return;
+    }
+
+    if (nextRetry >= 5) {
+      await updateStatus(db, item.queueId, 'error', nextRetry);
+      throw new Error(`HTTP ${response.status} — máximo de reintentos alcanzado`);
+    }
+
+    await updateStatus(db, item.queueId, 'pending', nextRetry);
+    throw new Error(`HTTP ${response.status}`);
   } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
     const nextRetry = item.retryCount + 1;
     if (nextRetry >= 5) {
       await updateStatus(db, item.queueId, 'error', nextRetry);
