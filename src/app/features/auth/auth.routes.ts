@@ -11,6 +11,24 @@ export const authRoutes: Routes = [
         component: Login,
       },
       {
+        path: 'register',
+        loadComponent: () => import('./pages/register/register').then((m) => m.Register),
+      },
+      {
+        path: 'join',
+        loadComponent: () => import('./pages/join/join').then((m) => m.Join),
+      },
+      {
+        path: 'forgot-password',
+        loadComponent: () =>
+          import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+      },
+      {
+        path: 'reset-password',
+        loadComponent: () =>
+          import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
+      },
+      {
         path: 'tenant-select',
         canActivate: [authGuard],
         loadComponent: () =>

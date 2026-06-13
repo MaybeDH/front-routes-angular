@@ -3,12 +3,25 @@ import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
+import { InvitationCode } from '../../../models/user.model';
 
 const baseUrl = `${environment.baseUrl}/tenant/collaborators`;
+const tenantUrl = `${environment.baseUrl}/tenant`;
 
 @Injectable({ providedIn: 'root' })
 export class TenantService {
   private readonly http = inject(HttpClient);
+
+  public getInvitationCode(): Observable<ApiSuccessResponse<InvitationCode>> {
+    return this.http.get<ApiSuccessResponse<InvitationCode>>(`${tenantUrl}/invitation-code`);
+  }
+
+  public regenerateInvitationCode(): Observable<ApiSuccessResponse<InvitationCode>> {
+    return this.http.patch<ApiSuccessResponse<InvitationCode>>(
+      `${tenantUrl}/invitation-code/regenerate`,
+      {},
+    );
+  }
 
   //TODO definir que objeto retornará
   public updateCollaboratorStatus(

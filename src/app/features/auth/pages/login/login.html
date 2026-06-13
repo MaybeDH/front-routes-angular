@@ -67,7 +67,9 @@
 
       <!-- Forgot Password Link -->
       <div class="text-right mb-rt-lg">
-        <a href="#" class="text-rt-xs font-rt-medium"> ¿Olvidaste tu contraseña? </a>
+        <a routerLink="/auth/forgot-password" class="text-rt-xs font-rt-medium">
+          ¿Olvidaste tu contraseña?
+        </a>
       </div>
 
       <!-- Error Message -->
@@ -102,13 +104,15 @@
       </div>
 
       <div class="text-center text-rt-sm gap-rt-sm flex flex-col mt-rt-sm">
-        <a href="#" class="font-rt-medium">¿Olvidaste tu contraseña?</a>
-        <!-- <p class="rt-text-muted">
-            ¿No tienes cuenta?
-            <a href="/register" class="font-rt-semibold">
-              Regístrate aquí
-            </a>
-          </p> -->
+        <a routerLink="/auth/forgot-password" class="font-rt-medium">¿Olvidaste tu contraseña?</a>
+        <p class="rt-text-muted">
+          ¿No tienes cuenta?
+          <a routerLink="/auth/register" class="font-rt-semibold">Regístrate aquí</a>
+        </p>
+        <p class="rt-text-muted">
+          ¿Tienes un código de invitación?
+          <a routerLink="/auth/join" class="font-rt-semibold">Únete a una empresa</a>
+        </p>
       </div>
     </div>
   </form>

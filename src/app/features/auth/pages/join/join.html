@@ -1,0 +1,183 @@
+<div class="w-full max-w-md">
+  <div class="rt-bg-surface border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm">
+    <div class="p-rt-xl flex flex-col">
+      <!-- PASO 1: Ingresar código -->
+      @if (step() === 'code') {
+        <div class="text-center mb-rt-xl">
+          <div class="flex justify-center mb-3">
+            <span class="rt-text-primary"><lucide-angular [img]="Ticket" /></span>
+          </div>
+          <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Unirse con código</h2>
+          <p class="rt-text-secondary text-rt-sm">Ingresa el código que te compartieron</p>
+        </div>
+
+        <form [formGroup]="codeForm" (ngSubmit)="validateCode()">
+          <div class="mb-rt-lg flex flex-col">
+            <rt-input label="Código de invitación" placeholder="RT-4X9KL" size="lg" formControlName="code" />
+            @if (codeForm.get('code')?.invalid && codeForm.get('code')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">Requerido</span>
+            }
+          </div>
+
+          @if (hasError()) {
+            <div class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md">
+              <lucide-angular [img]="TriangleAlert" />
+              <span class="text-rt-sm">{{ hasError() }}</span>
+            </div>
+          }
+
+          <rt-button [loading]="isPosting()" [disabled]="isPosting()" type="submit" variant="primary" fullWidth>
+            Continuar
+          </rt-button>
+        </form>
+
+        <div class="text-center text-rt-sm mt-rt-md">
+          <p class="rt-text-muted">
+            ¿Ya tienes cuenta y empresa?
+            <a routerLink="/auth/login" class="font-rt-semibold">Inicia sesión</a>
+          </p>
+        </div>
+      }
+
+      <!-- PASO 2: Confirmar empresa y elegir camino -->
+      @if (step() === 'choose') {
+        <div class="text-center mb-rt-xl">
+          <div class="flex justify-center mb-3">
+            <span class="rt-text-primary"><lucide-angular [img]="Building2" /></span>
+          </div>
+          <p class="rt-text-secondary text-rt-sm mb-2">Te vas a unir a</p>
+          <h2 class="text-rt-3xl font-rt-bold rt-text-primary">{{ tenantName() }}</h2>
+        </div>
+
+        <div class="flex flex-col gap-rt-sm">
+          <rt-button variant="primary" fullWidth (click)="goToRegister()">No tengo cuenta</rt-button>
+          <rt-button variant="ghost" fullWidth (click)="goToLogin()">Ya tengo cuenta</rt-button>
+          <rt-button variant="ghost" fullWidth (click)="backToCode()">Usar otro código</rt-button>
+        </div>
+      }
+
+      <!-- PASO 3a: Registro de colaborador nuevo -->
+      @if (step() === 'register') {
+        <div class="text-center mb-rt-xl">
+          <h2 class="text-rt-3xl font-rt-bold rt-text-primary mb-1">Crea tu cuenta</h2>
+          <p class="rt-text-secondary text-rt-sm">Para unirte a {{ tenantName() }}</p>
+        </div>
+
+        <form [formGroup]="registerForm" (ngSubmit)="submitRegister()">
+          <div class="mb-rt-md flex flex-col">
+            <rt-input label="Nombre completo" placeholder="Juan Pérez" size="lg" formControlName="fullName" />
+            @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">Requerido</span>
+            }
+          </div>
+
+          <div class="mb-rt-md flex flex-col">
+            <rt-input label="Email" placeholder="correo@ejemplo.com" type="email" size="lg" formControlName="email" />
+            @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">
+                @if (registerForm.get('email')?.errors?.['required']) { Requerido }
+                @if (registerForm.get('email')?.errors?.['email']) { Email inválido }
+              </span>
+            }
+          </div>
+
+          <div class="mb-rt-lg">
+            <div class="relative">
+              <rt-input
+                label="Contraseña"
+                placeholder="••••••••"
+                size="lg"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+              />
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                class="absolute right-rt-md bottom-3 rt-text-muted hover:text-(--rt-text-primary) transition-colors"
+                tabindex="-1"
+              >
+                @if (showPassword()) { <lucide-angular [img]="Eye" /> } @else { <lucide-angular [img]="EyeClosed" /> }
+              </button>
+            </div>
+            @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs">
+                @if (registerForm.get('password')?.errors?.['required']) { Requerida }
+                @if (registerForm.get('password')?.errors?.['minlength']) { Mínimo 6 caracteres }
+              </span>
+            }
+          </div>
+
+          @if (hasError()) {
+            <div class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md">
+              <lucide-angular [img]="TriangleAlert" />
+              <span class="text-rt-sm">{{ hasError() }}</span>
+            </div>
+          }
+
+          <rt-button [loading]="isPosting()" [disabled]="isPosting()" type="submit" variant="primary" fullWidth>
+            Unirme y entrar
+          </rt-button>
+          <rt-button variant="ghost" fullWidth (click)="goToLogin()">Mejor, ya tengo cuenta</rt-button>
+        </form>
+      }
+
+      <!-- PASO 3b: Login de colaborador existente -->
+      @if (step() === 'login') {
+        <div class="text-center mb-rt-xl">
+          <h2 class="text-rt-3xl font-rt-bold rt-text-primary mb-1">Inicia sesión</h2>
+          <p class="rt-text-secondary text-rt-sm">Para unirte a {{ tenantName() }}</p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+          <div class="mb-rt-md flex flex-col">
+            <rt-input label="Email" placeholder="correo@ejemplo.com" type="email" size="lg" formControlName="email" />
+            @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">
+                @if (loginForm.get('email')?.errors?.['required']) { Requerido }
+                @if (loginForm.get('email')?.errors?.['email']) { Email inválido }
+              </span>
+            }
+          </div>
+
+          <div class="mb-rt-lg">
+            <div class="relative">
+              <rt-input
+                label="Contraseña"
+                placeholder="••••••••"
+                size="lg"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+              />
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                class="absolute right-rt-md bottom-3 rt-text-muted hover:text-(--rt-text-primary) transition-colors"
+                tabindex="-1"
+              >
+                @if (showPassword()) { <lucide-angular [img]="Eye" /> } @else { <lucide-angular [img]="EyeClosed" /> }
+              </button>
+            </div>
+            @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs">
+                @if (loginForm.get('password')?.errors?.['required']) { Requerida }
+                @if (loginForm.get('password')?.errors?.['minlength']) { Mínimo 6 caracteres }
+              </span>
+            }
+          </div>
+
+          @if (hasError()) {
+            <div class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md">
+              <lucide-angular [img]="TriangleAlert" />
+              <span class="text-rt-sm">{{ hasError() }}</span>
+            </div>
+          }
+
+          <rt-button [loading]="isPosting()" [disabled]="isPosting()" type="submit" variant="primary" fullWidth>
+            Iniciar sesión y unirme
+          </rt-button>
+          <rt-button variant="ghost" fullWidth (click)="goToRegister()">No tengo cuenta</rt-button>
+        </form>
+      }
+    </div>
+  </div>
+</div>

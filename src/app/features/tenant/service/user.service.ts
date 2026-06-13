@@ -22,4 +22,12 @@ export class UserService {
       })
       .pipe(map((response) => response.data));
   }
+
+  public getMembers(): Observable<Collaborator[]> {
+    return this.http
+      .get<ApiSuccessResponse<Collaborator[]>>(`${baseUrl}/members`, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
+  }
 }

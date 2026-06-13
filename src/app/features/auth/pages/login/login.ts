@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LoginCredentials } from '../../../../models/user.model';
 import { LoginService } from './services/login.service';
 import { LucideAngularModule, Eye, EyeClosed, TriangleAlert } from 'lucide-angular';
@@ -9,7 +9,7 @@ import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, LucideAngularModule, RtButton, RtInput],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, RtButton, RtInput],
   templateUrl: './login.html',
 })
 export class Login {
