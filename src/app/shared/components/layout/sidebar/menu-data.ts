@@ -7,6 +7,7 @@ import {
   ChartNoAxesCombined,
   Palette,
   Settings,
+  ShieldCheck,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 
@@ -22,6 +23,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Waypoints', icon: MapPin, route: 'waypoint/search-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
+  { label: 'Auditoría', icon: ShieldCheck, route: 'audit' },
   { label: 'Showcase', icon: Palette, route: 'showcase' },
 ];
 export const MENU_ITEMS_FOOTER: MenuItem[] = [
