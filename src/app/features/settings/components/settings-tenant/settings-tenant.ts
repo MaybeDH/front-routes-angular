@@ -15,14 +15,20 @@ import {
   UserPlus,
   RefreshCw,
   Copy,
+  MessageCircle,
+  Ticket,
   LucideAngularModule,
 } from 'lucide-angular';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { UserService } from '../../../tenant/service/user.service';
 import { map } from 'rxjs';
 import { Collaborator } from '../../../tenant/interfaces/collaborators.interface';
 import { TenantService } from '../../service/tenant.service';
 import { AuthStore } from '../../../../store/auth.store';
+import { DialogStackService } from '../../../../shared/overlay';
+import { JoinByCodeResult } from '../../../../models/user.model';
+import { JoinTenantDialog } from '../join-tenant-dialog/join-tenant-dialog';
 
 @Component({
   selector: 'app-settings-tenant',
@@ -50,16 +56,21 @@ export class SettingsTenant {
   protected readonly CircleCheckBig = CircleCheckBig;
   protected readonly RefreshCw = RefreshCw;
   protected readonly Copy = Copy;
+  protected readonly MessageCircle = MessageCircle;
+  protected readonly Ticket = Ticket;
 
   private usersService = inject(UserService);
   private tenantService = inject(TenantService);
   private authStore = inject(AuthStore);
+  private router = inject(Router);
+  private dialogStack = inject(DialogStackService);
 
   invitationCode = signal<string | null>(null);
   isRegenerating = signal(false);
   confirmRegen = signal(false);
   copied = signal(false);
   codeError = signal<string | null>(null);
+  joinSuccess = signal<string | null>(null);
 
   protected readonly isAdmin = computed(() => this.authStore.user()?.tenantRole === 'admin');
 
@@ -95,6 +106,38 @@ export class SettingsTenant {
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2000);
     });
+  }
+
+  /** Construye el enlace absoluto de unión (router + origin) para el código actual. */
+  private buildJoinUrl(code: string): string {
+    const tree = this.router.createUrlTree(['/auth/join'], { queryParams: { code } });
+    return `${window.location.origin}${this.router.serializeUrl(tree)}`;
+  }
+
+  /** Comparte el enlace de invitación por WhatsApp. */
+  shareWhatsApp(): void {
+    const code = this.invitationCode();
+    if (!code) return;
+    const url = this.buildJoinUrl(code);
+    const text = `Únete a nuestra empresa en True Routes con este enlace: ${url} (código: ${code})`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  /** Abre el flujo (stack de 2 diálogos) para unirse a otra empresa con código. */
+  openJoinDialog(): void {
+    this.joinSuccess.set(null);
+    this.dialogStack
+      .open<void, JoinByCodeResult>(JoinTenantDialog, {
+        title: 'Unirme a otra empresa',
+        size: 'sm',
+      })
+      .onClose((result) => {
+        if (result) {
+          this.joinSuccess.set(
+            `${result.message}. Cámbiala desde el selector de organización.`,
+          );
+        }
+      });
   }
 
   regenerateCode(): void {

@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideAngularModule,
   Eye,
@@ -31,6 +31,7 @@ export class Join {
   private fb = inject(FormBuilder);
   private joinService = inject(JoinService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   step = signal<JoinStep>('code');
   tenantName = signal<string>('');
@@ -52,6 +53,14 @@ export class Join {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  constructor() {
+    const code = this.route.snapshot.queryParamMap.get('code');
+    if (code) {
+      this.codeForm.patchValue({ code: code.toUpperCase().trim() });
+      this.validateCode();
+    }
+  }
 
   togglePasswordVisibility() {
     this.showPassword.update((value) => !value);

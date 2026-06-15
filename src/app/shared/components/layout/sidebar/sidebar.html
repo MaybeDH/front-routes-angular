@@ -48,7 +48,7 @@
 
   <!-- Nav items -->
   <nav class="flex flex-col w-full gap-rt-xs p-rt-xs flex-1">
-    @for (item of menuItems; track item.route) {
+    @for (item of menuItems(); track item.route) {
       <a
         [routerLink]="item.route"
         routerLinkActive="rt-sidebar__link--active"
@@ -66,7 +66,7 @@
   <!-- Footer -->
   <div class="p-rt-xs w-full">
     <nav class="flex flex-col w-full gap-rt-xs p-rt-xs flex-1">
-      @for (item of menuItemsFooter; track item.route) {
+      @for (item of menuItemsFooter(); track item.route) {
         <a
           [routerLink]="item.route"
           routerLinkActive="rt-sidebar__link--active"
@@ -81,11 +81,6 @@
       }
     </nav>
     <hr class="rt-divider m-0 mb-rt-xs" />
-    <rt-button variant="danger" size="sm" fullWidth (click)="logout()">
-      <lucide-angular [img]="LogOut" [size]="16" />
-      @if (sidebarService.expanded()) {
-        <span>Salir</span>
-      }
-    </rt-button>
+    <app-account-switcher />
   </div>
 </aside>

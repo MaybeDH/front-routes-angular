@@ -1,7 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TenantApiService } from '../../services/tenant-api.service';
+import { AuthApiService } from '../../services/auth-api.service';
 import { AuthStore } from '../../../../store/auth.store';
+import { AccountService } from '../../../../core/services/account.service';
 import { TenantSummary } from '../../../../models/user.model';
 import { LucideAngularModule, Building2, TriangleAlert, LogOut } from 'lucide-angular';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
@@ -17,7 +19,9 @@ export class TenantSelect implements OnInit {
   readonly LogOut = LogOut;
 
   private tenantApi = inject(TenantApiService);
+  private authApi = inject(AuthApiService);
   private authStore = inject(AuthStore);
+  private accountService = inject(AccountService);
   private router = inject(Router);
 
   tenants = signal<TenantSummary[]>([]);
@@ -27,6 +31,9 @@ export class TenantSelect implements OnInit {
   ngOnInit(): void {
     this.tenantApi.getMyTenants().subscribe({
       next: (res) => {
+        const accountId = this.authStore.activeAccountId();
+        if (accountId) this.authStore.setAccountTenants(accountId, res.data);
+
         const hasSingleTenant = res.data.length === 1;
         if (hasSingleTenant) {
           this.selectTenant(res.data[0].id);
@@ -44,11 +51,20 @@ export class TenantSelect implements OnInit {
 
   selectTenant(tenantId: string): void {
     this.authStore.setActiveTenant(tenantId);
-    this.router.navigate(['/dashboard']);
+    this.isLoading.set(true);
+    this.authApi.getMe().subscribe({
+      next: (res) => {
+        this.authStore.setUser(res.data);
+        this.router.navigate(['/dashboard']);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.error.set('No se pudo cargar tu perfil para esta organización. Intenta de nuevo.');
+      },
+    });
   }
 
   logout(): void {
-    this.authStore.logout();
-    this.router.navigate(['/auth/login']);
+    this.accountService.logoutActive();
   }
 }

@@ -22,6 +22,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     });
   }
 
+  const dropActiveAccount = () => {
+    const next = authStore.removeActiveAccount();
+    router.navigate([next ? '/dashboard' : '/auth/login']);
+  };
+
   return next(req).pipe(
     catchError((error) => {
       if (error.status === 401 && !isAuthRoute) {
@@ -42,15 +47,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
               return next(retryReq);
             }),
             catchError(() => {
-              authStore.logout();
-              router.navigate(['/auth/login']);
+              dropActiveAccount();
               return throwError(() => error);
             }),
           );
         }
 
-        authStore.logout();
-        router.navigate(['/auth/login']);
+        dropActiveAccount();
       }
 
       return throwError(() => error);

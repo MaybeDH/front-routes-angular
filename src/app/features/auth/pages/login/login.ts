@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LoginCredentials } from '../../../../models/user.model';
 import { LoginService } from './services/login.service';
+import { AuthStore } from '../../../../store/auth.store';
 import { LucideAngularModule, Eye, EyeClosed, TriangleAlert } from 'lucide-angular';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
@@ -20,6 +21,10 @@ export class Login {
   private fb = inject(FormBuilder);
   private loginService = inject(LoginService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private authStore = inject(AuthStore);
+
+  readonly isAddMode = signal(this.route.snapshot.queryParamMap.get('add') === '1');
 
   hasError = signal<string | false>(false);
   isPosting = signal(false);
@@ -55,5 +60,15 @@ export class Login {
         this.hasError.set(err?.error?.message || 'Error al iniciar sesión. Intenta de nuevo.');
       },
     });
+  }
+
+  /** Cancela un "agregar cuenta": descarta la provisional y vuelve a la cuenta previa. */
+  cancelAdd() {
+    this.authStore.cancelAddAccount();
+    if (this.authStore.activeAccountId()) {
+      this.router.navigate(['/dashboard']);
+    } else {
+      this.isAddMode.set(false);
+    }
   }
 }

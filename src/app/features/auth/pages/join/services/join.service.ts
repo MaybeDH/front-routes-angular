@@ -41,4 +41,8 @@ export class JoinService {
       map((res) => res.data),
     );
   }
+
+  joinAuthenticated(code: string): Observable<JoinByCodeResult> {
+    return this.tenantApi.joinByCode(code).pipe(map((res) => res.data));
+  }
 }

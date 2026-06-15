@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../../store/auth.store';
+import { AccountService } from '../../../../core/services/account.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { SidebarService } from '../sidebar/sidebar.service';
 import { LucideAngularModule, Search, Sun, Moon, Menu } from 'lucide-angular';
@@ -14,7 +15,7 @@ import { NotificationBell } from '../../../../features/notification/components/n
 })
 export class Header {
   private authStore = inject(AuthStore);
-  private router = inject(Router);
+  private accountService = inject(AccountService);
   protected themeService = inject(ThemeService);
   protected sidebarService = inject(SidebarService);
 
@@ -26,7 +27,6 @@ export class Header {
   fullName = this.authStore.user()?.fullName;
 
   logout() {
-    this.authStore.logout();
-    this.router.navigate(['/auth/login']);
+    this.accountService.logoutActive();
   }
 }

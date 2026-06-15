@@ -6,8 +6,15 @@
   >
     <div class="p-rt-xl flex flex-col">
       <div class="text-center mb-rt-xl">
-        <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Bienvenido</h2>
-        <p class="rt-text-secondary text-rt-sm">Inicia sesión en tu cuenta</p>
+        @if (isAddMode()) {
+          <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Agregar cuenta</h2>
+          <p class="rt-text-secondary text-rt-sm">
+            Inicia sesión con otra cuenta. Tu sesión actual se conservará.
+          </p>
+        } @else {
+          <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Bienvenido</h2>
+          <p class="rt-text-secondary text-rt-sm">Inicia sesión en tu cuenta</p>
+        }
       </div>
 
       <div class="mb-rt-md flex flex-col">
@@ -92,9 +99,15 @@
         Iniciar Sesión
       </rt-button>
 
-      <rt-button variant="ghost" fullWidth (click)="loginForm.reset()">
-        Limpiar formulario
-      </rt-button>
+      @if (isAddMode()) {
+        <rt-button variant="ghost" fullWidth (click)="cancelAdd()">
+          Cancelar
+        </rt-button>
+      } @else {
+        <rt-button variant="ghost" fullWidth (click)="loginForm.reset()">
+          Limpiar formulario
+        </rt-button>
+      }
 
       <!-- Divider -->
       <div class="flex items-center gap-3 my-rt-sm">

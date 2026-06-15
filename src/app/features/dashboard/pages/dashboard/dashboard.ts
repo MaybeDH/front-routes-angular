@@ -32,6 +32,8 @@ import { RouteStop as RouteMapStop } from '../../../../models/route/route.model'
 import { ToastService } from '../../../../core/services/toast.service';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
+import { AuthStore } from '../../../../store/auth.store';
+import { HasRoleDirective } from '../../../../shared/directives/has-role.directive';
 
 @Component({
   selector: 'app-dashboard',
@@ -44,11 +46,17 @@ import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleto
     FeedMap,
     RouteMap,
     RtSkeleton,
+    HasRoleDirective,
   ],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  private readonly authStore = inject(AuthStore);
+
+  /** Solo los admins (o superadmin) ven los tabs y la vista de administrador. */
+  protected readonly isAdmin = this.authStore.isAdmin;
+
   //#region Icons
   protected readonly LayoutDashboard = LayoutDashboard;
   protected readonly MapPin = MapPin;
@@ -156,7 +164,8 @@ export class Dashboard {
   // protected readonly feedError = computed(() => !!this.activityFeedResource.error());
 
   // ── UI state ──────────────────────────────────────────────────────────────
-  activeTab = signal<'collaborator' | 'admin'>('admin');
+  // Admin arranca en su vista; el colaborador solo tiene su propia vista.
+  activeTab = signal<'collaborator' | 'admin'>(this.isAdmin() ? 'admin' : 'collaborator');
   collaboratorView = signal<'list' | 'map'>('list');
   isOnline = signal(true);
   pendingSync = signal(2);

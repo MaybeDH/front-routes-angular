@@ -10,11 +10,13 @@ import {
   ShieldCheck,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
+import { TenantRole } from '../../../../models/user.model';
 
 export interface MenuItem {
   label: string;
   icon: LucideIconData;
   route: string;
+  roles?: TenantRole[];
 }
 
 export const MENU_ITEMS: MenuItem[] = [
@@ -23,7 +25,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Waypoints', icon: MapPin, route: 'waypoint/search-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
-  { label: 'Auditoría', icon: ShieldCheck, route: 'audit' },
+  { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },
   { label: 'Showcase', icon: Palette, route: 'showcase' },
 ];
 export const MENU_ITEMS_FOOTER: MenuItem[] = [

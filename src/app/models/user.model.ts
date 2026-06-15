@@ -1,10 +1,12 @@
+export type TenantRole = 'admin' | 'collaborator';
+
 export interface User {
   id: string;
   email: string;
   fullName: string;
   phone?: string;
   platformRole?: 'superadmin' | null;
-  tenantRole?: 'admin' | 'user' | null;
+  tenantRole?: TenantRole | null;
   isActive: boolean;
   lastLogin?: Date;
   createdAt: string;
