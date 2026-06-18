@@ -1,16 +1,31 @@
 {
   "index": "/index.html",
+  "navigationRequestStrategy": "performance",
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**"
+  ],
   "assetGroups": [
     {
       "name": "app",
       "installMode": "prefetch",
+      "updateMode": "prefetch",
       "resources": {
         "files": [
           "/favicon.ico",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "/chunk-*.js",
+          "/media/*.js",
+          "/media/*.css",
+          "/media/*.woff2",
+          "/media/*.woff",
+          "/media/*.ttf",
+          "/media/*.otf"
         ]
       }
     },
@@ -21,7 +36,10 @@
       "resources": {
         "files": [
           "/assets/**",
-          "/media/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
+          "/media/*.svg",
+          "/media/*.png",
+          "/media/*.jpg",
+          "/media/*.webp"
         ]
       }
     }

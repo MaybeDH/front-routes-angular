@@ -95,6 +95,7 @@ export class AuthStore {
       this._activeAccountId.set(PENDING_ACCOUNT_ID);
     }
     this.persist();
+    this.persistTokenToIDB(tokens.accessToken);
   }
 
   /** Asigna la identidad real a la cuenta activa (consolida la provisional). */
@@ -219,6 +220,8 @@ export class AuthStore {
     localStorage.removeItem(StorageKey.USER);
     localStorage.removeItem(StorageKey.ACTIVE_TENANT_ID);
 
+    this.clearTokenFromIDB();
+
     this.notificationStore.reset();
   }
 
@@ -305,5 +308,31 @@ export class AuthStore {
     const stored = localStorage.getItem(StorageKey.ACTIVE_ACCOUNT_ID);
     if (stored && this._accounts().some((a) => a.userId === stored)) return stored;
     return this._accounts().find((a) => a.userId !== PENDING_ACCOUNT_ID)?.userId ?? null;
+  }
+
+  private persistTokenToIDB(token: string): void {
+    const request = indexedDB.open('routes-app', 2);
+    request.onupgradeneeded = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains('auth-store')) {
+        db.createObjectStore('auth-store', { keyPath: 'key' });
+      }
+    };
+    request.onsuccess = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains('auth-store')) return;
+      const tx = db.transaction('auth-store', 'readwrite');
+      tx.objectStore('auth-store').put({ key: 'access_token', value: token });
+    };
+  }
+
+  private clearTokenFromIDB(): void {
+    const request = indexedDB.open('routes-app', 2);
+    request.onsuccess = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains('auth-store')) return;
+      const tx = db.transaction('auth-store', 'readwrite');
+      tx.objectStore('auth-store').delete('access_token');
+    };
   }
 }

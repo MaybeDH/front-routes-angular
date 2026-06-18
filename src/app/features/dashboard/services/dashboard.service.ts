@@ -3,16 +3,18 @@ import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { RouteExecutionService } from '../../routes/services/route-execution.service';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { catchError, EMPTY, map } from 'rxjs';
 import { ReportsService } from '../../reports/services/reports.service';
 import { VisitService } from '../../visits/service/visit.service';
 import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
+import { VisitQueueService } from '../../../core/services/visit-queue.service';
 
 @Injectable({ providedIn: 'root' })
 export class DashboarService {
   private readonly routeService = inject(RouteExecutionService);
   private readonly reportService = inject(ReportsService);
+  private readonly visitQueue = inject(VisitQueueService);
 
   private get todayString(): string {
     return new Date().toISOString().split('T')[0];
@@ -24,8 +26,13 @@ export class DashboarService {
       this.routeService.getRouteExecutionToday(),
   });
 
-  changeRouteStatus(routeExecutionId: string, status: string) {
-    return this.routeService.changeStatus(routeExecutionId, status as any);
+  changeRouteStatus(routeExecutionId: string, status: string, startTime?: string) {
+    return this.routeService.changeStatus(routeExecutionId, status as any).pipe(
+      catchError(() => {
+        this.visitQueue.enqueueRouteStatus(routeExecutionId, status, startTime);
+        return EMPTY;
+      }),
+    );
   }
 
   // ── Admin: KPIs superiores ───────────────────────────────
