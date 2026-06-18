@@ -5,4 +5,6 @@ export interface TenantVisitSettings {
   detectionMode: 'manual' | 'automatic';
   /** Segundos mínimos entre pings de GPS enviados al WebSocket */
   gpsThrottleSeconds: number;
+  /** Minutos mínimos que el repartidor debe permanecer en la parada antes de poder registrar salida */
+  minimumVisitMinutes: number;
 }

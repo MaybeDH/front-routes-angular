@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import {
   ArrowLeft,
   CircleAlert,
   CircleCheckBig,
   CircleDashed,
   Crosshair,
+  DoorClosed,
   Flag,
   LoaderCircle,
   LogOut,
@@ -19,7 +29,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { RouteMap } from '../../../../components/route-map/route-map';
 import { StopListItem } from '../components/stop-list-item/stop-list-item';
-import { ExecutionStore } from './execution.store';
+import { ExecutionStore, ArrivalStatus } from './execution.store';
 import { OsrmStore } from './osrm-store';
 import { RouteStop } from '../../../../../../models/route/route.model';
 import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
@@ -31,6 +41,7 @@ type PrimaryBtnAction =
   | 'starting'
   | 'arrival-disabled'
   | 'arrival-enabled'
+  | 'departure-waiting'
   | 'departure'
   | 'finish';
 
@@ -90,6 +101,7 @@ export default class Execute implements OnInit {
   protected readonly Wifi = Wifi;
   protected readonly WifiOff = WifiOff;
   protected readonly ArrowLeft = ArrowLeft;
+  protected readonly DoorClosed = DoorClosed;
   // #endregion
 
   // #region Stores e inputs
@@ -97,6 +109,8 @@ export default class Execute implements OnInit {
   readonly routeId = input.required<string>();
   protected readonly store = inject(ExecutionStore);
   protected readonly osrm = inject(OsrmStore);
+
+  @ViewChild('failedOtherTextarea') failedOtherTextarea?: ElementRef<HTMLTextAreaElement>;
 
   // #endregion
 
@@ -112,7 +126,9 @@ export default class Execute implements OnInit {
     if (state === 'finishing') return 'finish';
 
     if (state === 'active') {
-      if (phase === 'arrived') return 'departure';
+      if (phase === 'arrived') {
+        return this.store.departureReady() ? 'departure' : 'departure-waiting';
+      }
       const canArrive = this.store.isWithinRadius() || this.store.detectionMode() !== 'manual';
       return canArrive ? 'arrival-enabled' : 'arrival-disabled';
     }
@@ -126,6 +142,7 @@ export default class Execute implements OnInit {
       starting: 'Iniciando ruta',
       'arrival-disabled': 'Llegada no disponible, fuera del radio',
       'arrival-enabled': 'Registrar llegada',
+      'departure-waiting': 'Esperando tiempo mínimo de visita',
       departure: 'Registrar salida',
       finish: 'Finalizar ruta',
     };
@@ -143,8 +160,12 @@ export default class Execute implements OnInit {
     if (state === 'finishing')
       return 'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
     if (state === 'active') {
-      if (phase === 'arrived')
+      if (phase === 'arrived') {
+        if (!this.store.departureReady()) {
+          return 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-60 cursor-not-allowed';
+        }
         return 'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
+      }
       const enabled = this.store.isWithinRadius() || this.store.detectionMode() === 'automatic';
       return enabled
         ? 'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
@@ -156,6 +177,9 @@ export default class Execute implements OnInit {
   protected readonly primaryBtnDisabled = computed(() => {
     const state = this.store.uiState();
     if (state === 'loading' || state === 'starting') return true;
+    if (state === 'active' && this.store.stopPhase() === 'arrived') {
+      return !this.store.departureReady();
+    }
     if (state === 'active' && this.store.stopPhase() === 'moving') {
       const noGps = !this.store.currentPosition();
       const outsideRadius = !this.store.isWithinRadius() && this.store.detectionMode() === 'manual';
@@ -225,14 +249,37 @@ export default class Execute implements OnInit {
         this.store.complete();
         break;
       case 'active':
-        // El status siempre es 'completed' — el backend valida con PostGIS (RN-EX-07/11)
-        phase === 'moving' ? this.store.markArrival('completed') : this.store.markDeparture();
+        phase === 'moving' ? this.store.showStatusSelector() : this.store.markDeparture();
         break;
     }
   }
 
   protected skipCurrentStop(): void {
     this.store.skipStop();
+  }
+
+  protected confirmStatus(status: ArrivalStatus): void {
+    this.store.confirmArrivalStatus(status);
+    if (status === 'failed_other') {
+      setTimeout(() => {
+        this.failedOtherTextarea?.nativeElement?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 50);
+    }
+  }
+
+  protected confirmFailedOther(): void {
+    this.store.confirmFailedOther();
+  }
+
+  protected dismissSelector(): void {
+    this.store.dismissStatusSelector();
+  }
+
+  protected updateFailureReason(value: string): void {
+    this.store.failureReasonDraft.set(value);
   }
 
   /** Estado visual de una parada en la lista lateral */

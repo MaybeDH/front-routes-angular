@@ -127,6 +127,88 @@
               </p>
             </div>
           }
+
+          @if (store.statusSelectorState() !== 'hidden' && isMoving()) {
+            <div class="mt-3 pt-3 border-t border-(--rt-border-default) flex flex-col gap-2">
+
+              @if (store.statusSelectorState() === 'visible') {
+                <p class="text-xs rt-text-muted text-center mb-1">
+                  ¿Qué ocurrió en esta parada?
+                </p>
+                <div class="flex flex-col gap-2">
+                  <button
+                    (click)="confirmStatus('completed')"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rt-success-950
+                           border border-rt-success-700 text-rt-success-300 text-xs
+                           font-medium hover:bg-rt-success-900 transition-colors"
+                  >
+                    <lucide-angular [img]="CircleCheckBig" [size]="14" />
+                    Visita completada
+                  </button>
+                  <button
+                    (click)="confirmStatus('failed_closed')"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface)
+                           border border-(--rt-border-default) rt-text-secondary text-xs
+                           font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                  >
+                    <lucide-angular [img]="DoorClosed" [size]="14" />
+                    Local cerrado
+                  </button>
+                  <button
+                    (click)="confirmStatus('failed_other')"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface)
+                           border border-(--rt-border-default) rt-text-secondary text-xs
+                           font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                  >
+                    <lucide-angular [img]="CircleAlert" [size]="14" />
+                    Otro motivo
+                  </button>
+                  <button
+                    (click)="dismissSelector()"
+                    class="text-xs rt-text-muted text-center py-1
+                           hover:rt-text-secondary transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+
+              @if (store.statusSelectorState() === 'failed_other_input') {
+                <p class="text-xs rt-text-muted text-center mb-1">
+                  Describe el motivo (opcional)
+                </p>
+                <textarea
+                  #failedOtherTextarea
+                  class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface)
+                         border border-(--rt-border-default) rt-text-primary
+                         resize-none focus:outline-none focus:border-rt-secondary-500"
+                  rows="2"
+                  placeholder="Ej: no había nadie, dirección incorrecta…"
+                  [value]="store.failureReasonDraft()"
+                  (input)="updateFailureReason($any($event.target).value)"
+                ></textarea>
+                <div class="flex gap-2">
+                  <button
+                    (click)="confirmFailedOther()"
+                    class="flex-1 px-3 py-2 rounded-lg bg-rt-secondary-950
+                           border border-rt-secondary-700 text-rt-secondary-300
+                           text-xs font-medium hover:bg-rt-secondary-900 transition-colors"
+                  >
+                    Confirmar
+                  </button>
+                  <button
+                    (click)="dismissSelector()"
+                    class="px-3 py-2 rounded-lg bg-(--rt-bg-surface)
+                           border border-(--rt-border-default) rt-text-muted
+                           text-xs hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              }
+
+            </div>
+          }
         </div>
       }
 
@@ -199,6 +281,17 @@
                 >
               }
 
+              @case ('departure-waiting') {
+                <lucide-angular
+                  [img]="LoaderCircle"
+                  [size]="22"
+                  class="rt-text-muted animate-spin"
+                />
+                <span class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight">
+                  {{ store.countdownLabel() }}
+                </span>
+              }
+
               @case ('departure') {
                 <lucide-angular
                   [img]="LogOut"
@@ -241,6 +334,17 @@
               llegada
             </p>
           }
+        }
+
+        @if (isArrived() && !store.departureReady()) {
+          <div class="flex flex-col items-center gap-1">
+            <p class="text-xs rt-text-muted text-center">
+              Tiempo mínimo de visita
+            </p>
+            <span class="text-sm font-mono font-semibold text-rt-accent-300">
+              {{ store.countdownLabel() }}
+            </span>
+          </div>
         }
 
         <!-- Estado WS (solo en active) -->

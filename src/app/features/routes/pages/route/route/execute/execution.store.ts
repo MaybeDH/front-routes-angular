@@ -1,5 +1,5 @@
 import { computed, effect, inject, Injectable, OnDestroy, signal, untracked } from '@angular/core';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, interval, Subscription } from 'rxjs';
 import { GeolocationService } from '../../../../../../core/services/geolocation.service';
 import { ProximityService } from '../../../../../../core/services/proximity.service';
 import { TrackingSocketService } from '../../../../../../core/tracking/tracking-socket.service';
@@ -13,6 +13,7 @@ import {
 import { TenantVisitSettings } from '../../../../models/tenant-settings/tenant-visit-settings.model';
 import { RouteStatus } from '../../../../models/route-execution/enums/route-status.enum';
 import { CreateVisitDto, RegisterDepartureDto } from '../../../../models/visit/visit.model';
+import type { ArrivalSource } from '../../../../models/visit/visit.model';
 import { ToastService } from '../../../../../../core/services/toast.service';
 import { RouteCacheService } from '../../../../../../core/services/route-cache.service';
 
@@ -20,6 +21,8 @@ import { RouteCacheService } from '../../../../../../core/services/route-cache.s
 
 export type UiState = 'loading' | 'ready' | 'starting' | 'active' | 'finishing' | 'done' | 'error';
 export type StopPhase = 'moving' | 'arrived';
+export type ArrivalStatus = 'completed' | 'failed_closed' | 'failed_other';
+export type StatusSelectorState = 'hidden' | 'visible' | 'failed_other_input';
 
 // ── Store ──────────────────────────────────────────────────────────────────────
 
@@ -48,6 +51,11 @@ export class ExecutionStore implements OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   readonly loadedFromCache = signal(false);
 
+  readonly statusSelectorState = signal<StatusSelectorState>('hidden');
+  readonly failureReasonDraft = signal<string>('');
+  readonly countdownSecondsLeft = signal<number>(0);
+  readonly departureReady = signal<boolean>(false);
+
   // ── Signals delegadas ─────────────────────────────────────────────────────
 
   readonly currentPosition = this.geolocation.currentPosition;
@@ -73,10 +81,20 @@ export class ExecutionStore implements OnDestroy {
 
   readonly detectionMode = computed(() => this.settings()?.detectionMode ?? 'manual');
 
+  readonly countdownLabel = computed(() => {
+    const s = this.countdownSecondsLeft();
+    if (s === 0) return '';
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m > 0 ? `${m}:${sec.toString().padStart(2, '0')} min` : `${sec}s`;
+  });
+
   // ── Privado ───────────────────────────────────────────────────────────────
 
   private proximitySubscription: Subscription | null = null;
   private executionId: string | null = null;
+  private countdownEndTime: number | null = null;
+  private countdownSubscription: Subscription | null = null;
 
   constructor() {
     this.proximitySubscription = this.proximity.enteredRadius$.subscribe(() => {
@@ -109,6 +127,7 @@ export class ExecutionStore implements OnDestroy {
     this.stopGps();
     this.stopWs();
     this.proximitySubscription?.unsubscribe();
+    this.countdownSubscription?.unsubscribe();
   }
 
   // ── API pública ───────────────────────────────────────────────────────────
@@ -169,31 +188,104 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  markArrival(status: CreateVisitDto['status']): void {
+  showStatusSelector(): void {
+    if (this.uiState() !== 'active' || this.stopPhase() !== 'moving') return;
+    if (!this.isWithinRadius() && this.detectionMode() === 'manual') return;
+    if (this.statusSelectorState() !== 'hidden') return;
+    this.statusSelectorState.set('visible');
+  }
+
+  dismissStatusSelector(): void {
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+  }
+
+  confirmArrivalStatus(status: ArrivalStatus): void {
+    if (status === 'failed_other') {
+      this.statusSelectorState.set('failed_other_input');
+      return;
+    }
+    this._doMarkArrival(status, undefined, 'manual');
+  }
+
+  confirmFailedOther(): void {
+    const reason = this.failureReasonDraft().trim() || undefined;
+    this._doMarkArrival('failed_other', reason, 'manual');
+  }
+
+  private _doMarkArrival(
+    status: ArrivalStatus,
+    failureReason: string | undefined,
+    source: ArrivalSource,
+  ): void {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'moving') return;
     const stop = this.activeStop();
     const s = this.session();
     const pos = this.currentPosition();
-    if (!stop || !s || !pos) return;
+    if (!stop || !s) return;
+
+    const arrivalLocation = pos
+      ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+      : undefined;
 
     const dto: CreateVisitDto = {
       localId: crypto.randomUUID(),
       status,
       arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: { latitude: Number(pos.latitude), longitude: Number(pos.longitude) },
+      arrivalLocation,
       waypointId: stop.waypointId,
       executionId: s.id,
       executionStopId: stop.id,
       createdOffline: !navigator.onLine,
+      failureReason,
+      source,
     };
 
     this.currentVisitLocalId.set(dto.localId);
     this.stopPhase.set('arrived');
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
     this.visitQueue.enqueueArrival(dto);
+
+    if (status === 'completed') {
+      const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+      this._startCountdown(minutes * 60);
+    } else {
+      this.departureReady.set(true);
+      this.countdownSecondsLeft.set(0);
+    }
+  }
+
+  private _startCountdown(totalSeconds: number): void {
+    this.departureReady.set(false);
+    this.countdownSecondsLeft.set(totalSeconds);
+    this.countdownEndTime = Date.now() + totalSeconds * 1000;
+    this.countdownSubscription?.unsubscribe();
+
+    this.countdownSubscription = interval(1000).subscribe(() => {
+      const remaining = Math.ceil(((this.countdownEndTime ?? 0) - Date.now()) / 1000);
+      if (remaining <= 0) {
+        this.countdownSecondsLeft.set(0);
+        this.departureReady.set(true);
+        this.countdownSubscription?.unsubscribe();
+        this.countdownSubscription = null;
+        this.countdownEndTime = null;
+      } else {
+        this.countdownSecondsLeft.set(remaining);
+      }
+    });
+  }
+
+  markArrival(status: ArrivalStatus): void {
+    this._doMarkArrival(status, undefined, 'automatic');
   }
 
   markDeparture(notes?: string): void {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
+    if (!this.departureReady()) {
+      console.warn('[ExecutionStore] markDeparture llamado con countdown activo — ignorado');
+      return;
+    }
     const localId = this.currentVisitLocalId();
     const stop = this.activeStop();
     if (!localId || !stop) return;
@@ -208,6 +300,11 @@ export class ExecutionStore implements OnDestroy {
     };
 
     this.visitQueue.enqueueDeparture(localId, dto);
+    this.countdownSubscription?.unsubscribe();
+    this.countdownSubscription = null;
+    this.countdownEndTime = null;
+    this.departureReady.set(false);
+    this.countdownSecondsLeft.set(0);
 
     this.completedStopIds.update((set) => {
       const next = new Set(set);
@@ -223,8 +320,25 @@ export class ExecutionStore implements OnDestroy {
   skipStop(): void {
     if (this.uiState() !== 'active') return;
     const stop = this.activeStop();
-    if (!stop) return;
+    const s = this.session();
+    const pos = this.currentPosition();
+    if (!stop || !s) return;
 
+    const dto: CreateVisitDto = {
+      localId: crypto.randomUUID(),
+      status: 'skipped',
+      arrivalTimestamp: new Date().toISOString(),
+      arrivalLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
+      waypointId: stop.waypointId,
+      executionId: s.id,
+      executionStopId: stop.id,
+      createdOffline: !navigator.onLine,
+      source: 'manual',
+    };
+
+    this.visitQueue.enqueueArrival(dto);
     this.completedStopIds.update((set) => {
       const next = new Set(set);
       next.add(stop.id);
@@ -232,6 +346,11 @@ export class ExecutionStore implements OnDestroy {
     });
     this.currentVisitLocalId.set(null);
     this.stopPhase.set('moving');
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+    this.countdownSubscription?.unsubscribe();
+    this.countdownEndTime = null;
+    this.departureReady.set(false);
     this.advanceStop();
   }
 
@@ -293,10 +412,32 @@ export class ExecutionStore implements OnDestroy {
         this.uiState.set('active');
 
         if (inProgressIdx >= 0) {
-          // Hay una parada con llegada pero sin salida → reanudar en 'arrived'
           this.activeStopIndex.set(inProgressIdx);
           this.currentVisitLocalId.set(session.stops[inProgressIdx].visit!.localId);
           this.stopPhase.set('arrived');
+
+          this.statusSelectorState.set('hidden');
+          this.failureReasonDraft.set('');
+
+          const inProgressVisit = session.stops[inProgressIdx].visit!;
+          const visitStatus = inProgressVisit.status;
+          const arrivalTs = inProgressVisit.arrivalTimestamp;
+
+          if (visitStatus === 'completed' && arrivalTs) {
+            const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+            const elapsed = Date.now() - new Date(arrivalTs).getTime();
+            const remaining = Math.ceil((minutes * 60 * 1000 - elapsed) / 1000);
+
+            if (remaining > 0) {
+              this._startCountdown(remaining);
+            } else {
+              this.departureReady.set(true);
+              this.countdownSecondsLeft.set(0);
+            }
+          } else {
+            this.departureReady.set(true);
+            this.countdownSecondsLeft.set(0);
+          }
         } else if (firstUnvisitedIdx >= 0) {
           // Todas las anteriores están completas → ir a la primera sin visita
           this.activeStopIndex.set(firstUnvisitedIdx);

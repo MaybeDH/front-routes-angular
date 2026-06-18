@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS: TenantVisitSettings = {
   validationRadiusMeters: 100,
   detectionMode: 'manual',
   gpsThrottleSeconds: 10,
+  minimumVisitMinutes: 2,
 };
 
 @Injectable({ providedIn: 'root' })
