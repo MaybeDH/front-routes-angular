@@ -85,32 +85,38 @@
         Quick Actions
       </p>
       <p class="text-sm font-medium mb-2">Invitar nuevo colaborador</p>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <div class="flex-1">
-          <input
-            type="email"
-            placeholder="ejemplo@empresa.com"
-            size="md"
-            class="w-full"
-            [value]="inviteEmail()"
-            (input)="inviteEmail.set($any($event.target).value)"
-            (keyup.enter)="addCollaborator()"
-          />
+      @if (isAdmin()) {
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="flex-1">
+            <input
+              type="email"
+              placeholder="ejemplo@empresa.com"
+              size="md"
+              class="w-full"
+              [value]="inviteEmail()"
+              (input)="inviteEmail.set($any($event.target).value)"
+              (keyup.enter)="addCollaborator()"
+            />
+          </div>
+          <rt-button variant="accent" (click)="addCollaborator()">
+            <lucide-angular [img]="UserPlus" [size]="16" />
+            {{ isAdding() ? 'Agregando...' : 'Agregar por correo' }}
+          </rt-button>
         </div>
-        <rt-button variant="accent" (click)="addCollaborator()">
-          <lucide-angular [img]="UserPlus" [size]="16" />
-          {{ isAdding() ? 'Agregando...' : 'Agregar por correo' }}
-        </rt-button>
-      </div>
-      @if (emailError()) {
-        <rt-alert variant="danger" [title]="emailError()!" class="mt-2" />
+        @if (emailError()) {
+          <rt-alert variant="danger" [title]="emailError()!" class="mt-2" />
+        }
+        @if (inviteSuccess()) {
+          <rt-alert variant="success" [title]="inviteSuccess()!" class="mt-2" />
+        }
+        <p class="mt-2 text-xs rt-text-muted">
+          * Rol asignado por defecto: <span class="font-medium">Colaborador</span>
+        </p>
+      } @else {
+        <p class="text-xs rt-text-muted">
+          Solo el Usuario Principal (administrador) puede invitar nuevos colaboradores.
+        </p>
       }
-      @if (inviteSuccess()) {
-        <rt-alert variant="success" [title]="inviteSuccess()!" class="mt-2" />
-      }
-      <p class="mt-2 text-xs rt-text-muted">
-        * Rol asignado por defecto: <span class="font-medium">Colaborador</span>
-      </p>
     </div>
   </rt-card>
 
@@ -173,7 +179,7 @@
               </td>
               <td class="px-5 py-3.5 text-right">
                 <div class="flex items-center justify-end gap-1">
-                  @if (!isAdminRole(collab.role)) {
+                  @if (isAdmin() && !isAdminRole(collab.role)) {
                     <rt-button
                       variant="ghost"
                       size="sm"
@@ -234,7 +240,7 @@
             </div>
           </div>
           <div class="flex items-center gap-0.5 shrink-0">
-            @if (!isAdminRole(collab.role)) {
+            @if (isAdmin() && !isAdminRole(collab.role)) {
               <rt-button
                 variant="ghost"
                 size="sm"

@@ -234,6 +234,10 @@ export class AuthStore {
 
   private persist(): void {
     const real = this._accounts().filter((a) => a.userId !== PENDING_ACCOUNT_ID);
+    // TODO(seguridad): refresh token en localStorage es XSS-readable, migrar a
+    // IndexedDB (paralelo al access token en `persistTokenToIDB`) o a cookie
+    // httpOnly cuando el back lo soporte. Mantener el access token en IDB
+    // pero el refresh acá es un riesgo real ante un XSS.
     localStorage.setItem(StorageKey.ACCOUNTS, JSON.stringify(real));
 
     const id = this._activeAccountId();
