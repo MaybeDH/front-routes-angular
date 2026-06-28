@@ -33,6 +33,9 @@ export class RtInput implements ControlValueAccessor {
   readonly errorMessage = input<string>('');
   readonly size = input<RtInputSize>('md');
   readonly label = input<string>('');
+  readonly autocomplete = input<string | null>(null);
+  readonly inputmode = input<string | null>(null);
+  readonly maxlength = input<number | null>(null);
 
   private readonly instanceId = Math.random().toString(36).substring(2, 9);
   readonly inputId = computed(() => `rt-input-${this.instanceId}`);

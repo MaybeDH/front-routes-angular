@@ -128,14 +128,24 @@ export class AuthStore {
     this.persist();
   }
 
-  /** Cambia el tenant activo de la cuenta activa. */
-  setActiveTenant(tenantId: string): void {
+  /** Cambia el tenant activo de la cuenta activa. `null` lo limpia. */
+  setActiveTenant(tenantId: string | null): void {
     const id = this._activeAccountId();
     if (!id) return;
     this._accounts.update((list) =>
       list.map((a) => (a.userId === id ? { ...a, activeTenantId: tenantId } : a)),
     );
     this.persist();
+  }
+
+  /**
+   * Limpia el tenant activo de la cuenta activa. Se usa cuando el back
+   * rechaza un request con 403 sobre un endpoint tenant-scoped: la
+   * membresía del tenant activo fue revocada y el front debe forzar al
+   * usuario al selector de tenants para elegir otro.
+   */
+  clearActiveTenant(): void {
+    this.setActiveTenant(null);
   }
 
   /** Cachea la lista de tenants de una cuenta (para el switcher rápido). */

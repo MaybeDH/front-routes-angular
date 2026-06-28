@@ -54,6 +54,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         }
 
         dropActiveAccount();
+        return throwError(() => error);
+      }
+
+      // 403 con X-Tenant-Id: la membresía del tenant activo fue revocada
+      // (o nunca existió). El token sigue siendo válido, así que NO
+      // deslogueamos: limpiamos solo el tenant activo y mandamos al
+      // selector para que el user elija otro (RF-07 + RF-03).
+      if (error.status === 403 && req.headers.has('X-Tenant-Id')) {
+        authStore.clearActiveTenant();
+        router.navigate(['/auth/tenant-select']);
+        return throwError(() => error);
       }
 
       return throwError(() => error);

@@ -6,7 +6,7 @@ import {
   AuthTokens,
   LoginCredentials,
   RegisterData,
-  RegisterResponse,
+  VerifyRegistrationResponse,
   RegisterWithCodeData,
   RegisterWithCodeResponse,
   TenantByCode,
@@ -20,8 +20,19 @@ const baseUrl = `${environment.baseUrl}/auth`;
 export class AuthApiService {
   private readonly http = inject(HttpClient);
 
-  register(data: RegisterData): Observable<ApiSuccessResponse<RegisterResponse>> {
-    return this.http.post<ApiSuccessResponse<RegisterResponse>>(`${baseUrl}/register`, data);
+  register(data: RegisterData): Observable<ApiSuccessResponse<null>> {
+    return this.http.post<ApiSuccessResponse<null>>(`${baseUrl}/register`, data);
+  }
+
+  verifyRegistration(email: string, code: string): Observable<ApiSuccessResponse<VerifyRegistrationResponse>> {
+    return this.http.post<ApiSuccessResponse<VerifyRegistrationResponse>>(
+      `${baseUrl}/verify-registration`,
+      { email, code },
+    );
+  }
+
+  resendVerification(email: string): Observable<ApiSuccessResponse<null>> {
+    return this.http.post<ApiSuccessResponse<null>>(`${baseUrl}/resend-verification`, { email });
   }
 
   getTenantByCode(code: string): Observable<ApiSuccessResponse<TenantByCode>> {

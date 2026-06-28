@@ -19,6 +19,13 @@ export const authRoutes: Routes = [
         loadComponent: () => import('./pages/join/join').then((m) => m.Join),
       },
       {
+        path: 'verify-registration',
+        loadComponent: () =>
+          import('./pages/verify-registration/verify-registration').then(
+            (m) => m.VerifyRegistration,
+          ),
+      },
+      {
         path: 'forgot-password',
         loadComponent: () =>
           import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),

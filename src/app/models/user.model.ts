@@ -35,10 +35,7 @@ export interface RegisterData {
   phone?: string;
 }
 
-export interface RegisterResponse {
-  id: string;
-  email: string;
-  fullName: string;
+export interface VerifyRegistrationResponse {
   tokens: AuthTokens;
 }
 
