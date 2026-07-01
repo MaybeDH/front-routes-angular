@@ -1,10 +1,12 @@
 import { computed, effect, inject, Injectable, OnDestroy, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, interval, Subscription } from 'rxjs';
 import { GeolocationService } from '../../../../../../core/services/geolocation.service';
 import { ProximityService } from '../../../../../../core/services/proximity.service';
 import { TrackingSocketService } from '../../../../../../core/tracking/tracking-socket.service';
 import { VisitQueueService } from '../../../../../../core/services/visit-queue.service';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
+import { VisitService } from '../../../../services/visit.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
 import {
   ExecuteSession,
@@ -32,6 +34,7 @@ export class ExecutionStore implements OnDestroy {
 
   private readonly executionService = inject(RouteExecutionService);
   private readonly settingsService = inject(VisitSettingsService);
+  private readonly visitService = inject(VisitService);
   private readonly visitQueue = inject(VisitQueueService);
   private readonly geolocation = inject(GeolocationService);
   private readonly proximity = inject(ProximityService);
@@ -147,24 +150,42 @@ export class ExecutionStore implements OnDestroy {
         this.reconstructState(session.data);
         this.routeCache.saveRouteSnapshot(session.data);
       },
-      error: async () => {
-        const cached = await this.routeCache.getRouteSnapshot(executionId);
-        if (cached) {
-          this.session.set(cached);
-          this.loadedFromCache.set(true);
-          this.settingsService.getSettings().subscribe({
-            next: (settings) => this.settings.set(settings.data),
-          });
-          this.reconstructState(cached);
-        } else {
-          this.uiState.set('error');
-          this.toast.error(
-            'Sin conexión',
-            'No se pudo cargar la ejecución y no hay datos guardados para esta ruta.',
-          );
-        }
-      },
+      error: (err: HttpErrorResponse) => this._handleLoadError(executionId, err),
     });
+  }
+
+  /**
+   * Ante un fallo de carga se distingue el tipo de error:
+   * - 4xx (403/404): la ruta no existe o no pertenece al usuario → error real,
+   *   NO se recurre al caché (evita mostrar datos de otra ruta con permisos rotos).
+   * - Red / 5xx: probable falta de conexión → se intenta el snapshot local.
+   */
+  private async _handleLoadError(executionId: string, err: HttpErrorResponse): Promise<void> {
+    const isClientError = err.status >= 400 && err.status < 500;
+
+    if (isClientError) {
+      this.uiState.set('error');
+      this.errorMessage.set('No tienes acceso a esta ruta o ya no existe.');
+      this.toast.error('No se pudo cargar la ejecución', 'Verifica que la ruta siga disponible.');
+      return;
+    }
+
+    const cached = await this.routeCache.getRouteSnapshot(executionId);
+    if (cached) {
+      this.session.set(cached);
+      this.loadedFromCache.set(true);
+      this.settingsService.getSettings().subscribe({
+        next: (settings) => this.settings.set(settings.data),
+      });
+      this.reconstructState(cached);
+    } else {
+      this.uiState.set('error');
+      this.errorMessage.set('Sin conexión y sin datos guardados para esta ruta.');
+      this.toast.error(
+        'Sin conexión',
+        'No se pudo cargar la ejecución y no hay datos guardados para esta ruta.',
+      );
+    }
   }
 
   start(): void {
@@ -213,6 +234,74 @@ export class ExecutionStore implements OnDestroy {
     this._doMarkArrival('failed_other', reason, 'manual');
   }
 
+  markArrival(status: ArrivalStatus): void {
+    this._doMarkArrival(status, undefined, 'automatic');
+  }
+
+  markDeparture(notes?: string): void {
+    if (!this.departureReady()) {
+      console.warn('[ExecutionStore] markDeparture llamado con countdown activo — ignorado');
+      return;
+    }
+    this._finalizeCurrentVisit(notes);
+  }
+
+  skipStop(): void {
+    if (this.uiState() !== 'active') return;
+    const stop = this.activeStop();
+    const s = this.session();
+    const pos = this.currentPosition();
+    if (!stop || !s) return;
+
+    const dto: CreateVisitDto = {
+      localId: crypto.randomUUID(),
+      status: 'skipped',
+      arrivalTimestamp: new Date().toISOString(),
+      arrivalLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
+      waypointId: stop.waypointId,
+      executionId: s.id,
+      executionStopId: stop.id,
+      createdOffline: !navigator.onLine,
+      source: 'manual',
+    };
+
+    this.currentVisitLocalId.set(dto.localId);
+    this.stopPhase.set('arrived');
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+    this.departureReady.set(true);
+    this.countdownSecondsLeft.set(0);
+    this._persistArrival(dto, () => this._finalizeCurrentVisit());
+  }
+
+  complete(): void {
+    if (this.uiState() !== 'active' && this.uiState() !== 'finishing') return;
+    const s = this.session();
+    if (!s) return;
+
+    this.uiState.set('finishing');
+    this.executionService.changeStatus(s.id, RouteStatus.COMPLETED).subscribe({
+      next: () => {
+        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
+        this.stopGps();
+        this.stopWs();
+        this.uiState.set('done');
+      },
+      error: () => {
+        this.visitQueue.enqueueRouteStatus(s.id, RouteStatus.COMPLETED, s.startTime ?? undefined);
+        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
+        this.stopGps();
+        this.stopWs();
+        this.uiState.set('done');
+        this.toast.info('Ruta finalizada offline', 'Se sincronizará cuando haya conexión.');
+      },
+    });
+  }
+
+  // ── Marcado de llegada (manual + automático unificados) ────────────────────
+
   private _doMarkArrival(
     status: ArrivalStatus,
     failureReason: string | undefined,
@@ -245,15 +334,20 @@ export class ExecutionStore implements OnDestroy {
     this.stopPhase.set('arrived');
     this.statusSelectorState.set('hidden');
     this.failureReasonDraft.set('');
-    this.visitQueue.enqueueArrival(dto);
 
-    if (status === 'completed') {
-      const minutes = this.settings()?.minimumVisitMinutes ?? 2;
-      this._startCountdown(minutes * 60);
-    } else {
-      this.departureReady.set(true);
-      this.countdownSecondsLeft.set(0);
-    }
+    const continueFlow = () => {
+      if (status === 'completed') {
+        const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+        this._startCountdown(minutes * 60);
+      } else {
+        // Estados fallidos: no hay tiempo mínimo, se finaliza de inmediato.
+        this.departureReady.set(true);
+        this.countdownSecondsLeft.set(0);
+        this._finalizeCurrentVisit();
+      }
+    };
+
+    this._persistArrival(dto, continueFlow);
   }
 
   private _startCountdown(totalSeconds: number): void {
@@ -270,22 +364,124 @@ export class ExecutionStore implements OnDestroy {
         this.countdownSubscription?.unsubscribe();
         this.countdownSubscription = null;
         this.countdownEndTime = null;
+        this._finalizeCurrentVisit();
       } else {
         this.countdownSecondsLeft.set(remaining);
       }
     });
   }
 
-  markArrival(status: ArrivalStatus): void {
-    this._doMarkArrival(status, undefined, 'automatic');
+  // ── Reconstrucción de estado tras carga/recarga ───────────────────────────
+
+  /**
+   * Determina el estado inicial a partir de los datos del servidor,
+   * permitiendo reanudar correctamente tras una recarga de página.
+   */
+  private reconstructState(session: ExecuteSession): void {
+    switch (session.status) {
+      case RouteStatus.PLANNED:
+        this.uiState.set('ready');
+        break;
+
+      case RouteStatus.IN_PROGRESS:
+        this._reconstructInProgress(session);
+        break;
+
+      case RouteStatus.COMPLETED:
+        this.completedStopIds.set(new Set(session.stops.map((s) => s.id)));
+        this.uiState.set('done');
+        break;
+
+      default:
+        this.uiState.set('ready');
+    }
   }
 
-  markDeparture(notes?: string): void {
-    if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
-    if (!this.departureReady()) {
-      console.warn('[ExecutionStore] markDeparture llamado con countdown activo — ignorado');
+  /** Rama compleja de reconstrucción: ruta en progreso (con o sin visita pendiente). */
+  private _reconstructInProgress(session: ExecuteSession): void {
+    // Paradas completadas (llegada + salida registradas)
+    const completed = new Set(
+      session.stops.filter((s) => s.visit?.departureTimestamp != null).map((s) => s.id),
+    );
+    this.completedStopIds.set(completed);
+
+    // Parada con llegada registrada pero salida pendiente
+    const inProgressIdx = session.stops.findIndex(
+      (s) => s.visit != null && s.visit.departureTimestamp == null,
+    );
+    // Primera parada sin visita
+    const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
+
+    this.uiState.set('active');
+
+    if (inProgressIdx >= 0) {
+      this._resumeArrivedStop(session, inProgressIdx);
+    } else if (firstUnvisitedIdx >= 0) {
+      // Todas las anteriores están completas → ir a la primera sin visita
+      this.activeStopIndex.set(firstUnvisitedIdx);
+      this.stopPhase.set('moving');
+    } else {
+      // Todas las paradas tienen visita completa
+      this.uiState.set('finishing');
+    }
+
+    if (this.uiState() === 'active') {
+      this.startGps();
+      this.startWs();
+      this.updateProximityTarget();
+    }
+  }
+
+  /** Reanuda una parada con llegada ya registrada, recalculando el countdown si aplica. */
+  private _resumeArrivedStop(session: ExecuteSession, idx: number): void {
+    const visit = session.stops[idx].visit!;
+    this.activeStopIndex.set(idx);
+    this.currentVisitLocalId.set(visit.localId);
+    this.stopPhase.set('arrived');
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+
+    const isCompleted = visit.status === 'completed' && !!visit.arrivalTimestamp;
+    if (!isCompleted) {
+      // Fallidos/otros: la salida quedó pendiente, se habilita el botón manual.
+      this.departureReady.set(true);
+      this.countdownSecondsLeft.set(0);
       return;
     }
+
+    const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+    const elapsed = Date.now() - new Date(visit.arrivalTimestamp!).getTime();
+    const remaining = Math.ceil((minutes * 60 * 1000 - elapsed) / 1000);
+
+    if (remaining > 0) {
+      this._startCountdown(remaining);
+    } else {
+      this.departureReady.set(true);
+      this.countdownSecondsLeft.set(0);
+    }
+  }
+
+  // ── Helpers privados ──────────────────────────────────────────────────────
+
+  private _persistArrival(dto: CreateVisitDto, onPersisted: () => void): void {
+    if (navigator.onLine) {
+      this.visitService.createVisit(dto).subscribe({
+        next: () => onPersisted(),
+        error: () => {
+          this.visitQueue.enqueueArrival(dto);
+          onPersisted();
+        },
+      });
+      return;
+    }
+
+    this.visitQueue.enqueueArrival(dto);
+    onPersisted();
+  }
+
+  private _finalizeCurrentVisit(notes?: string): void {
+    if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
+
     const localId = this.currentVisitLocalId();
     const stop = this.activeStop();
     if (!localId || !stop) return;
@@ -299,172 +495,38 @@ export class ExecutionStore implements OnDestroy {
       notes,
     };
 
-    this.visitQueue.enqueueDeparture(localId, dto);
-    this.countdownSubscription?.unsubscribe();
-    this.countdownSubscription = null;
-    this.countdownEndTime = null;
-    this.departureReady.set(false);
-    this.countdownSecondsLeft.set(0);
+    const finalizeLocally = () => {
+      this.countdownSubscription?.unsubscribe();
+      this.countdownSubscription = null;
+      this.countdownEndTime = null;
+      this.departureReady.set(false);
+      this.countdownSecondsLeft.set(0);
 
-    this.completedStopIds.update((set) => {
-      const next = new Set(set);
-      next.add(stop.id);
-      return next;
-    });
+      this.completedStopIds.update((set) => {
+        const next = new Set(set);
+        next.add(stop.id);
+        return next;
+      });
 
-    this.currentVisitLocalId.set(null);
-    this.stopPhase.set('moving');
-    this.advanceStop();
-  }
-
-  skipStop(): void {
-    if (this.uiState() !== 'active') return;
-    const stop = this.activeStop();
-    const s = this.session();
-    const pos = this.currentPosition();
-    if (!stop || !s) return;
-
-    const dto: CreateVisitDto = {
-      localId: crypto.randomUUID(),
-      status: 'skipped',
-      arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: pos
-        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-        : undefined,
-      waypointId: stop.waypointId,
-      executionId: s.id,
-      executionStopId: stop.id,
-      createdOffline: !navigator.onLine,
-      source: 'manual',
+      this.currentVisitLocalId.set(null);
+      this.stopPhase.set('moving');
+      this.advanceStop();
     };
 
-    this.visitQueue.enqueueArrival(dto);
-    this.completedStopIds.update((set) => {
-      const next = new Set(set);
-      next.add(stop.id);
-      return next;
-    });
-    this.currentVisitLocalId.set(null);
-    this.stopPhase.set('moving');
-    this.statusSelectorState.set('hidden');
-    this.failureReasonDraft.set('');
-    this.countdownSubscription?.unsubscribe();
-    this.countdownEndTime = null;
-    this.departureReady.set(false);
-    this.advanceStop();
-  }
-
-  complete(): void {
-    if (this.uiState() !== 'active' && this.uiState() !== 'finishing') return;
-    const s = this.session();
-    if (!s) return;
-
-    this.uiState.set('finishing');
-    this.executionService.changeStatus(s.id, RouteStatus.COMPLETED).subscribe({
-      next: () => {
-        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
-        this.stopGps();
-        this.stopWs();
-        this.uiState.set('done');
-      },
-      error: () => {
-        this.visitQueue.enqueueRouteStatus(
-          s.id,
-          RouteStatus.COMPLETED,
-          s.startTime ?? undefined,
-        );
-        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
-        this.stopGps();
-        this.stopWs();
-        this.uiState.set('done');
-        this.toast.info('Ruta finalizada offline', 'Se sincronizará cuando haya conexión.');
-      },
-    });
-  }
-
-  // ── Reconstrucción de estado tras carga/recarga ───────────────────────────
-
-  /**
-   * Determina el estado inicial a partir de los datos del servidor,
-   * permitiendo reanudar correctamente tras una recarga de página.
-   */
-  private reconstructState(session: ExecuteSession): void {
-    // Reconstruir paradas completadas (llegada + salida registradas)
-    const completed = new Set(
-      session.stops.filter((s) => s.visit?.departureTimestamp != null).map((s) => s.id),
-    );
-    this.completedStopIds.set(completed);
-
-    // Parada con llegada registrada pero salida pendiente
-    const inProgressIdx = session.stops.findIndex(
-      (s) => s.visit != null && s.visit.departureTimestamp == null,
-    );
-
-    // Primera parada sin visita
-    const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
-
-    switch (session.status) {
-      case RouteStatus.PLANNED:
-        this.uiState.set('ready');
-        break;
-
-      case RouteStatus.IN_PROGRESS:
-        this.uiState.set('active');
-
-        if (inProgressIdx >= 0) {
-          this.activeStopIndex.set(inProgressIdx);
-          this.currentVisitLocalId.set(session.stops[inProgressIdx].visit!.localId);
-          this.stopPhase.set('arrived');
-
-          this.statusSelectorState.set('hidden');
-          this.failureReasonDraft.set('');
-
-          const inProgressVisit = session.stops[inProgressIdx].visit!;
-          const visitStatus = inProgressVisit.status;
-          const arrivalTs = inProgressVisit.arrivalTimestamp;
-
-          if (visitStatus === 'completed' && arrivalTs) {
-            const minutes = this.settings()?.minimumVisitMinutes ?? 2;
-            const elapsed = Date.now() - new Date(arrivalTs).getTime();
-            const remaining = Math.ceil((minutes * 60 * 1000 - elapsed) / 1000);
-
-            if (remaining > 0) {
-              this._startCountdown(remaining);
-            } else {
-              this.departureReady.set(true);
-              this.countdownSecondsLeft.set(0);
-            }
-          } else {
-            this.departureReady.set(true);
-            this.countdownSecondsLeft.set(0);
-          }
-        } else if (firstUnvisitedIdx >= 0) {
-          // Todas las anteriores están completas → ir a la primera sin visita
-          this.activeStopIndex.set(firstUnvisitedIdx);
-          this.stopPhase.set('moving');
-        } else {
-          // Todas las paradas tienen visita completa
-          this.uiState.set('finishing');
-        }
-
-        if (this.uiState() === 'active') {
-          this.startGps();
-          this.startWs();
-          this.updateProximityTarget();
-        }
-        break;
-
-      case RouteStatus.COMPLETED:
-        this.completedStopIds.set(new Set(session.stops.map((s) => s.id)));
-        this.uiState.set('done');
-        break;
-
-      default:
-        this.uiState.set('ready');
+    if (navigator.onLine) {
+      this.visitService.registerDeparture(localId, dto).subscribe({
+        next: () => finalizeLocally(),
+        error: () => {
+          this.visitQueue.enqueueDeparture(localId, dto);
+          finalizeLocally();
+        },
+      });
+      return;
     }
-  }
 
-  // ── Helpers privados ──────────────────────────────────────────────────────
+    this.visitQueue.enqueueDeparture(localId, dto);
+    finalizeLocally();
+  }
 
   private advanceStop(): void {
     const s = this.session();
@@ -481,8 +543,9 @@ export class ExecutionStore implements OnDestroy {
   }
 
   private updateProximityTarget(): void {
-    const stop = untracked(() => this.activeStop());
-    const settings = untracked(() => this.settings());
+    // Método imperativo normal (no reactivo): leer signals directamente.
+    const stop = this.activeStop();
+    const settings = this.settings();
     if (!stop || !settings) {
       this.proximity.setTarget(null);
       return;
@@ -496,7 +559,7 @@ export class ExecutionStore implements OnDestroy {
   }
 
   private startGps(): void {
-    this.geolocation.start(untracked(() => this.settings()?.gpsThrottleSeconds ?? 10));
+    this.geolocation.start(this.settings()?.gpsThrottleSeconds ?? 10);
   }
 
   private stopGps(): void {

@@ -1,9 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
+  Injector,
   input,
   OnInit,
   ViewChild,
@@ -25,6 +28,9 @@ import {
   SkipForward,
   Wifi,
   WifiOff,
+  RefreshCw, TriangleAlert,
+  Triangle,
+  RefreshCcw
 } from 'lucide-angular';
 import { RouterLink } from '@angular/router';
 import { RouteMap } from '../../../../components/route-map/route-map';
@@ -47,28 +53,66 @@ type PrimaryBtnAction =
 
 type StopItemDisplayState = 'completed' | 'active' | 'pending';
 
-/** Adapta una parada de sesión al modelo que espera RouteMap */
+type Waypoint = RouteStop['waypoint'];
+
+/** Adapta una parada de sesión al modelo que espera RouteMap (tipado explícito, sin any) */
 function sessionStopToRouteStop(
   stop: ExecuteSessionStop,
   status: 'pending' | 'visited' | 'skipped',
 ): RouteStop {
+  const waypoint: Waypoint = {
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    createdBy: null,
+    updatedBy: null,
+    id: stop.waypointId,
+    tenantId: '',
+    name: stop.name,
+    contactName: '',
+    contactPhone: '',
+    address: stop.address,
+    zone: stop.zone,
+    visitFrequency: '' as Waypoint['visitFrequency'],
+    status: '',
+    notes: '' as Waypoint['notes'],
+    location: { type: 'Point', coordinates: [stop.longitude, stop.latitude] },
+  };
+
   return {
     id: stop.id,
     routeId: '',
     waypointId: stop.waypointId,
     stopOrder: stop.stopOrder,
     status,
-    waypoint: {
-      id: stop.waypointId,
-      name: stop.name,
-      address: stop.address,
-      zone: stop.zone,
-      visitFrequency: '' as any,
-      notes: null,
-      location: { type: 'Point', coordinates: [stop.longitude, stop.latitude] },
-    } as unknown as RouteStop['waypoint'],
+    waypoint,
   };
 }
+
+// Tablas de presentación del botón principal — única fuente de verdad por acción.
+const PRIMARY_BTN_ARIA: Record<PrimaryBtnAction, string> = {
+  start: 'Iniciar ruta',
+  starting: 'Iniciando ruta',
+  'arrival-disabled': 'Llegada no disponible, fuera del radio',
+  'arrival-enabled': 'Registrar llegada',
+  'departure-waiting': 'Esperando tiempo mínimo de visita',
+  departure: 'Registrar salida',
+  finish: 'Finalizar ruta',
+};
+
+const PRIMARY_BTN_CLASSES: Record<PrimaryBtnAction, string> = {
+  start:
+    'border-rt-secondary-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]',
+  starting: 'border-rt-secondary-600 bg-rt-secondary-950 opacity-60 cursor-not-allowed',
+  'arrival-disabled': 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-50 cursor-not-allowed',
+  'arrival-enabled':
+    'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]',
+  'departure-waiting':
+    'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-60 cursor-not-allowed',
+  departure:
+    'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]',
+  finish:
+    'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]',
+};
 
 // #endregion
 
@@ -102,6 +146,9 @@ export default class Execute implements OnInit {
   protected readonly WifiOff = WifiOff;
   protected readonly ArrowLeft = ArrowLeft;
   protected readonly DoorClosed = DoorClosed;
+  protected readonly RefreshCw = RefreshCcw;
+  protected readonly TriangleAlert = Triangle;
+
   // #endregion
 
   // #region Stores e inputs
@@ -109,6 +156,7 @@ export default class Execute implements OnInit {
   readonly routeId = input.required<string>();
   protected readonly store = inject(ExecutionStore);
   protected readonly osrm = inject(OsrmStore);
+  private readonly injector = inject(Injector);
 
   @ViewChild('failedOtherTextarea') failedOtherTextarea?: ElementRef<HTMLTextAreaElement>;
 
@@ -136,43 +184,9 @@ export default class Execute implements OnInit {
     return 'start';
   });
 
-  protected readonly primaryBtnAriaLabel = computed(() => {
-    const labels: Record<PrimaryBtnAction, string> = {
-      start: 'Iniciar ruta',
-      starting: 'Iniciando ruta',
-      'arrival-disabled': 'Llegada no disponible, fuera del radio',
-      'arrival-enabled': 'Registrar llegada',
-      'departure-waiting': 'Esperando tiempo mínimo de visita',
-      departure: 'Registrar salida',
-      finish: 'Finalizar ruta',
-    };
-    return labels[this.primaryBtnAction()];
-  });
-
-  protected readonly primaryBtnClasses = computed(() => {
-    const state = this.store.uiState();
-    const phase = this.store.stopPhase();
-
-    if (state === 'ready')
-      return 'border-rt-secondary-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-secondary-300 shadow-[0_0_20px_rgba(106,164,230,0.15)] hover:shadow-[0_0_30px_rgba(106,164,230,0.3)]';
-    if (state === 'starting' || state === 'loading')
-      return 'border-rt-secondary-600 bg-rt-secondary-950 opacity-60 cursor-not-allowed';
-    if (state === 'finishing')
-      return 'border-rt-accent-400 bg-(--rt-bg-surface) hover:bg-(--rt-bg-surface-secondary) hover:border-rt-accent-300 shadow-[0_0_20px_rgba(250,204,21,0.15)] hover:shadow-[0_0_30px_rgba(250,204,21,0.3)]';
-    if (state === 'active') {
-      if (phase === 'arrived') {
-        if (!this.store.departureReady()) {
-          return 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-60 cursor-not-allowed';
-        }
-        return 'border-rt-danger-500 bg-(--rt-bg-surface) hover:bg-rt-danger-950 hover:border-rt-danger-400 shadow-[0_0_20px_rgba(248,113,113,0.2)] hover:shadow-[0_0_30px_rgba(248,113,113,0.35)]';
-      }
-      const enabled = this.store.isWithinRadius() || this.store.detectionMode() === 'automatic';
-      return enabled
-        ? 'border-rt-success-500 bg-(--rt-bg-surface) hover:bg-rt-success-950 hover:border-rt-success-400 shadow-[0_0_20px_rgba(74,222,128,0.15)] hover:shadow-[0_0_30px_rgba(74,222,128,0.3)]'
-        : 'border-rt-neutral-600 bg-(--rt-bg-surface) opacity-50 cursor-not-allowed';
-    }
-    return 'border-(--rt-border-default) bg-(--rt-bg-surface-secondary)';
-  });
+  // Aria y clases derivan DIRECTAMENTE de la acción → imposible desincronizarlas.
+  protected readonly primaryBtnAriaLabel = computed(() => PRIMARY_BTN_ARIA[this.primaryBtnAction()]);
+  protected readonly primaryBtnClasses = computed(() => PRIMARY_BTN_CLASSES[this.primaryBtnAction()]);
 
   protected readonly primaryBtnDisabled = computed(() => {
     const state = this.store.uiState();
@@ -228,6 +242,22 @@ export default class Execute implements OnInit {
 
   // #region Ciclo de vida
 
+  constructor() {
+    // Cuando aparece el input de "otro motivo", enfocar/scrollear tras el render.
+    effect(() => {
+      if (this.store.statusSelectorState() !== 'failed_other_input') return;
+      afterNextRender(
+        () => {
+          this.failedOtherTextarea?.nativeElement?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        },
+        { injector: this.injector },
+      );
+    });
+  }
+
   ngOnInit(): void {
     this.store.load(this.routeId());
     this.osrm.init(this.routeId());
@@ -259,15 +289,8 @@ export default class Execute implements OnInit {
   }
 
   protected confirmStatus(status: ArrivalStatus): void {
+    // El scroll al textarea ya lo maneja el effect del constructor.
     this.store.confirmArrivalStatus(status);
-    if (status === 'failed_other') {
-      setTimeout(() => {
-        this.failedOtherTextarea?.nativeElement?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }, 50);
-    }
   }
 
   protected confirmFailedOther(): void {

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, effect, input, signal,
 } from '@angular/core';
+import * as L from 'leaflet';
 import { MapContainer, MapOptions } from '../../../../shared/components/maps/map-container/map-container';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
 import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
@@ -9,41 +10,36 @@ import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
   selector: 'app-feed-map',
   imports: [MapContainer],
   templateUrl: './feed-map.html',
+  styles: [`:host { display: block; height: 100%; }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeedMap {
   collaborators = input<CollaboratorLive[]>([]);
   mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
 
-  private map = signal<any | null>(null);
-  private L = signal<any | null>(null); // instancia cacheada
-  private markers: any[] = [];
+  private readonly map = signal<L.Map | null>(null);
+  private markers: L.Marker[] = [];
 
   constructor() {
     effect(() => {
       const currentMap = this.map();
-      const currentL = this.L();
-      const currentCollaborators = this.collaborators();
-      if (!currentMap || !currentL) return;
+      if (!currentMap) return;
       this.clearMarkers();
-      this.drawCollaborators(currentMap, currentL, currentCollaborators);
+      this.drawCollaborators(currentMap, this.collaborators());
     });
   }
 
-  protected async onMapReady(map: any): Promise<void> {
-    const leaflet = await import('leaflet');
-    const L = (leaflet.default ?? leaflet) as typeof import('leaflet');
-    this.L.set(L);
+  protected onMapReady(map: L.Map): void {
     this.map.set(map);
   }
 
-  private drawCollaborators(map: any, L: typeof import('leaflet'), collaborators: CollaboratorLive[]): void {
+  private drawCollaborators(map: L.Map, collaborators: CollaboratorLive[]): void {
     const valid = collaborators.filter((c) => c.lastLat !== null && c.lastLng !== null);
 
     valid.forEach((collaborator) => {
       const marker = L.marker(
         [collaborator.lastLat!, collaborator.lastLng!],
-        { icon: this.buildCollaboratorIcon(L, collaborator) }
+        { icon: this.buildCollaboratorIcon(collaborator) },
       )
         .bindPopup(this.buildPopupContent(collaborator))
         .addTo(map);
@@ -56,7 +52,7 @@ export class FeedMap {
     }
   }
 
-  private buildCollaboratorIcon(L: typeof import('leaflet'), collaborator: CollaboratorLive): any {
+  private buildCollaboratorIcon(collaborator: CollaboratorLive): L.DivIcon {
     const colors: Record<CollaboratorLive['status'], { bg: string; border: string; text: string }> = {
       in_radius:     { bg: '#22c55e', border: '#16a34a', text: '#fff' },
       out_of_radius: { bg: '#ef4444', border: '#dc2626', text: '#fff' },
@@ -74,8 +70,7 @@ export class FeedMap {
           align-items:center;justify-content:center;
           font-size:10px;font-weight:700;color:${text};
           box-shadow:0 2px 6px rgba(0,0,0,0.3);
-        ">${collaborator.initials}</div>
-      `,
+        ">${collaborator.initials}</div>`,
       iconSize: [32, 32],
       iconAnchor: [16, 16],
       popupAnchor: [0, -18],
@@ -93,8 +88,7 @@ export class FeedMap {
         <strong style="font-size:14px;">${collaborator.fullName}</strong><br/>
         <span style="color:#6B7280;">${collaborator.currentWaypoint ?? 'Sin parada activa'}</span><br/>
         <span style="color:#6B7280;">${statusLabel[collaborator.status]}</span>
-      </div>
-    `;
+      </div>`;
   }
 
   private clearMarkers(): void {

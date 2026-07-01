@@ -76,56 +76,56 @@
   <div class="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-280px)] lg:min-h-[400px]">
     <!-- Mapa -->
     <rt-card class="flex-1 flex flex-col min-h-0">
-      <div class="p-4 border-b border-neutral-100 shrink-0">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <lucide-angular [img]="Map" [size]="16" class="text-amber-500" />
-            <p class="text-sm font-semibold">Monitor en Tiempo Real</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="onRefreshMap()"
-              class="p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
-              [class.animate-spin]="mapRefreshing()"
-              title="Actualizar mapa"
-            >
-              <lucide-angular [img]="RotateCw" [size]="14" class="rt-text-muted" />
-            </button>
-            <rt-badge variant="success" size="sm">Live</rt-badge>
-          </div>
-        </div>
+  <div class="p-4 border-b border-neutral-100 shrink-0">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <lucide-angular [img]="Map" [size]="16" class="text-amber-500" />
+        <p class="text-sm font-semibold">Monitor en Tiempo Real</p>
       </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="onRefreshMap()"
+          class="p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
+          [class.animate-spin]="mapRefreshing()"
+          title="Actualizar mapa"
+        >
+          <lucide-angular [img]="RotateCw" [size]="14" class="rt-text-muted" />
+        </button>
+        <rt-badge variant="success" size="sm">Live</rt-badge>
+      </div>
+    </div>
+  </div>
 
-      <!-- Mapa ocupa el espacio restante de la card -->
-      <div class="relative flex-1 min-h-0 overflow-hidden rounded-b-xl">
-        @if (collaboratorsError()) {
-          <div class="h-full flex flex-col items-center justify-center gap-2">
-            <lucide-angular [img]="AlertTriangle" [size]="20" class="text-red-400" />
-            <p class="text-xs text-red-400">Error al cargar el mapa</p>
-            <button type="button" class="text-xs text-blue-500 underline" (click)="onRefreshMap()">
-              Reintentar
-            </button>
-          </div>
-        } @else if (mapEmpty()) {
-          <div class="h-full flex flex-col items-center justify-center gap-2">
-            <lucide-angular [img]="Users" [size]="20" class="rt-text-muted" />
-            <p class="text-xs rt-text-muted">{{ mapStatusMessage() }}</p>
-          </div>
-        } @else {
-          @defer {
-            <app-feed-map
-              [collaborators]="collaboratorsList()"
-              style="height: 100%; display: block"
-            />
-          } @placeholder {
-            <div class="h-full bg-neutral-800 flex items-center justify-center">
-              <p class="text-xs text-neutral-500">Cargando mapa...</p>
-            </div>
-          }
-        }
+  <!-- Mapa ocupa el espacio restante de la card -->
+  <div class="relative flex-1 min-h-0 h-[400px] lg:h-auto overflow-hidden rounded-b-xl">
+    @if (collaboratorsError()) {
+      <div class="h-full flex flex-col items-center justify-center gap-2">
+        <lucide-angular [img]="AlertTriangle" [size]="20" class="text-red-400" />
+        <p class="text-xs text-red-400">Error al cargar el mapa</p>
+        <button type="button" class="text-xs text-blue-500 underline" (click)="onRefreshMap()">
+          Reintentar
+        </button>
       </div>
-    </rt-card>
+    } @else if (mapEmpty()) {
+      <div class="h-full flex flex-col items-center justify-center gap-2">
+        <lucide-angular [img]="Users" [size]="20" class="rt-text-muted" />
+        <p class="text-xs rt-text-muted">{{ mapStatusMessage() }}</p>
+      </div>
+    } @else {
+      @defer {
+        <app-feed-map
+          [collaborators]="collaboratorsList()"
+          style="height: 100%; display: block"
+        />
+      } @placeholder {
+        <div class="h-full bg-neutral-800 flex items-center justify-center">
+          <p class="text-xs text-neutral-500">Cargando mapa...</p>
+        </div>
+      }
+    }
+  </div>
+</rt-card>
 
     <!-- Feed actividad -->
     <rt-card class="w-full lg:w-80 flex flex-col min-h-0">

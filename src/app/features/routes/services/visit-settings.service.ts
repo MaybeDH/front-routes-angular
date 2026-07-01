@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, of, tap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -28,12 +28,22 @@ export class VisitSettingsService {
       return of({ success: true as const, data: this.cached });
     }
 
-    return this.http
-      .get<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`)
-      .pipe(
-        tap((res) => (this.cached = res.data)),
-        catchError(() => of({ success: true as const, data: DEFAULT_SETTINGS })),
-      );
+    return this.http.get<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`).pipe(
+      tap((res) => (this.cached = res.data)),
+      catchError((err: HttpErrorResponse) => {
+        // 404 = el tenant no tiene config guardada → usar defaults es lo esperado.
+        // Cualquier otro error (5xx, red, timeout) también cae a defaults para no
+        // bloquear la operación, pero se advierte porque el usuario estaría
+        // trabajando con radio/tiempo genéricos sin saber que su config no cargó.
+        if (err.status !== 404) {
+          console.warn(
+            '[VisitSettings] No se pudo cargar la configuración del tenant, usando defaults.',
+            err.status,
+          );
+        }
+        return of({ success: true as const, data: DEFAULT_SETTINGS });
+      }),
+    );
   }
 
   /** Limpia el cache cuando el usuario cambia de tenant */

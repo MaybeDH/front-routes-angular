@@ -364,17 +364,21 @@
         }
       </div>
 
-      <!-- ── Lista de paradas ───────────────────────────────────────────── -->
+      <!-- ── Lista de paradas (única, responsive por CSS) ───────────────── -->
       @defer (on viewport) {
         @if (store.session()?.stops?.length) {
-          <div class="hidden px-3 pb-5 sm:flex sm:flex-col gap-2">
+          <div class="flex flex-col gap-2 px-3 pb-5">
             @for (stop of store.session()!.stops; track stop.id; let i = $index) {
               <app-stop-list-item [stop]="stop" [status]="stopStatus(stop.id, i)" />
             }
           </div>
         }
       } @placeholder {
-        <small></small>
+        <div class="flex flex-col gap-2 px-3 pb-5">
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+        </div>
       }
     </article>
 
@@ -416,8 +420,6 @@
       >
         @if (osrm.isLoading()) {
           <lucide-angular [img]="LoaderCircle" [size]="13" class="animate-spin" />
-        } @else {
-          <!-- <lucide-angular [img]="useOsrm() ? Route : RouteOff" [size]="13" /> -->
         }
         {{ osrm.useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
         @if (osrm.failed()) {
@@ -440,13 +442,5 @@
         <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
       }
     </article>
-
-    @if (store.session()?.stops?.length) {
-      <div class="px-3 pb-5 flex flex-col gap-2 sm:hidden">
-        @for (stop of store.session()!.stops; track stop.id; let i = $index) {
-          <app-stop-list-item [stop]="stop" [status]="stopStatus(stop.id, i)" />
-        }
-      </div>
-    }
   </section>
 }
