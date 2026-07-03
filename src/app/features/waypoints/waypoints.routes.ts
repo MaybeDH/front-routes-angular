@@ -13,6 +13,10 @@ export const waypointsRoutes: Routes = [
     path: ':waypointId/map',
     loadComponent: () => import('./pages/waypoint/waypoint-map/waypoint-map'),
   },
+  {
+    path: ':waypointId/history',
+    loadComponent: () => import('./pages/waypoint/waypoint-history/waypoint-history'),
+  },
   
   {
     path: '**',

@@ -1,28 +1,28 @@
-import { VisitFrequency } from "../enums/visit-frequency.enum";
+import { VisitFrequency } from '../enums/visit-frequency.enum';
 
 export interface Waypoint {
-    createdAt:      Date;
-    updatedAt:      Date;
-    createdBy:      null;
-    updatedBy:      null;
-    id:             string;
-    tenantId:       string;
-    name:           string;
-    contactName:    string;
-    contactPhone:   string;
-    address:        string;
-    zone:           string;
-    location:       Location;
-    visitFrequency: VisitFrequency;
-    status:         string;
-    notes:          string;
+  createdAt: Date;
+  updatedAt: Date;
+  createdBy: null;
+  updatedBy: null;
+  id: string;
+  tenantId: string;
+  name: string;
+  contactName: string;
+  contactPhone: string;
+  address: string;
+  zone: string | null;
+  location: Location;
+  visitFrequency: VisitFrequency;
+  status: string | 'active' | 'inactive';
+  notes: string;
+  visitCount?: number;
+  lastVisitAt?: string | null;
 }
 
-
-
 export interface Location {
-    type:        string;
-    coordinates: number[];
+  type: string;
+  coordinates: number[];
 }
 
 export interface ClientFilters {

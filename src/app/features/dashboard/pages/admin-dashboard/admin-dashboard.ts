@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, effect } from '@angular/core';
+import { Component, computed, inject, signal, effect, DestroyRef } from '@angular/core';
 import {
   LucideAngularModule,
   RotateCw,
@@ -7,6 +7,11 @@ import {
   Users,
   Map,
   Clock,
+  Calendar,
+  Navigation,
+  Check,
+  MapPin,
+  LucideIconData,
 } from 'lucide-angular';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
@@ -17,6 +22,7 @@ import { DashboarService } from '../../services/dashboard.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
 import { ActivityFeedItem } from '../../../reports/models/response/activity-feed';
+import { AuthStore } from '../../../../store/auth.store';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -27,6 +33,8 @@ export class AdminDashboard {
   readonly #dashboardService = inject(DashboarService);
   readonly #toast = inject(ToastService);
 
+  private authStore = inject(AuthStore);
+
   //#region Icons
   protected readonly RotateCw = RotateCw;
   protected readonly TrendingUp = TrendingUp;
@@ -34,7 +42,39 @@ export class AdminDashboard {
   protected readonly Users = Users;
   protected readonly Map = Map;
   protected readonly Clock = Clock;
+  protected readonly Calendar = Calendar;
   //#endregion Icons
+
+  // ── Encabezado: saludo + fecha + reloj en vivo ────────────────────────────
+  // TODO: reemplazar por el nombre real del admin autenticado.
+  readonly user = this.authStore.user;
+
+  /** Se actualiza cada segundo para alimentar reloj/saludo/fecha. */
+  protected readonly now = signal(new Date());
+
+  protected readonly greeting = computed(() => {
+    const h = this.now().getHours();
+    if (h < 12) return 'Buenos días';
+    if (h < 19) return 'Buenas tardes';
+    return 'Buenas noches';
+  });
+
+  protected readonly todayLabel = computed(() =>
+    new Intl.DateTimeFormat('es-BO', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(this.now()),
+  );
+
+  protected readonly clockLabel = computed(() =>
+    new Intl.DateTimeFormat('es-BO', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(this.now()),
+  );
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
   protected readonly summaryResource = this.#dashboardService.dashboardSummaryResource;
@@ -52,6 +92,12 @@ export class AdminDashboard {
     () => this.summaryResource.value()?.collaborators.activeToday ?? null,
   );
 
+  /** Acción al hacer clic en una tarjeta KPI. Por ahora solo registra en consola. */
+  protected onKpiClick(kpi: 'active-routes' | 'effectiveness' | 'alerts' | 'collaborators'): void {
+    // TODO: navegar a la vista correspondiente (agregar aquí la URL / router.navigate).
+    console.log('[KPI click]', kpi);
+  }
+
   // ── Mapa en vivo ──────────────────────────────────────────────────────────
   protected readonly collaboratorsLiveResource = this.#dashboardService.collaboratorsLiveResource;
   protected readonly collaboratorsList = computed<CollaboratorLive[]>(() =>
@@ -61,6 +107,21 @@ export class AdminDashboard {
     this.collaboratorsLiveResource.isLoading(),
   );
   protected readonly collaboratorsError = computed(() => !!this.collaboratorsLiveResource.error());
+  /** Momento del reporte de ubicación más reciente entre los colaboradores. */
+  protected readonly lastReportLabel = computed(() => {
+    const times = this.collaboratorsList()
+      .map((c) => c.lastSeenAt)
+      .filter((t): t is string => !!t);
+    if (times.length === 0) return null;
+    const latest = times.reduce((a, b) => (new Date(a) > new Date(b) ? a : b));
+    return this.timeAgo(latest);
+  });
+
+  /** Cuántos colaboradores tienen coordenadas y se están dibujando en el mapa. */
+  protected readonly mappedCount = computed(
+    () => this.collaboratorsList().filter((c) => c.lastLat !== null).length,
+  );
+
   protected readonly mapEmpty = computed(() => {
     if (this.collaboratorsLoading() || this.collaboratorsError()) return false;
     const list = this.collaboratorsList();
@@ -104,10 +165,36 @@ export class AdminDashboard {
     return labels[type];
   }
 
+  /** Ícono lucide por tipo de evento del feed. */
+  protected feedIcon(type: ActivityFeedItem['type']) {
+    const icons: Record<ActivityFeedItem['type'], LucideIconData> = {
+      visit_registered: MapPin,
+      visit_out_of_radius: AlertTriangle,
+      route_started: Navigation,
+      route_completed: Check,
+    };
+    return icons[type];
+  }
+
+  /** Clase de color de texto por tipo de evento. */
+  protected feedColor(type: ActivityFeedItem['type']): string {
+    const colors: Record<ActivityFeedItem['type'], string> = {
+      visit_registered: 'text-amber-500',
+      visit_out_of_radius: 'text-red-500',
+      route_started: 'text-blue-500',
+      route_completed: 'text-green-500',
+    };
+    return colors[type];
+  }
+
   // ── Notificación de errores ──────────────────────────────────────────────
   readonly #errorNotified = signal(false);
 
   constructor() {
+    // Reloj en vivo (limpiado al destruir el componente).
+    const clockId = setInterval(() => this.now.set(new Date()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(clockId));
+
     effect(() => {
       const hasError =
         this.summaryResource.error() ||

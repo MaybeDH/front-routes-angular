@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -10,9 +10,22 @@ import {
 import { Waypoint, ClientFilters } from '../../../models/waypoint/waypoint.model';
 import { CreateWaypointDto } from '../../../models/waypoint/dtos/create-waypoint.dto';
 import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
+import { HistoryVisit, WaypointHistoryResponse } from '../pages/waypoint/waypoint-history/waypoint-history.model';
 
 const baseUrl = `${environment.baseUrl}/wayPoint`;
 
+
+export interface WaypointHistory {
+  id: string;
+  name: string;
+  address: string;
+}
+
+export interface GetVisitHistoryParams {
+  startDate?: string;
+  endDate?: string;
+  radiusMeters?: number;
+}
 @Injectable({ providedIn: 'root' })
 export class WaypointService {
   private readonly http = inject(HttpClient);
@@ -60,5 +73,28 @@ export class WaypointService {
     return this.http.delete<ApiSuccessResponse<null>>(`${baseUrl}/${id}`, {
       context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
     });
+  }
+
+  public getHistory(id: string, params?: GetVisitHistoryParams): Observable<WaypointHistoryResponse> {
+    let httpParams = new HttpParams();
+
+    if (params?.startDate) {
+      httpParams = httpParams.set('startDate', params.startDate);
+    }
+
+    if (params?.endDate) {
+      httpParams = httpParams.set('endDate', params.endDate);
+    }
+
+    if (params?.radiusMeters !== undefined) {
+      httpParams = httpParams.set('radiusMeters', params.radiusMeters.toString());
+    }
+
+    return this.http
+      .get<ApiSuccessResponse<WaypointHistoryResponse>>(`${baseUrl}/${id}/visit-history`, {
+        params: httpParams,
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
   }
 }

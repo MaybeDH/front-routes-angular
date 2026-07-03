@@ -64,12 +64,28 @@
         <rt-card>
           <div class="flex justify-between items-start mb-rt-sm">
             <div class="min-w-0 flex-1">
-              <div class="text-rt-base font-rt-bold leading-snug truncate">
-                {{ waypoint.name }}
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-rt-base font-rt-bold leading-snug truncate">
+                  {{ waypoint.name }}
+                </span>
+                <span
+                  class="shrink-0 text-rt-xs font-rt-semibold px-2 py-0.5 rounded-full"
+                  [class]="
+                    waypoint.status === 'active'
+                      ? 'bg-rt-success-50 text-rt-success-700'
+                      : 'bg-rt-neutral-100 rt-text-muted'
+                  "
+                >
+                  {{ waypoint.status === 'active' ? 'Activo' : 'Inactivo' }}
+                </span>
               </div>
-              <div class="text-rt-sm rt-text-muted font-rt-medium mt-px truncate">
-                {{ waypoint.contactName }}
-              </div>
+              @if (waypoint.contactName) {
+                <div class="text-rt-sm rt-text-muted font-rt-medium mt-px truncate">
+                  {{ waypoint.contactName }}
+                </div>
+              } @else {
+                <div class="text-rt-sm rt-text-disabled italic mt-px">Sin contacto asignado</div>
+              }
             </div>
             <div class="flex gap-2 shrink-0 ml-rt-sm">
               <button
@@ -89,14 +105,41 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
-            <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
-            <span class="truncate">{{ waypoint.address }}</span>
-          </div>
+          @if (waypoint.address) {
+            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
+              <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
+              <span class="truncate">{{ waypoint.address }}</span>
+            </div>
+          } @else {
+            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-disabled italic">
+              <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
+              <span>Sin dirección registrada</span>
+            </div>
+          }
 
-          <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
-            <lucide-angular [img]="Phone" [size]="16" class="shrink-0 rt-text-disabled" />
-            {{ waypoint.contactPhone }}
+          @if (waypoint.contactPhone) {
+            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
+              <lucide-angular [img]="Phone" [size]="16" class="shrink-0 rt-text-disabled" />
+              {{ waypoint.contactPhone }}
+            </div>
+          }
+
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            @if (waypoint.visitFrequency) {
+              <span
+                class="inline-flex items-center gap-1 text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
+              >
+                <lucide-angular [img]="Repeat" [size]="12" />
+                {{ frequencyLabel(waypoint.visitFrequency) }}
+              </span>
+            }
+            @if (waypoint.zone) {
+              <span
+                class="text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
+              >
+                {{ waypoint.zone }}
+              </span>
+            }
           </div>
 
           <div class="flex justify-between mt-3.5 pt-rt-sm border-t border-(--rt-border-light)">
@@ -105,25 +148,36 @@
                 class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
                 >Visitas</label
               >
-              <span class="text-rt-sm font-rt-bold">45</span>
+              <span class="text-rt-sm font-rt-bold">{{ waypoint.visitCount ?? 0 }}</span>
             </div>
-            <div>
+            <div class="text-right">
               <label
                 class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
               >
-                Última Visita
+                Última visita
               </label>
-              <span class="text-rt-sm font-rt-bold">19/01/2025</span>
+              <span class="text-rt-sm font-rt-bold" [class.rt-text-muted]="!waypoint.lastVisitAt">
+                {{ lastVisitLabel(waypoint.lastVisitAt) }}
+              </span>
             </div>
           </div>
 
-          <button
-            (click)="locate(waypoint)"
-            class="flex items-center justify-center gap-1.5 w-full mt-3.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
-          >
-            <lucide-angular [img]="Globe" [size]="16" />
-            Ubicar
-          </button>
+          <div class="grid grid-cols-2 gap-2 mt-3.5">
+            <button
+              (click)="locate(waypoint)"
+              class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+            >
+              <lucide-angular [img]="Globe" [size]="16" />
+              Ubicar
+            </button>
+            <button
+              (click)="viewHistory(waypoint)"
+              class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+            >
+              <lucide-angular [img]="History" [size]="16" />
+              Ver historial
+            </button>
+          </div>
         </rt-card>
       } @empty {
         <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">

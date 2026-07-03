@@ -14,6 +14,9 @@ import {
   MapPin,
   Phone,
   Globe,
+  History,
+  Repeat,
+  Clock,
 } from 'lucide-angular';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
@@ -24,6 +27,13 @@ import { debounceTime, distinctUntilChanged, tap } from 'rxjs';
 import { DialogService } from '../../../../shared/dialog/dialog.service';
 import { DialogVariant } from '../../../../shared/dialog/dialog.models';
 import { ToastService } from '../../../../core/services/toast.service';
+
+const FREQUENCY_LABEL: Record<string, string> = {
+  daily: 'Diaria',
+  weekly: 'Semanal',
+  biweekly: 'Quincenal',
+  monthly: 'Mensual',
+};
 
 @Component({
   selector: 'app-search-waypoint',
@@ -50,6 +60,9 @@ export default class SearchWaypoint {
   protected readonly MapPin = MapPin;
   protected readonly Phone = Phone;
   protected readonly Globe = Globe;
+  protected readonly History = History;
+  protected readonly Repeat = Repeat;
+  protected readonly Clock = Clock;
 
   protected searchTerm = signal('');
   protected currentPage = signal(1);
@@ -89,6 +102,10 @@ export default class SearchWaypoint {
     this.router.navigate(['..', waypoint.id, 'map'], { relativeTo: this.route });
   }
 
+  viewHistory(waypoint: Waypoint) {
+    this.router.navigate(['..', waypoint.id, 'history'], { relativeTo: this.route });
+  }
+
   closeMap() {
     this.selectedWaypoint.set(null);
   }
@@ -104,6 +121,25 @@ export default class SearchWaypoint {
   protected onPageChange(event: PageChangeEvent): void {
     this.currentPage.set(event.currentPage);
     this.pageSize.set(event.pageSize);
+  }
+
+  // ── helpers de presentación ─────────────────────────────────────────────────
+
+  protected frequencyLabel(freq?: string | null): string {
+    if (!freq) return '';
+    return FREQUENCY_LABEL[freq] ?? freq;
+  }
+
+  /** "Hoy" / "Ayer" / "Hace N días" / "Hace N sem" / dd/mm/aaaa. */
+  protected lastVisitLabel(iso?: string | null): string {
+    if (!iso) return 'Sin visitas aún';
+    const d = new Date(iso);
+    const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+    if (days <= 0) return 'Hoy';
+    if (days === 1) return 'Ayer';
+    if (days < 7) return `Hace ${days} días`;
+    if (days < 30) return `Hace ${Math.floor(days / 7)} sem`;
+    return d.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
   protected onDelete(waypointId: string): void {
