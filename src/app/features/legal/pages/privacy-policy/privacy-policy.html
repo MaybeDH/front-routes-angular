@@ -1,0 +1,409 @@
+<div class="min-h-screen rt-bg-page">
+  <header class="sticky top-0 z-10 rt-bg-surface border-b border-(--rt-border-light) backdrop-blur">
+    <div class="max-w-6xl mx-auto px-rt-lg h-16 flex items-center justify-between">
+      <a routerLink="/auth/login" class="flex items-center gap-rt-sm rt-text-primary">
+        <lucide-angular [img]="Caravan" [size]="28" />
+        <span class="font-rt-bold text-lg">TrueRoute</span>
+      </a>
+      <a
+        routerLink="/auth/login"
+        class="flex items-center gap-rt-xs rt-text-secondary hover:rt-text-primary text-rt-sm transition-colors"
+      >
+        <lucide-angular [img]="ArrowLeft" [size]="18" />
+        Volver al inicio de sesión
+      </a>
+    </div>
+  </header>
+
+  <div class="max-w-6xl mx-auto px-rt-lg py-rt-2xl grid lg:grid-cols-[260px_1fr] gap-rt-2xl">
+    <nav class="hidden lg:block">
+      <div class="sticky top-24">
+        <p class="rt-text-muted text-rt-xs uppercase tracking-wide mb-rt-md">
+          Vigente desde {{ lastUpdated }}
+        </p>
+        <ul class="flex flex-col gap-rt-xs">
+          @for (section of sections; track section.id) {
+            <li>
+              <a
+                [attr.href]="router.url + '#' + section.id"
+                class="block rt-text-secondary hover:rt-text-primary text-rt-sm py-rt-xs transition-colors"
+              >
+                {{ section.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </nav>
+
+    <article class="max-w-3xl">
+      <p class="rt-text-muted text-rt-sm mb-rt-sm lg:hidden">Vigente desde {{ lastUpdated }}</p>
+      <h1 class="text-4xl font-rt-bold rt-text-primary mb-rt-md">Política de Privacidad</h1>
+      <p class="rt-text-secondary leading-relaxed mb-rt-2xl">
+        Esta Política de Privacidad describe cómo TrueRoute («nosotros», «la Plataforma») recopila,
+        usa, comparte y protege la información personal de los usuarios y de las personas cuyos
+        datos se registran en el servicio. La Plataforma es una aplicación SaaS multi-tenant de
+        gestión y seguimiento de rutas, visitas y personal de campo. Al usar TrueRoute, usted acepta
+        el tratamiento descrito en esta política.
+      </p>
+
+      <section id="introduccion" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">1. Introducción y alcance</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Esta política se aplica a todos los usuarios de TrueRoute, incluidos administradores de
+          organización (tenants), personal asignado a rutas y cualquier persona cuyos datos se
+          registren como cliente o punto de visita (waypoint). El tratamiento se rige principalmente
+          por la normativa boliviana y, cuando aplique, por las normas de los países en los que
+          operen los tenants o residan los titulares de los datos.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          TrueRoute opera bajo un modelo multi-tenant: cada organización cliente gestiona de forma
+          autónoma los datos que carga en su espacio aislado. En ese sentido, cada organización
+          actúa como responsable del tratamiento de los datos de sus propios clientes y personal,
+          mientras que TrueRoute actúa como encargado del tratamiento respecto de dichos datos.
+        </p>
+      </section>
+
+      <section id="responsable" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          2. Responsable del tratamiento
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          El responsable del tratamiento de los datos gestionados directamente por la Plataforma es:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-sm">
+          <li>Responsable: Dayana Hassel Cano Choquevillca</li>
+          <li>Domicilio: Parotani - Sipe Sipe - Cochabamba, Bolivia</li>
+          <li>Contacto para privacidad: privacidad@trueroute.tech</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          Tratándose de datos cargados por una organización cliente, el responsable es dicha
+          organización, debiendo TrueRoute tratarlos únicamente conforme a sus instrucciones y a lo
+          previsto en el contrato de encargado suscrito con cada tenant.
+        </p>
+      </section>
+
+      <section id="datos" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">3. Datos que recopilamos</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Tratamos las siguientes categorías de datos, según el rol del usuario y el uso del
+          servicio:
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">3.1 Datos de cuenta</h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Nombre, correo electrónico, credenciales de acceso (contraseña almacenada de forma
+          cifrada) y tokens de sesión (JWT de acceso y refresco).
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">
+          3.2 Datos de organización (tenant)
+        </h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Nombre de la empresa, identificador de tenant y roles asignados a cada usuario dentro de
+          la organización.
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">
+          3.3 Datos de clientes y puntos de visita (waypoints)
+        </h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Nombre, dirección, coordenadas geográficas (punto GeoJSON), datos de contacto, frecuencia
+          y horario de visita, y notas operacionales. Estos datos son cargados y gestionados por la
+          organización responsable.
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">3.4 Datos operacionales</h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Rutas planificadas, paradas (route stops), estados de ruta y de visita, asignaciones de
+          personal y sellos de tiempo de cada evento.
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">
+          3.5 Geolocalización en tiempo real (dato sensible)
+        </h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Cuando un usuario asignado a una ruta activa el seguimiento, la Plataforma recibe y
+          procesa su ubicación geográfica en tiempo real con la finalidad de mostrar el progreso de
+          la ruta y verificar la proximidad a los puntos de visita. Se trata de un dato sensible que
+          requiere consentimiento específico y separado (ver sección 11).
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">
+          3.6 Pruebas de visita: fotografías (dato sensible)
+        </h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Las visitas pueden acreditarse mediante fotografías y sus metadatos (fecha y ubicación),
+          que se almacenan en un proveedor externo de imágenes. Estas imágenes pueden contener la
+          imagen de personas; por ello se tratan como datos sensibles y requieren consentimiento
+          específico (ver sección 11).
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">3.7 Notificaciones push</h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Datos de suscripción y endpoint del dispositivo necesarios para enviar notificaciones push
+          (por ejemplo, vía Firebase Cloud Messaging o APNs).
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">3.8 Datos de auditoría</h3>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Registros de actividad (líneas de tiempo de visitas), identificadores de usuario que crean
+          o modifican registros y logs técnicos con finalidad de seguridad y trazabilidad.
+        </p>
+
+        <h3 class="text-lg font-rt-semibold rt-text-primary mb-rt-xs">3.9 Datos técnicos</h3>
+        <p class="rt-text-secondary leading-relaxed">
+          Dirección IP, tipo de navegador, sistema operativo y datos de telemetría de uso con
+          finalidad de seguridad y mejora del servicio.
+        </p>
+      </section>
+
+      <section id="finalidad" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">4. Finalidad del tratamiento</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">Tratamos los datos para:</p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs">
+          <li>Prestar y mantener el servicio de gestión de rutas, visitas y personal.</li>
+          <li>Optimizar rutas y calcular distancias y tiempos mediante un servicio de ruteo.</li>
+          <li>
+            Verificar la realización de visitas mediante pruebas fotográficas y geolocalización.
+          </li>
+          <li>Notificar al personal y a los gestores sobre eventos operacionales.</li>
+          <li>Asegurar la integridad, trazabilidad y auditoría del servicio.</li>
+          <li>Cumplir obligaciones legales y contractuales.</li>
+          <li>Mejorar la calidad, seguridad y funcionalidades de la Plataforma.</li>
+        </ul>
+      </section>
+
+      <section id="base-juridica" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">5. Base jurídica</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          El tratamiento se ampara, según el caso, en las siguientes bases:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>
+            Consentimiento del titular, en los términos de la Ley N° 164 (General de
+            Telecomunicaciones y TIC), su D.S. N° 1798 y la Constitución Política del Estado.
+          </li>
+          <li>Ejecución de un contrato o medida preliminar a la celebración del mismo.</li>
+          <li>Cumplimiento de obligaciones legales a cargo del responsable o del tenant.</li>
+          <li>
+            Interés legítimo del responsable en la operación, seguridad y mejora del servicio.
+          </li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Los datos sensibles (geolocalización en tiempo real y fotografías que contengan imágenes
+          de personas) se tratan exclusivamente con base en el consentimiento libre, previo,
+          informado y específico del titular, que puede ser revocado en cualquier momento sin
+          afectar la licitud del tratamiento anterior.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Para titulares ubicados en la Unión Europea, las bases se interpretan conforme al art. 6
+          del Reglamento General de Protección de Datos (RGPD); para titulares en Brasil, conforme
+          al art. 7 de la Lei Geral de Proteção de Dados (LGPD).
+        </p>
+      </section>
+
+      <section id="destinatarios" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          6. Destinatarios y encargados
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Los datos pueden ser accesibles a los siguientes destinatarios, en su calidad de
+          encargados del tratamiento o subencargados:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>
+            Proveedor de almacenamiento de imágenes para pruebas de visita (Cloudinary), que pudiera
+            operar fuera de Bolivia.
+          </li>
+          <li>
+            Servicio de ruteo y optimización (OSRM), al que se envían coordenadas de los puntos de
+            visita para el cálculo de rutas, distancias y tiempos.
+          </li>
+          <li>Proveedores de notificaciones push (Firebase Cloud Messaging y/o APNs).</li>
+          <li>Proveedor de infraestructura de alojamiento y base de datos.</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          TrueRoute no vende ni cede datos personales a terceros con fines comerciales. Cada
+          organización cliente es responsable independiente de los datos que carga en su espacio.
+        </p>
+      </section>
+
+      <section id="transferencias" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          7. Transferencias internacionales
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Algunos encargados pueden procesar datos fuera del territorio boliviano (por ejemplo,
+          almacenamiento de imágenes y servicios de notificaciones). En tales casos, TrueRoute
+          adopta las garantías adecuadas, tales como cláusulas contractuales tipo y compromisos de
+          confidencialidad y seguridad equivalentes a los del presente.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Tratándose de titulares en la Unión Europea o en Brasil, se informa de las transferencias
+          y se aplican las garantías exigidas por el RGPD o la LGPD, según corresponda.
+        </p>
+      </section>
+
+      <section id="retencion" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">8. Conservación de los datos</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Conservamos los datos durante el tiempo necesario para cumplir las finalidades descritas
+          y, posteriormente, durante los plazos legales, contables o fiscales aplicables en Bolivia.
+          Una vez transcurridos dichos plazos, los datos se suprimen o anonimizan, salvo cuando su
+          conservación sea necesaria para el cumplimiento de una obligación legal.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          El almacenamiento local en el dispositivo del usuario (datos offline) se mantiene mientras
+          exista una sesión activa y se elimina al cerrar sesión o desinstalar la aplicación, salvo
+          los registros ya sincronizados con el servidor.
+        </p>
+      </section>
+
+      <section id="seguridad" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">9. Seguridad</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Aplicamos medidas técnicas y organizativas apropiadas, entre otras:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Autenticación basada en JWT con expiración de tokens de acceso y refresco.</li>
+          <li>Cifrado de contraseñas mediante algoritmos de hash unidireccional.</li>
+          <li>
+            Aislamiento multi-tenant: cada solicitud se asocia a un identificador de tenant y a un
+            contexto de usuario propagado de forma segura durante toda la operación.
+          </li>
+          <li>Control de acceso basado en roles a nivel de plataforma y de tenant.</li>
+          <li>Registros de auditoría y trazabilidad de cambios en datos sensibles.</li>
+          <li>Almacenamiento local del navegador para operación offline, vinculado a la sesión.</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          En caso de una violación de seguridad que suponga riesgo para los derechos de los
+          titulares, TrueRoute notificará a las personas afectadas y a la autoridad competente
+          conforme a la normativa aplicable.
+        </p>
+      </section>
+
+      <section id="derechos" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">10. Derechos del titular</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Los titulares de los datos podrán ejercer los siguientes derechos:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Acceso a sus datos personales.</li>
+          <li>Rectificación de datos inexactos o incompletos.</li>
+          <li>Cancelación o supresión, cuando proceda.</li>
+          <li>Oposición al tratamiento por motivos legítimos.</li>
+          <li>
+            Acción de habeas data, conforme a la Constitución Política del Estado, para conocer,
+            corregir o suprimir sus datos.
+          </li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed mb-rt-md">
+          Para titulares en jurisdicciones con regulación específica, se reconocen además los
+          derechos de portabilidad de los datos, revocación del consentimiento, limitación del
+          tratamiento y oposición a decisiones automatizadas, conforme al RGPD (Unión Europea) o la
+          LGPD (Brasil).
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Para ejercer estos derechos, el titular podrá dirigirse a privacidad@trueroute.tech.
+          Considerando que algunos datos son gestionados por la organización cliente, ciertas
+          solicitudes podrán ser derivadas al tenant responsable. En caso de considerar vulnerados
+          sus derechos, podrá presentar una reclamación ante la autoridad competente (en Bolivia,
+          ante los órganos jurisdiccionales competentes; en Brasil, ante la ANPD; en la Unión
+          Europea, ante la autoridad local de protección de datos).
+        </p>
+      </section>
+
+      <section id="sensibles" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">11. Datos sensibles</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          La geolocalización en tiempo real del personal y las fotografías de pruebas de visita que
+          contengan imágenes de personas se tratan como datos sensibles. Su tratamiento:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Se realiza únicamente con consentimiento libre, previo, informado y específico.</li>
+          <li>Se limita al personal y a los fines estrictamente necesarios del servicio.</li>
+          <li>
+            Es revocable en cualquier momento, sin que ello afecte la licitud del tratamiento previo
+            a la revocación.
+          </li>
+          <li>Se registra con fines de auditoría y trazabilidad.</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          Las organizaciones clientes son responsables de contar con las autorizaciones de sus
+          empleados y de las personas fotografiadas antes de utilizar estas funcionalidades.
+        </p>
+      </section>
+
+      <section id="menores" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">12. Menores de edad</h2>
+        <p class="rt-text-secondary leading-relaxed">
+          La Plataforma no está dirigida a menores de edad y no recopilamos deliberadamente datos de
+          menores. Si detectamos que hemos recopilado datos de un menor sin la debida autorización,
+          procederemos a su supresión.
+        </p>
+      </section>
+
+      <section id="cookies" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          13. Cookies y almacenamiento local
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          TrueRoute utiliza principalmente almacenamiento del navegador del usuario:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>
+            <span class="font-rt-medium rt-text-primary">localStorage</span> para mantener la sesión
+            (tokens y tenant activo) y preferencias de interfaz.
+          </li>
+          <li>
+            <span class="font-rt-medium rt-text-primary">IndexedDB</span> para la operación offline,
+            almacenando temporalmente datos operacionales hasta su sincronización con el servidor.
+          </li>
+          <li>
+            Suscripción a notificaciones push, gestionada con el consentimiento del usuario en el
+            navegador o dispositivo.
+          </li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          No utilizamos cookies de seguimiento publicitario de terceros. El usuario puede gestionar
+          o eliminar el almacenamiento local desde las opciones de su navegador.
+        </p>
+      </section>
+
+      <section id="cambios" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">14. Cambios de la política</h2>
+        <p class="rt-text-secondary leading-relaxed">
+          Podemos actualizar esta Política de Privacidad para reflejar cambios en nuestras prácticas
+          o en la normativa aplicable. Notificaremos los cambios sustanciales a través de la
+          Plataforma o por los medios de contacto habituales. La fecha de vigencia indicada al
+          inicio refleja la última revisión.
+        </p>
+      </section>
+
+      <section id="contacto" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">15. Contacto y reclamaciones</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Para cualquier consulta, solicitud o reclamación relacionada con esta política o con el
+          tratamiento de datos personales, puede contactarnos en:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Correo: privacidad@trueroute.tech</li>
+          <li>Responsable: Dayana Hassel Cano Choquevillca</li>
+          <li>Domicilio: Parotani - Sipe Sipe - Cochabamba, Bolivia</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          Sin perjuicio de lo anterior, el titular podrá reclamar ante la autoridad competente de su
+          jurisdicción cuando considere vulnerados sus derechos.
+        </p>
+      </section>
+
+      <hr class="rt-divider my-rt-2xl" />
+      <p class="rt-text-muted text-rt-sm">
+        © 2026 Dayana Hassel Cano Choquevillca. Esta Política de Privacidad no constituye asesoría
+        legal; para validación normativa específica consulte a un profesional del derecho habilitado
+        en Bolivia.
+      </p>
+    </article>
+  </div>
+</div>
