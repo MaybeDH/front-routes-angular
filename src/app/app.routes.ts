@@ -15,6 +15,14 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'privacy-policy',
+    loadComponent: () => import('./features/legal/pages/privacy-policy/privacy-policy'),
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./features/legal/pages/terms/terms'),
+  },
+  {
     path: '',
     canActivate: [authGuard, tenantGuard],
     loadComponent: () => import('./layouts/admin-layout/admin-layout').then((m) => m.AdminLayout),
