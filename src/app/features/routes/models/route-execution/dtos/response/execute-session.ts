@@ -1,6 +1,8 @@
+import { VisitStatus } from "../../../visit/visit.model";
+
 export interface ExecuteSessionVisit {
   localId: string;
-  status: 'completed' | 'failed_closed' | 'failed_other' | 'skipped';
+  status: VisitStatus;
   arrivalTimestamp: string;
   /** null = llegada registrada, salida pendiente */
   departureTimestamp: string | null;

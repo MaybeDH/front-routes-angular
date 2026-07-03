@@ -11,3 +11,7 @@ export const RouteStatusLabels: Record<RouteStatus, string> = {
   [RouteStatus.COMPLETED]: 'Completada',
   [RouteStatus.CANCELLED]: 'Cancelada',
 };
+
+export type UiState = 'loading' | 'ready' | 'starting' | 'active' | 'finishing' | 'done' | 'error';
+export type StopPhase = 'moving' | 'arrived';
+export type StatusSelectorState = 'hidden' | 'visible' | 'failed_other_input';

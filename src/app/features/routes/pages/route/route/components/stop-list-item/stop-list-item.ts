@@ -1,31 +1,92 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { CircleCheckBig, CircleDashed, LucideAngularModule } from 'lucide-angular';
+import {
+  CircleCheckBig,
+  CircleDashed,
+  Circle,
+  MapPin,
+  LucideAngularModule,
+} from 'lucide-angular';
 import { ExecuteSessionStop } from '../../../../../models/route-execution/dtos/response/execute-session';
-export type StopStatus = 'completed' | 'active' | 'pending';
+
+export type StopDisplayState = 'completed' | 'skipped' | 'active' | 'pending';
+
+interface StopVisual {
+  icon: typeof Circle;
+  iconClass: string;
+  containerClass: string;
+  textClass: string;
+  label: string | null;
+}
+
+const STOP_VISUALS: Record<StopDisplayState, StopVisual> = {
+  completed: {
+    icon: CircleCheckBig,
+    iconClass: 'text-rt-success-400',
+    containerClass: 'border-rt-success-500/30 bg-rt-success-950/30',
+    textClass: 'rt-text-secondary',
+    label: null,
+  },
+  skipped: {
+    icon: CircleDashed,
+    iconClass: 'text-rt-neutral-500',
+    containerClass: 'border-(--rt-border-default) bg-(--rt-bg-surface) opacity-60',
+    textClass: 'rt-text-muted line-through decoration-rt-neutral-600',
+    label: 'Omitida',
+  },
+  active: {
+    icon: MapPin,
+    iconClass: 'text-rt-accent-400',
+    containerClass: 'border-rt-accent-400/50 bg-rt-accent-950/40 shadow-[0_0_12px_rgba(250,204,21,0.15)]',
+    textClass: 'rt-text-primary font-semibold',
+    label: 'En curso',
+  },
+  pending: {
+    icon: Circle,
+    iconClass: 'rt-text-muted',
+    containerClass: 'border-(--rt-border-default) bg-(--rt-bg-surface)',
+    textClass: 'rt-text-secondary',
+    label: null,
+  },
+};
 
 @Component({
   selector: 'app-stop-list-item',
   imports: [LucideAngularModule],
-  templateUrl: './stop-list-item.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div
+      class="flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all duration-300"
+      [class]="visual().containerClass"
+      [class.cursor-pointer]="revisitable()"
+      [class.hover:border-rt-secondary-400]="revisitable()"
+      (click)="revisitable() ? revisit.emit(stop().id) : null"
+    >
+      <lucide-angular [img]="visual().icon" [size]="18" [class]="visual().iconClass" class="shrink-0" />
+
+      <div class="flex-1 min-w-0">
+        <p class="text-sm truncate" [class]="visual().textClass">{{ stop().name }}</p>
+        <p class="text-xs rt-text-muted truncate">{{ stop().address }}</p>
+      </div>
+
+      <div class="flex flex-col items-end gap-0.5 shrink-0">
+        <span class="text-xs font-mono rt-text-muted">#{{ stop().stopOrder }}</span>
+        @if (visual().label) {
+          <span class="text-[10px] font-medium" [class]="visual().iconClass">
+            {{ visual().label }}
+          </span>
+        }
+      </div>
+    </div>
+  `,
 })
 export class StopListItem {
-  protected readonly CircleCheckBig = CircleCheckBig;
-  protected readonly CircleDashed = CircleDashed;
-
   readonly stop = input.required<ExecuteSessionStop>();
-  readonly status = input.required<StopStatus>();
+  readonly status = input.required<StopDisplayState>();
+  /** Si la parada omitida puede reintentarse (ver punto 2) */
+  readonly revisitable = input<boolean>(false);
 
-  protected readonly containerClass = computed(() => {
-    const s = this.status();
-    if (s === 'completed') return 'bg-(--rt-bg-surface-secondary)';
-    if (s === 'active') return 'bg-rt-accent-950 border border-rt-accent-400/50';
-    return 'bg-(--rt-bg-surface-secondary) opacity-60';
-  });
+  readonly visual = computed(() => STOP_VISUALS[this.status()]);
 
-  protected readonly nameClass = computed(() => {
-    const s = this.status();
-    if (s === 'completed') return 'text-rt-success-400';
-    if (s === 'active') return 'text-rt-accent-400';
-    return 'rt-text-secondary';
-  });
+  // Emite cuando el usuario toca una parada omitida para reintentarla
+  readonly revisit = /* output<string>() */ null as any; // ver nota de wiring abajo
 }

@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { Observable } from 'rxjs';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
-import { VisitSettings } from '../../../models/tenant/settings/visit-settings.dto';
+import { TenantVisitSettings } from '../../tenant/models/tenant-visit-settings.model';
 
 const baseUrl = `${environment.baseUrl}/tenant-settings`;
 
@@ -11,11 +11,11 @@ const baseUrl = `${environment.baseUrl}/tenant-settings`;
 export class TenantSettingsService {
   private readonly http = inject(HttpClient);
 
-  public getVisitSettings(): Observable<ApiSuccessResponse<VisitSettings>> {
-    return this.http.get<ApiSuccessResponse<VisitSettings>>(`${baseUrl}/visit`);
+  public getVisitSettings(): Observable<ApiSuccessResponse<TenantVisitSettings>> {
+    return this.http.get<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`);
   }
 
-  public upateSettings(body: VisitSettings): Observable<ApiSuccessResponse<VisitSettings>> {
-    return this.http.patch<ApiSuccessResponse<VisitSettings>>(`${baseUrl}/visit`, body);
+  public upateSettings(body: TenantVisitSettings): Observable<ApiSuccessResponse<TenantVisitSettings>> {
+    return this.http.patch<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`, body);
   }
 }

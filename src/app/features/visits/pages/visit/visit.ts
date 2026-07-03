@@ -21,10 +21,10 @@ import { CloudCheck } from 'lucide-angular/src/icons';
 import { ActivityFilter, Filter } from '../../components/filter/filter';
 import { VisitFilters, VisitService } from '../../service/visit.service';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { VisitStatus } from '../../../../models/visits/enums/status-visit.enum';
 import { ToastService } from '../../../../core/services/toast.service';
 import { tap } from 'rxjs';
-import { HistoryVisits } from '../../../../models/visits/history-visit.response';
+import { HistoryVisits } from '../../models/request/history-visit.response';
+import { VisitStatus } from '../../../routes/models/visit/visit.model';
 
 const STATUS_CONFIG: Record<VisitStatus, { label: string; variant: RtBadgeVariant }> = {
   completed: { label: 'Exitosa', variant: 'success' },

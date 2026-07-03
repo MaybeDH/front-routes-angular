@@ -21,7 +21,7 @@ import {
   LatLng,
 } from '../../../../shared/components/maps/location-picker/location-picker';
 import { ToastService } from '../../../../core/services/toast.service';
-import { RtButton } from "../../../../shared/components/rt-button/rt-button";
+import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 
 @Component({

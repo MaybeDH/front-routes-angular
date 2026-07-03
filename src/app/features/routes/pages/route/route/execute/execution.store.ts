@@ -12,19 +12,21 @@ import {
   ExecuteSession,
   ExecuteSessionStop,
 } from '../../../../models/route-execution/dtos/response/execute-session';
-import { TenantVisitSettings } from '../../../../models/tenant-settings/tenant-visit-settings.model';
-import { RouteStatus } from '../../../../models/route-execution/enums/route-status.enum';
+import {
+  RouteStatus,
+  UiState,
+  StatusSelectorState,
+  StopPhase,
+} from '../../../../models/route-execution/enums/route-status.enum';
 import { CreateVisitDto, RegisterDepartureDto } from '../../../../models/visit/visit.model';
-import type { ArrivalSource } from '../../../../models/visit/visit.model';
+import type { ArrivalSource, VisitStatus } from '../../../../models/visit/visit.model';
 import { ToastService } from '../../../../../../core/services/toast.service';
 import { RouteCacheService } from '../../../../../../core/services/route-cache.service';
+import { TenantVisitSettings } from '../../../../../tenant/models/tenant-visit-settings.model';
 
 // ── Tipos públicos ─────────────────────────────────────────────────────────────
 
-export type UiState = 'loading' | 'ready' | 'starting' | 'active' | 'finishing' | 'done' | 'error';
-export type StopPhase = 'moving' | 'arrived';
-export type ArrivalStatus = 'completed' | 'failed_closed' | 'failed_other';
-export type StatusSelectorState = 'hidden' | 'visible' | 'failed_other_input';
+// export type VisitStatus = 'completed' | 'failed_closed' | 'failed_other';
 
 // ── Store ──────────────────────────────────────────────────────────────────────
 
@@ -51,6 +53,7 @@ export class ExecutionStore implements OnDestroy {
   readonly activeStopIndex = signal(0);
   readonly currentVisitLocalId = signal<string | null>(null);
   readonly completedStopIds = signal<ReadonlySet<string>>(new Set());
+  readonly skippedStopIds = signal<ReadonlySet<string>>(new Set());
   readonly errorMessage = signal<string | null>(null);
   readonly loadedFromCache = signal(false);
 
@@ -58,6 +61,10 @@ export class ExecutionStore implements OnDestroy {
   readonly failureReasonDraft = signal<string>('');
   readonly countdownSecondsLeft = signal<number>(0);
   readonly departureReady = signal<boolean>(false);
+
+  // ── Conectividad ──────────────────────────────────────────────────────────
+  readonly isOnline = signal<boolean>(navigator.onLine);
+  readonly queuePendingCount = this.visitQueue.pendingCount; // signal expuesto por la cola
 
   // ── Signals delegadas ─────────────────────────────────────────────────────
 
@@ -94,22 +101,37 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Privado ───────────────────────────────────────────────────────────────
 
-  private proximitySubscription: Subscription | null = null;
   private executionId: string | null = null;
   private countdownEndTime: number | null = null;
   private countdownSubscription: Subscription | null = null;
+  private _removeNetListeners: (() => void) | null = null;
+
+  /** Timestamp de la llegada automática diferida (aún sin visita creada). */
+  private _pendingArrivalTs: string | null = null;
+  /** Guardas de reentrada para no duplicar POSTs. */
+  private _resolving = false;
+  private _finalizing = false;
 
   constructor() {
-    this.proximitySubscription = this.proximity.enteredRadius$.subscribe(() => {
-      if (
-        untracked(() => this.uiState()) === 'active' &&
-        untracked(() => this.stopPhase()) === 'moving' &&
-        untracked(() => this.detectionMode()) === 'automatic'
-      ) {
-        this.markArrival('completed');
-      }
+    // ── Detección automática de LLEGADA (por NIVEL, no por evento de borde) ──
+    // Depende de isWithinRadius Y de activeStopIndex: así se re-evalúa al avanzar
+    // a una parada en cuyo radio el usuario ya está (paradas cercanas entre sí).
+    effect(() => {
+      const inside = this.isWithinRadius();
+      const _stop = this.activeStopIndex(); // dependencia: cambio de parada objetivo
+      if (!inside) return;
+      untracked(() => this._tryAutoArrival());
     });
 
+    // ── Salida automática: tiempo cumplido (departureReady) Y fuera del radio ──
+    effect(() => {
+      const ready = this.departureReady();
+      const inside = this.isWithinRadius();
+      if (!ready || inside) return;
+      untracked(() => this._tryAutoDeparture());
+    });
+
+    // ── Envío de ubicación al WS mientras la ruta está activa ──────────────
     effect(() => {
       const pos = this.currentPosition();
       const execId = this.executionId;
@@ -124,16 +146,26 @@ export class ExecutionStore implements OnDestroy {
         });
       });
     });
+
+    // ── Listeners de conectividad ──────────────────────────────────────────
+    const online = () => this.isOnline.set(true);
+    const offline = () => this.isOnline.set(false);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', offline);
+    this._removeNetListeners = () => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', offline);
+    };
   }
 
   ngOnDestroy(): void {
     this.stopGps();
     this.stopWs();
-    this.proximitySubscription?.unsubscribe();
     this.countdownSubscription?.unsubscribe();
+    this._removeNetListeners?.();
   }
 
-  // ── API pública ───────────────────────────────────────────────────────────
+  // ── API pública: carga ─────────────────────────────────────────────────────
 
   load(executionId: string): void {
     this.executionId = executionId;
@@ -154,15 +186,8 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  /**
-   * Ante un fallo de carga se distingue el tipo de error:
-   * - 4xx (403/404): la ruta no existe o no pertenece al usuario → error real,
-   *   NO se recurre al caché (evita mostrar datos de otra ruta con permisos rotos).
-   * - Red / 5xx: probable falta de conexión → se intenta el snapshot local.
-   */
   private async _handleLoadError(executionId: string, err: HttpErrorResponse): Promise<void> {
     const isClientError = err.status >= 400 && err.status < 500;
-
     if (isClientError) {
       this.uiState.set('error');
       this.errorMessage.set('No tienes acceso a esta ruta o ya no existe.');
@@ -188,6 +213,8 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
+  // ── API pública: control de ruta ────────────────────────────────────────────
+
   start(): void {
     if (this.uiState() !== 'ready') return;
     const s = this.session();
@@ -207,73 +234,6 @@ export class ExecutionStore implements OnDestroy {
         this.toast.error('Error al iniciar la ruta', 'Intenta nuevamente.');
       },
     });
-  }
-
-  showStatusSelector(): void {
-    if (this.uiState() !== 'active' || this.stopPhase() !== 'moving') return;
-    if (!this.isWithinRadius() && this.detectionMode() === 'manual') return;
-    if (this.statusSelectorState() !== 'hidden') return;
-    this.statusSelectorState.set('visible');
-  }
-
-  dismissStatusSelector(): void {
-    this.statusSelectorState.set('hidden');
-    this.failureReasonDraft.set('');
-  }
-
-  confirmArrivalStatus(status: ArrivalStatus): void {
-    if (status === 'failed_other') {
-      this.statusSelectorState.set('failed_other_input');
-      return;
-    }
-    this._doMarkArrival(status, undefined, 'manual');
-  }
-
-  confirmFailedOther(): void {
-    const reason = this.failureReasonDraft().trim() || undefined;
-    this._doMarkArrival('failed_other', reason, 'manual');
-  }
-
-  markArrival(status: ArrivalStatus): void {
-    this._doMarkArrival(status, undefined, 'automatic');
-  }
-
-  markDeparture(notes?: string): void {
-    if (!this.departureReady()) {
-      console.warn('[ExecutionStore] markDeparture llamado con countdown activo — ignorado');
-      return;
-    }
-    this._finalizeCurrentVisit(notes);
-  }
-
-  skipStop(): void {
-    if (this.uiState() !== 'active') return;
-    const stop = this.activeStop();
-    const s = this.session();
-    const pos = this.currentPosition();
-    if (!stop || !s) return;
-
-    const dto: CreateVisitDto = {
-      localId: crypto.randomUUID(),
-      status: 'skipped',
-      arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: pos
-        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-        : undefined,
-      waypointId: stop.waypointId,
-      executionId: s.id,
-      executionStopId: stop.id,
-      createdOffline: !navigator.onLine,
-      source: 'manual',
-    };
-
-    this.currentVisitLocalId.set(dto.localId);
-    this.stopPhase.set('arrived');
-    this.statusSelectorState.set('hidden');
-    this.failureReasonDraft.set('');
-    this.departureReady.set(true);
-    this.countdownSecondsLeft.set(0);
-    this._persistArrival(dto, () => this._finalizeCurrentVisit());
   }
 
   complete(): void {
@@ -300,10 +260,198 @@ export class ExecutionStore implements OnDestroy {
     });
   }
 
-  // ── Marcado de llegada (manual + automático unificados) ────────────────────
+  // ── API pública: selector de estado ─────────────────────────────────────────
+
+  /**
+   * Abre el selector de estado. Permitido:
+   *  - Manual, fase moving, dentro del radio (registro de llegada normal).
+   *  - Automático, fase moving (intervención temprana: marcar fallida al acercarse).
+   *  - Automático, fase arrived (override durante el countdown: la visita aún no
+   *    existe, así que se puede resolver como fallida sin tocar backend).
+   */
+  showStatusSelector(): void {
+    if (this.uiState() !== 'active') return;
+    if (this.statusSelectorState() !== 'hidden') return;
+    const auto = this.detectionMode() === 'automatic';
+    const phase = this.stopPhase();
+
+    if (phase === 'moving') {
+      if (!this.isWithinRadius() && !auto) return; // manual necesita estar en el radio
+      this.statusSelectorState.set('visible');
+    } else if (phase === 'arrived' && auto) {
+      this.statusSelectorState.set('visible');
+    }
+  }
+
+  dismissStatusSelector(): void {
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+  }
+
+  confirmArrivalStatus(status: VisitStatus): void {
+    if (status === 'failed_other') {
+      this.statusSelectorState.set('failed_other_input');
+      return;
+    }
+    this._applyChosenStatus(status, undefined);
+  }
+
+  confirmFailedOther(): void {
+    const reason = this.failureReasonDraft().trim() || undefined;
+    this._applyChosenStatus('failed_other', reason);
+  }
+
+  /** Enruta la elección de estado según la fase (manual vs automático diferido). */
+  private _applyChosenStatus(status: VisitStatus, reason?: string): void {
+    if (this.stopPhase() === 'arrived') {
+      // Automático diferido: la visita aún no existe → resolver ahora.
+      this._resolveArrival(status, reason, 'manual');
+    } else {
+      // Manual / intervención temprana en moving → creación inmediata.
+      this._doMarkArrival(status, reason, 'manual');
+    }
+  }
+
+  // ── API pública: salida / omitir ────────────────────────────────────────────
+
+  /** Salida provocada por el usuario (botón). Enruta según modo. */
+  confirmDeparture(notes?: string): void {
+    if (!this.departureReady()) {
+      console.warn('[ExecutionStore] confirmDeparture con countdown activo — ignorado');
+      return;
+    }
+    if (this.detectionMode() === 'automatic' && this.currentVisitLocalId() == null) {
+      // Automático diferido: aún no hay visita → resolver como completada (override).
+      this._resolveArrival('completed', notes, 'manual');
+    } else {
+      this._finalizeCurrentVisit(notes);
+    }
+  }
+
+  skipStop(): void {
+    if (this.uiState() !== 'active') return;
+    const stop = this.activeStop();
+    const s = this.session();
+    const pos = this.currentPosition();
+    if (!stop || !s) return;
+
+    const dto: CreateVisitDto = {
+      localId: crypto.randomUUID(),
+      status: 'skipped',
+      arrivalTimestamp: new Date().toISOString(),
+      arrivalLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
+      waypointId: stop.waypointId,
+      executionId: s.id,
+      executionStopId: stop.id,
+      createdOffline: !navigator.onLine,
+      source: 'manual',
+    };
+
+    this.skippedStopIds.update((set) => {
+      const next = new Set(set);
+      next.add(stop.id);
+      return next;
+    });
+
+    this.currentVisitLocalId.set(dto.localId);
+    this.stopPhase.set('arrived');
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+    this.departureReady.set(true);
+    this.countdownSecondsLeft.set(0);
+    this._pendingArrivalTs = null;
+    this._persistArrival(dto, () => this._finalizeCurrentVisit());
+  }
+
+  // ── Detección automática (diferida) ────────────────────────────────────────
+
+  /** Entrada al radio en modo automático → llegada registrada SIN crear visita. */
+  private _tryAutoArrival(): void {
+    if (this.uiState() !== 'active') return;
+    if (this.stopPhase() !== 'moving') return;
+    if (this.detectionMode() !== 'automatic') return;
+    if (this._resolving) return;
+    const stop = this.activeStop();
+    if (!stop) return;
+
+    this._pendingArrivalTs = new Date().toISOString();
+    this.stopPhase.set('arrived');
+    this.currentVisitLocalId.set(null); // se creará al resolver
+    const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+    this._startCountdown(minutes * 60);
+  }
+
+  /** Countdown cumplido + salió del radio → resolver como completada. */
+  private _tryAutoDeparture(): void {
+    if (this.uiState() !== 'active') return;
+    if (this.stopPhase() !== 'arrived') return;
+    if (this.detectionMode() !== 'automatic') return;
+    if (this.currentVisitLocalId() != null) return; // ya resuelta (p.ej. fallo)
+    this._resolveArrival('completed', undefined, 'automatic');
+  }
+
+  /**
+   * Resuelve una parada AUTOMÁTICA diferida: crea la visita con el estado final
+   * y registra la salida en un solo flujo. Un único POST create con el status
+   * correcto → no requiere endpoint de actualización de estado.
+   */
+  private _resolveArrival(
+    status: VisitStatus,
+    failureReason: string | undefined,
+    source: ArrivalSource,
+  ): void {
+    if (this._resolving) return;
+    if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
+    const stop = this.activeStop();
+    const s = this.session();
+    if (!stop || !s) return;
+    this._resolving = true;
+
+    const pos = this.currentPosition();
+    const localId = crypto.randomUUID();
+    const arrivalTs = this._pendingArrivalTs ?? new Date().toISOString();
+
+    const dto: CreateVisitDto = {
+      localId,
+      status,
+      arrivalTimestamp: arrivalTs,
+      arrivalLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
+      waypointId: stop.waypointId,
+      executionId: s.id,
+      executionStopId: stop.id,
+      createdOffline: !navigator.onLine,
+      failureReason,
+      source,
+    };
+
+    this.currentVisitLocalId.set(localId);
+    this.statusSelectorState.set('hidden');
+    this.failureReasonDraft.set('');
+    this._pendingArrivalTs = null;
+
+    if (status !== 'completed') {
+      this.toast.info(
+        'Parada marcada',
+        status === 'failed_closed'
+          ? 'Local cerrado — avanzando.'
+          : 'Motivo registrado — avanzando.',
+      );
+    }
+
+    this._persistArrival(dto, () => {
+      this._resolving = false;
+      this._finalizeCurrentVisit(failureReason ? undefined : undefined);
+    });
+  }
+
+  // ── Marcado de llegada MANUAL (creación inmediata) ─────────────────────────
 
   private _doMarkArrival(
-    status: ArrivalStatus,
+    status: VisitStatus,
     failureReason: string | undefined,
     source: ArrivalSource,
   ): void {
@@ -313,15 +461,13 @@ export class ExecutionStore implements OnDestroy {
     const pos = this.currentPosition();
     if (!stop || !s) return;
 
-    const arrivalLocation = pos
-      ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-      : undefined;
-
     const dto: CreateVisitDto = {
       localId: crypto.randomUUID(),
       status,
       arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation,
+      arrivalLocation: pos
+        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
+        : undefined,
       waypointId: stop.waypointId,
       executionId: s.id,
       executionStopId: stop.id,
@@ -340,7 +486,6 @@ export class ExecutionStore implements OnDestroy {
         const minutes = this.settings()?.minimumVisitMinutes ?? 2;
         this._startCountdown(minutes * 60);
       } else {
-        // Estados fallidos: no hay tiempo mínimo, se finaliza de inmediato.
         this.departureReady.set(true);
         this.countdownSecondsLeft.set(0);
         this._finalizeCurrentVisit();
@@ -350,6 +495,12 @@ export class ExecutionStore implements OnDestroy {
     this._persistArrival(dto, continueFlow);
   }
 
+  /**
+   * Countdown de tiempo mínimo. Al terminar SOLO habilita la salida
+   * (departureReady=true). NO finaliza por su cuenta:
+   *  - Manual: el usuario debe tocar SALIDA.
+   *  - Automático: la salida se dispara al abandonar el radio (effect).
+   */
   private _startCountdown(totalSeconds: number): void {
     this.departureReady.set(false);
     this.countdownSecondsLeft.set(totalSeconds);
@@ -364,52 +515,47 @@ export class ExecutionStore implements OnDestroy {
         this.countdownSubscription?.unsubscribe();
         this.countdownSubscription = null;
         this.countdownEndTime = null;
-        this._finalizeCurrentVisit();
       } else {
         this.countdownSecondsLeft.set(remaining);
       }
     });
   }
 
-  // ── Reconstrucción de estado tras carga/recarga ───────────────────────────
+  // ── Reconstrucción tras carga/recarga ──────────────────────────────────────
 
-  /**
-   * Determina el estado inicial a partir de los datos del servidor,
-   * permitiendo reanudar correctamente tras una recarga de página.
-   */
   private reconstructState(session: ExecuteSession): void {
     switch (session.status) {
       case RouteStatus.PLANNED:
         this.uiState.set('ready');
         break;
-
       case RouteStatus.IN_PROGRESS:
         this._reconstructInProgress(session);
         break;
-
       case RouteStatus.COMPLETED:
         this.completedStopIds.set(new Set(session.stops.map((s) => s.id)));
         this.uiState.set('done');
         break;
-
       default:
         this.uiState.set('ready');
     }
   }
 
-  /** Rama compleja de reconstrucción: ruta en progreso (con o sin visita pendiente). */
   private _reconstructInProgress(session: ExecuteSession): void {
-    // Paradas completadas (llegada + salida registradas)
     const completed = new Set(
       session.stops.filter((s) => s.visit?.departureTimestamp != null).map((s) => s.id),
     );
     this.completedStopIds.set(completed);
 
-    // Parada con llegada registrada pero salida pendiente
+    const skipped = new Set(
+      session.stops.filter((s) => s.visit?.status === 'skipped').map((s) => s.id),
+    );
+    this.skippedStopIds.set(skipped);
+
+    // Parada con llegada registrada pero salida pendiente (solo ocurre en manual;
+    // en automático create+departure van juntos, no queda visita a medias).
     const inProgressIdx = session.stops.findIndex(
       (s) => s.visit != null && s.visit.departureTimestamp == null,
     );
-    // Primera parada sin visita
     const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
 
     this.uiState.set('active');
@@ -417,11 +563,9 @@ export class ExecutionStore implements OnDestroy {
     if (inProgressIdx >= 0) {
       this._resumeArrivedStop(session, inProgressIdx);
     } else if (firstUnvisitedIdx >= 0) {
-      // Todas las anteriores están completas → ir a la primera sin visita
       this.activeStopIndex.set(firstUnvisitedIdx);
       this.stopPhase.set('moving');
     } else {
-      // Todas las paradas tienen visita completa
       this.uiState.set('finishing');
     }
 
@@ -432,7 +576,6 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
-  /** Reanuda una parada con llegada ya registrada, recalculando el countdown si aplica. */
   private _resumeArrivedStop(session: ExecuteSession, idx: number): void {
     const visit = session.stops[idx].visit!;
     this.activeStopIndex.set(idx);
@@ -443,7 +586,6 @@ export class ExecutionStore implements OnDestroy {
 
     const isCompleted = visit.status === 'completed' && !!visit.arrivalTimestamp;
     if (!isCompleted) {
-      // Fallidos/otros: la salida quedó pendiente, se habilita el botón manual.
       this.departureReady.set(true);
       this.countdownSecondsLeft.set(0);
       return;
@@ -461,7 +603,7 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
-  // ── Helpers privados ──────────────────────────────────────────────────────
+  // ── Helpers de persistencia ────────────────────────────────────────────────
 
   private _persistArrival(dto: CreateVisitDto, onPersisted: () => void): void {
     if (navigator.onLine) {
@@ -474,17 +616,18 @@ export class ExecutionStore implements OnDestroy {
       });
       return;
     }
-
     this.visitQueue.enqueueArrival(dto);
     onPersisted();
   }
 
   private _finalizeCurrentVisit(notes?: string): void {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
+    if (this._finalizing) return;
 
     const localId = this.currentVisitLocalId();
     const stop = this.activeStop();
     if (!localId || !stop) return;
+    this._finalizing = true;
 
     const pos = this.currentPosition();
     const dto: RegisterDepartureDto = {
@@ -502,14 +645,20 @@ export class ExecutionStore implements OnDestroy {
       this.departureReady.set(false);
       this.countdownSecondsLeft.set(0);
 
-      this.completedStopIds.update((set) => {
-        const next = new Set(set);
-        next.add(stop.id);
-        return next;
-      });
+      // 'skipped' ya se marcó en skipStop(); aquí solo contamos como resueltas
+      // las que no son omitidas (para completedCount / progreso).
+      if (!this.skippedStopIds().has(stop.id)) {
+        this.completedStopIds.update((set) => {
+          const next = new Set(set);
+          next.add(stop.id);
+          return next;
+        });
+      }
 
       this.currentVisitLocalId.set(null);
+      this._pendingArrivalTs = null;
       this.stopPhase.set('moving');
+      this._finalizing = false;
       this.advanceStop();
     };
 
@@ -523,34 +672,36 @@ export class ExecutionStore implements OnDestroy {
       });
       return;
     }
-
     this.visitQueue.enqueueDeparture(localId, dto);
     finalizeLocally();
   }
 
+  /** Avanza a la siguiente parada PENDIENTE (no completada ni omitida). */
   private advanceStop(): void {
     const s = this.session();
     if (!s) return;
 
-    const nextIndex = this.activeStopIndex() + 1;
-    if (nextIndex >= s.stops.length) {
+    const done = (id: string) => this.completedStopIds().has(id) || this.skippedStopIds().has(id);
+    const forward = s.stops.findIndex((st, i) => i > this.activeStopIndex() && !done(st.id));
+    const anyPending = s.stops.findIndex((st) => !done(st.id));
+    const target = forward >= 0 ? forward : anyPending;
+
+    if (target < 0) {
       this.uiState.set('finishing');
       this.proximity.setTarget(null);
     } else {
-      this.activeStopIndex.set(nextIndex);
+      this.activeStopIndex.set(target);
       this.updateProximityTarget();
     }
   }
 
   private updateProximityTarget(): void {
-    // Método imperativo normal (no reactivo): leer signals directamente.
     const stop = this.activeStop();
     const settings = this.settings();
     if (!stop || !settings) {
       this.proximity.setTarget(null);
       return;
     }
-
     this.proximity.setTarget({
       latitude: stop.latitude,
       longitude: stop.longitude,
@@ -561,19 +712,20 @@ export class ExecutionStore implements OnDestroy {
   private startGps(): void {
     this.geolocation.start(this.settings()?.gpsThrottleSeconds ?? 10);
   }
-
   private stopGps(): void {
     this.geolocation.stop();
   }
-
   private startWs(): void {
     if (!this.executionId) return;
     this.trackingSocket.connect();
     this.trackingSocket.joinExecution(this.executionId);
   }
-
   private stopWs(): void {
     if (this.executionId) this.trackingSocket.leaveExecution(this.executionId);
     this.trackingSocket.disconnect();
   }
 }
+
+// TODO(notas): soportar agregar/editar notas en visitas ya realizadas (completed)
+// requiere endpoint PATCH de visita. Hoy las notas se capturan solo por el diálogo
+// de "otro motivo" (failureReason) al marcar una parada como fallida.

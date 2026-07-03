@@ -2,8 +2,8 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { TenantSettingsService } from '../../service/tenant-settings.service';
-import { VisitSettings } from '../../../../models/tenant/settings/visit-settings.dto';
-import { DetectionMode } from '../../../../models/tenant/settings/enums/detection-mode.enum';
+import { DetectionMode } from '../../../tenant/models/detection-mode.enum';
+import { TenantVisitSettings } from '../../../tenant/models/tenant-visit-settings.model';
 
 @Component({
   selector: 'app-settings-general',
@@ -18,7 +18,7 @@ export class SettingsGeneral {
   });
   readonly DetectionMode = DetectionMode;
 
-  settings = linkedSignal<VisitSettings | undefined>(
+  settings = linkedSignal<TenantVisitSettings | undefined>(
     () => this.visitSettingsResource.value()?.data,
   );
 

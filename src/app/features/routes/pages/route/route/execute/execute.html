@@ -56,6 +56,33 @@
           {{ store.completedCount() }} de {{ store.totalStops() }} completadas
         </p>
 
+        <!-- ── (2) Banner de datos locales (cache warning) ──────────────── -->
+        @if (store.loadedFromCache()) {
+          <div
+            class="mb-3 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+          >
+            <lucide-angular
+              [img]="TriangleAlert"
+              [size]="14"
+              class="text-rt-accent-400 shrink-0 mt-0.5"
+            />
+            <div class="flex-1 min-w-0">
+              <p class="text-rt-accent-300 font-medium leading-snug">
+                Cargado sin conexión — los datos pueden no estar actualizados
+              </p>
+              @if (store.isOnline()) {
+                <button
+                  (click)="reloadRoute()"
+                  class="mt-1 inline-flex items-center gap-1 text-rt-accent-400 hover:text-rt-accent-300 font-semibold transition-colors"
+                >
+                  <lucide-angular [img]="RefreshCw" [size]="12" />
+                  Actualizar
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         <!-- Barra de progreso -->
         <div class="bg-(--rt-bg-surface-hover) rounded-full h-1.5">
           <div
@@ -63,6 +90,40 @@
             [style.width.%]="store.progressPercent()"
           ></div>
         </div>
+
+        <!-- ── (1) Barra de conectividad + cola ──────────────────────────── -->
+        @if (!store.isOnline() || store.queuePendingCount() > 0) {
+          <div
+            class="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium"
+            [class]="
+              !store.isOnline()
+                ? 'bg-rt-danger-950 border border-rt-danger-400/40 text-rt-danger-300'
+                : 'bg-rt-accent-950 border border-rt-accent-400/40 text-rt-accent-300'
+            "
+          >
+            @if (!store.isOnline()) {
+              <span class="w-2 h-2 rounded-full bg-rt-danger-400 shrink-0"></span>
+              @if (store.queuePendingCount() > 0) {
+                <span>
+                  Offline · {{ store.queuePendingCount() }}
+                  {{ store.queuePendingCount() === 1 ? 'visita' : 'visitas' }} por sincronizar
+                </span>
+              } @else {
+                <span>Offline</span>
+              }
+            } @else {
+              <lucide-angular
+                [img]="RefreshCw"
+                [size]="12"
+                class="text-rt-accent-400 animate-spin shrink-0"
+              />
+              <span>
+                Sincronizando {{ store.queuePendingCount() }}
+                {{ store.queuePendingCount() === 1 ? 'visita' : 'visitas' }}…
+              </span>
+            }
+          </div>
+        }
       </div>
 
       <!-- ── Parada activa (solo en active/finishing) ──────────────────── -->
@@ -86,7 +147,7 @@
                 {{ store.activeStop()!.address }}
               </p>
               @if (store.activeStop()!.zone) {
-                <p class="rt-text-muted text-xs opacity-70 line-clamp-1 wrap-wrap-break-words">
+                <p class="rt-text-muted text-xs opacity-70 line-clamp-1 wrap-break-words">
                   {{ store.activeStop()!.zone }}
                 </p>
               }
@@ -128,45 +189,44 @@
             </div>
           }
 
-          @if (store.statusSelectorState() !== 'hidden' && isMoving()) {
+          @if (showSelectorPanel()) {
             <div class="mt-3 pt-3 border-t border-(--rt-border-default) flex flex-col gap-2">
-
+              @if (isArrived() && isAutomatic() && store.statusSelectorState() === 'hidden') {
+                <button
+                  (click)="store.showStatusSelector()"
+                  class="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:rt-text-secondary transition-colors"
+                >
+                  <lucide-angular [img]="CircleAlert" [size]="13" />
+                  ¿No se pudo realizar? Marcar estado
+                </button>
+              }
               @if (store.statusSelectorState() === 'visible') {
-                <p class="text-xs rt-text-muted text-center mb-1">
-                  ¿Qué ocurrió en esta parada?
-                </p>
+                <p class="text-xs rt-text-muted text-center mb-1">¿Qué ocurrió en esta parada?</p>
                 <div class="flex flex-col gap-2">
                   <button
                     (click)="confirmStatus('completed')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rt-success-950
-                           border border-rt-success-700 text-rt-success-300 text-xs
-                           font-medium hover:bg-rt-success-900 transition-colors"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rt-success-950 border border-rt-success-700 text-rt-success-300 text-xs font-medium hover:bg-rt-success-900 transition-colors"
                   >
                     <lucide-angular [img]="CircleCheckBig" [size]="14" />
                     Visita completada
                   </button>
                   <button
                     (click)="confirmStatus('failed_closed')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface)
-                           border border-(--rt-border-default) rt-text-secondary text-xs
-                           font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
                   >
                     <lucide-angular [img]="DoorClosed" [size]="14" />
                     Local cerrado
                   </button>
                   <button
                     (click)="confirmStatus('failed_other')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface)
-                           border border-(--rt-border-default) rt-text-secondary text-xs
-                           font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
                   >
                     <lucide-angular [img]="CircleAlert" [size]="14" />
                     Otro motivo
                   </button>
                   <button
                     (click)="dismissSelector()"
-                    class="text-xs rt-text-muted text-center py-1
-                           hover:rt-text-secondary transition-colors"
+                    class="text-xs rt-text-muted text-center py-1 hover:rt-text-secondary transition-colors"
                   >
                     Cancelar
                   </button>
@@ -174,14 +234,10 @@
               }
 
               @if (store.statusSelectorState() === 'failed_other_input') {
-                <p class="text-xs rt-text-muted text-center mb-1">
-                  Describe el motivo (opcional)
-                </p>
+                <p class="text-xs rt-text-muted text-center mb-1">Describe el motivo (opcional)</p>
                 <textarea
                   #failedOtherTextarea
-                  class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface)
-                         border border-(--rt-border-default) rt-text-primary
-                         resize-none focus:outline-none focus:border-rt-secondary-500"
+                  class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-primary resize-none focus:outline-none focus:border-rt-secondary-500"
                   rows="2"
                   placeholder="Ej: no había nadie, dirección incorrecta…"
                   [value]="store.failureReasonDraft()"
@@ -190,23 +246,18 @@
                 <div class="flex gap-2">
                   <button
                     (click)="confirmFailedOther()"
-                    class="flex-1 px-3 py-2 rounded-lg bg-rt-secondary-950
-                           border border-rt-secondary-700 text-rt-secondary-300
-                           text-xs font-medium hover:bg-rt-secondary-900 transition-colors"
+                    class="flex-1 px-3 py-2 rounded-lg bg-rt-secondary-950 border border-rt-secondary-700 text-rt-secondary-300 text-xs font-medium hover:bg-rt-secondary-900 transition-colors"
                   >
                     Confirmar
                   </button>
                   <button
                     (click)="dismissSelector()"
-                    class="px-3 py-2 rounded-lg bg-(--rt-bg-surface)
-                           border border-(--rt-border-default) rt-text-muted
-                           text-xs hover:bg-(--rt-bg-surface-secondary) transition-colors"
+                    class="px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:bg-(--rt-bg-surface-secondary) transition-colors"
                   >
                     Cancelar
                   </button>
                 </div>
               }
-
             </div>
           }
         </div>
@@ -287,7 +338,9 @@
                   [size]="22"
                   class="rt-text-muted animate-spin"
                 />
-                <span class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight">
+                <span
+                  class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight"
+                >
                   {{ store.countdownLabel() }}
                 </span>
               }
@@ -315,10 +368,36 @@
                   >FINALIZAR</span
                 >
               }
+
+              @case ('arrival-auto') {
+                <lucide-angular
+                  [img]="Navigation"
+                  [size]="26"
+                  class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.6)]"
+                />
+                <span
+                  class="text-rt-secondary-300 font-bold text-[9px] tracking-[0.12em] text-center leading-tight"
+                >
+                  DETECTANDO
+                </span>
+              }
+
+              @case ('departure-auto') {
+                <lucide-angular [img]="LogOut" [size]="24" class="text-rt-accent-400" />
+                <span
+                  class="text-rt-accent-300 font-bold text-[8px] tracking-[0.1em] text-center leading-tight"
+                >
+                  ALÉJATE PARA<br />REGISTRAR
+                </span>
+              }
             }
           </span>
         </button>
-
+        @if (isAutomatic() && isMoving()) {
+          <p class="text-xs rt-text-muted text-center px-4">
+            Detección automática — la llegada se registra al entrar al radio
+          </p>
+        }
         <!-- Omitir parada (solo en active + moving) -->
         @if (isMoving()) {
           <button
@@ -336,31 +415,37 @@
           }
         }
 
-        @if (isArrived() && !store.departureReady()) {
-          <div class="flex flex-col items-center gap-1">
-            <p class="text-xs rt-text-muted text-center">
-              Tiempo mínimo de visita
-            </p>
-            <span class="text-sm font-mono font-semibold text-rt-accent-300">
-              {{ store.countdownLabel() }}
-            </span>
-          </div>
-        }
-
-        <!-- Estado WS (solo en active) -->
+        <!-- ── (5) Línea de estado inferior consolidada ──────────────────── -->
+        <!-- Prioridad: countdown > GPS > WS. Solo una a la vez. -->
         @if (store.uiState() === 'active') {
-          <div class="flex items-center gap-1.5 text-xs">
-            @if (store.socketStatus() === 'connected') {
+          @if (isArrived() && !store.departureReady()) {
+            <div class="flex items-center gap-1.5 text-xs">
+              <lucide-angular
+                [img]="LoaderCircle"
+                [size]="12"
+                class="text-rt-accent-300 animate-spin"
+              />
+              <span class="font-mono font-semibold text-rt-accent-300">
+                {{ store.countdownLabel() }}
+              </span>
+              <span class="rt-text-muted">— tiempo mínimo de visita</span>
+            </div>
+          } @else if (!store.currentPosition()) {
+            <div class="flex items-center gap-1.5 text-xs">
+              <lucide-angular [img]="Crosshair" [size]="12" class="rt-text-muted animate-pulse" />
+              <span class="rt-text-muted">Obteniendo GPS…</span>
+            </div>
+          } @else if (store.socketStatus() === 'connected') {
+            <div class="flex items-center gap-1.5 text-xs">
               <lucide-angular [img]="Wifi" [size]="12" class="text-rt-success-400" />
               <span class="text-rt-success-400">En vivo</span>
-            } @else {
+            </div>
+          } @else {
+            <div class="flex items-center gap-1.5 text-xs">
               <lucide-angular [img]="WifiOff" [size]="12" class="rt-text-muted" />
               <span class="rt-text-muted">Sin conexión WS</span>
-            }
-            @if (!store.currentPosition()) {
-              <span class="ml-2 rt-text-muted">· Obteniendo GPS…</span>
-            }
-          </div>
+            </div>
+          }
         }
       </div>
 
@@ -390,11 +475,6 @@
           class="mt-2 bg-(--rt-bg-surface) rounded-lg px-3 py-2 border border-(--rt-border-default)"
         >
           <div class="flex items-start gap-2">
-            <!-- <lucide-angular
-              [img]="TurnRight"
-              [size]="14"
-              class="text-rt-secondary-400 shrink-0 mt-0.5"
-            /> -->
             <div class="flex-1 min-w-0">
               <p class="text-xs font-medium rt-text-primary line-clamp-2">
                 {{ osrm.activeStep()!.instruction }}
@@ -408,7 +488,7 @@
         </div>
       }
 
-      <!-- ── Botón toggle OSRM — va debajo del botón principal, antes de "Omitir" ── -->
+      <!-- ── Botón toggle OSRM ─────────────────────────────────────────── -->
       <button
         (click)="osrm.toggle()"
         class="flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-lg"
@@ -427,20 +507,25 @@
         }
       </button>
 
-      @defer (on viewport; prefetch on idle) {
-        <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
-          <app-route-map
-            [stops]="mapStops()"
-            [geometry]="osrm.routeGeometry()"
-            [currentPosition]="store.currentPosition()"
-            [completedStopIds]="store.completedStopIds()"
-          />
-        </div>
-      } @placeholder {
-        <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
-      } @error {
-        <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
-      }
+      <div
+        id="route-map"
+        class="order-first lg:order-last lg:flex-1 rounded-rt-xl h-72 lg:h-auto relative z-0"
+      >
+        @defer (on viewport; prefetch on idle) {
+          <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
+            <app-route-map
+              [stops]="mapStops()"
+              [geometry]="osrm.routeGeometry()"
+              [currentPosition]="store.currentPosition()"
+              [completedStopIds]="store.completedStopIds()"
+            />
+          </div>
+        } @placeholder {
+          <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+        } @error {
+          <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
+        }
+      </div>
     </article>
   </section>
 }

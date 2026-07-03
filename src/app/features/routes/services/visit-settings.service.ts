@@ -4,13 +4,14 @@ import { Observable, of, tap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { ApiSuccessResponse } from '../../../models/api-response.model';
-import { TenantVisitSettings } from '../models/tenant-settings/tenant-visit-settings.model';
+import { TenantVisitSettings } from '../../tenant/models/tenant-visit-settings.model';
+import { DetectionMode } from '../../tenant/models/detection-mode.enum';
 
 const baseUrl = `${environment.baseUrl}/tenant-settings`;
 
 const DEFAULT_SETTINGS: TenantVisitSettings = {
   validationRadiusMeters: 100,
-  detectionMode: 'manual',
+  detectionMode:DetectionMode.MANUAL,
   gpsThrottleSeconds: 10,
   minimumVisitMinutes: 2,
 };

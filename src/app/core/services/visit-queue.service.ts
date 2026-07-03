@@ -1,4 +1,4 @@
-import { inject, Injectable, DestroyRef } from '@angular/core';
+import { inject, Injectable, DestroyRef, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { CreateVisitDto, RegisterDepartureDto } from '../../features/routes/models/visit/visit.model';
 import { VisitService } from '../../features/routes/services/visit.service';
@@ -72,6 +72,8 @@ export class VisitQueueService {
   private readonly visitService = inject(VisitService);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
+  readonly pendingCount = signal(0) 
+
 
   private db: IDBDatabase | null = null;
   private dbReady: Promise<void>;

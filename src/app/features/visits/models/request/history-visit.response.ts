@@ -1,5 +1,5 @@
-import { VisitStatus } from "./enums/status-visit.enum";
-import { SyncStatus } from "./enums/sync-status.enum";
+import { VisitStatus } from "../../../routes/models/visit/visit.model";
+import { SyncStatus } from "../sync-status.enum";
 
 export interface HistoryVisits {
     id:                 string;
