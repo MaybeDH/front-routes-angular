@@ -468,11 +468,11 @@
     </article>
 
     <!-- ── Mapa ──────────────────────────────────────────────────────────── -->
-    <article class="flex-1 h-64 lg:h-full min-h-0">
+    <article class="flex flex-col flex-1 min-h-0 h-72 lg:h-full">
       <!-- Panel turn-by-turn (solo si OSRM activo y hay steps) -->
       @if (osrm.useOsrm() && osrm.activeStep()) {
         <div
-          class="mt-2 bg-(--rt-bg-surface) rounded-lg px-3 py-2 border border-(--rt-border-default)"
+          class="shrink-0 mt-2 bg-(--rt-bg-surface) rounded-lg px-3 py-2 border border-(--rt-border-default)"
         >
           <div class="flex items-start gap-2">
             <div class="flex-1 min-w-0">
@@ -491,7 +491,7 @@
       <!-- ── Botón toggle OSRM ─────────────────────────────────────────── -->
       <button
         (click)="osrm.toggle()"
-        class="flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-lg"
+        class="shrink-0 flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-lg"
         [class]="
           osrm.useOsrm()
             ? 'text-rt-secondary-400 hover:text-rt-secondary-300 hover:bg-(--rt-bg-surface-secondary)'
@@ -509,7 +509,7 @@
 
       <div
         id="route-map"
-        class="order-first lg:order-last lg:flex-1 rounded-rt-xl h-72 lg:h-auto relative z-0"
+        class="order-first lg:order-last flex-1 min-h-0 rounded-rt-xl relative z-0"
       >
         @defer (on viewport; prefetch on idle) {
           <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">

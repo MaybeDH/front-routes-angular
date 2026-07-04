@@ -11,7 +11,7 @@ export interface Waypoint {
   contactName: string;
   contactPhone: string;
   address: string;
-  zone: string | null;
+  zone: string;
   location: Location;
   visitFrequency: VisitFrequency;
   status: string | 'active' | 'inactive';
