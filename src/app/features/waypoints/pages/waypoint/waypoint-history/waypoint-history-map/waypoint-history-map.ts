@@ -1,4 +1,4 @@
-import { afterNextRender, Component, effect, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, input, signal } from '@angular/core';
 import type * as LType from 'leaflet';
 import { GeoPoint, HistoryVisit, HistoryWaypoint } from '../waypoint-history.model';
 import { MapContainer } from '../../../../../../shared/components/maps/map-container/map-container';
@@ -7,9 +7,9 @@ type LatLng = [number, number];
 
 // Colores de overlay del mapa: van sobre los tiles, no sobre la UI, así que
 // se leen bien tanto en tema claro como oscuro. Son semánticos (estado).
-const C_PDV = '#3b82f6'; // punto de venta
-const C_IN = '#10b981'; // dentro del radio
-const C_OUT = '#ef4444'; // fuera del radio
+const C_PDV = '#3b82f6'; // Punto de venta (marcador)
+const C_DIST = '#10b981'; // Distribuidor (marcador, color FIJO)
+const C_OUT = '#ef4444'; // Línea: distribuidor fuera del radio
 
 @Component({
   selector: 'app-waypoint-history-map',
@@ -26,6 +26,15 @@ export class WaypointHistoryMap {
 
   private layers: LType.Layer[] = [];
 
+  protected readonly radiusState = computed<'inside' | 'outside' | null>(() => {
+    const wp = this.waypoint();
+    const visit = this.selected();
+    if (!wp || !visit) return null;
+    const radius = wp.radiusMeters ?? 100;
+    const meters = parseFloat(visit.distanceToClientMeters);
+    if (!Number.isFinite(meters)) return null;
+    return meters <= radius ? 'inside' : 'outside';
+  });
   constructor() {
     // Mismo patrón que MapContainer: Leaflet dinámico (no rompe SSR y comparte
     // el chunk lazy). No usar `import * as L` estático en el componente.
@@ -42,6 +51,22 @@ export class WaypointHistoryMap {
     this.map.set(map);
   }
 
+  protected readonly legend = computed(() => {
+    const items: Array<{ color: string; label: string; type: 'dot' | 'line' | 'ring' }> = [
+      { color: C_PDV, label: 'Punto de venta', type: 'dot' },
+      { color: C_DIST, label: 'Distribuidor', type: 'dot' },
+    ];
+
+    switch (this.radiusState()) {
+      case 'outside':
+        items.push({ color: C_OUT, label: 'Fuera del radio', type: 'line' });
+        break;
+      case 'inside':
+        items.push({ color: C_PDV, label: 'Dentro del radio', type: 'ring' });
+        break;
+    }
+    return items;
+  });
   private draw(): void {
     const L = this.L();
     const map = this.map();
@@ -81,20 +106,20 @@ export class WaypointHistoryMap {
     // Colaborador de la visita seleccionada.
     const collab = this.collabLatLng(pdv, visit);
     if (collab && visit) {
-      const inside = parseFloat(visit.distanceToClientMeters) <= radiusMeters;
-      const color = inside ? C_IN : C_OUT;
-
       this.add(
         map,
-        L.marker(collab, { icon: this.dot(L, color) }).bindTooltip('Colaborador', {
+        L.marker(collab, { icon: this.dot(L, C_DIST) }).bindTooltip('Distribuidor', {
           direction: 'top',
           offset: [0, -12],
         }),
       );
-      this.add(
-        map,
-        L.polyline([pdv, collab], { color, weight: 2, dashArray: '5 7', opacity: 0.75 }),
-      );
+      const inside = parseFloat(visit.distanceToClientMeters) <= radiusMeters;
+      if (!inside) {
+        this.add(
+          map,
+          L.polyline([pdv, collab], { color: C_OUT, weight: 2, dashArray: '5 7', opacity: 0.85 }),
+        );
+      }
 
       map.fitBounds(L.latLngBounds([pdv, collab]).pad(0.4));
     } else {
@@ -144,9 +169,7 @@ export class WaypointHistoryMap {
     const br = (brg * Math.PI) / 180;
     const la = (lat * Math.PI) / 180;
     const lo = (lng * Math.PI) / 180;
-    const la2 = Math.asin(
-      Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(br),
-    );
+    const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(br));
     const lo2 =
       lo +
       Math.atan2(

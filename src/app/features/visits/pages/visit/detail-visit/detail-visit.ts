@@ -26,6 +26,7 @@ import { ToastService } from '../../../../../core/services/toast.service';
 import { AuditMap } from '../../../models/request/audit-map';
 import { VisitAuditMap } from '../../../components/visit-audit-map/visit-audit-map';
 import { RtSkeleton } from '../../../../../shared/components/rt-skeleton/rt-skeleton';
+import { visitStatusConfig } from '../../../models/visit-status';
 
 interface ValidationCheck {
   title: string;
@@ -34,33 +35,6 @@ interface ValidationCheck {
   iconClass: string;
   containerClass: string;
 }
-const STATUS_LABELS: Record<string, { label: string; color: string; badge: string }> = {
-  completed: {
-    label: 'Completada',
-    color: 'bg-green-500',
-    badge: 'bg-green-50 text-green-700 ring-green-600/20',
-  },
-  failed: {
-    label: 'Fallida',
-    color: 'bg-red-500',
-    badge: 'bg-red-50 text-red-700 ring-red-600/20',
-  },
-  pending: {
-    label: 'Pendiente',
-    color: 'bg-yellow-500',
-    badge: 'bg-yellow-50 text-yellow-800 ring-yellow-600/20',
-  },
-  failed_closed: {
-    label: 'No completada',
-    color: 'bg-orange-500',
-    badge: 'bg-orange-50 text-orange-700 ring-orange-600/20',
-  },
-  skipped: {
-    label: 'Saltada',
-    color: 'bg-red-500',
-    badge: 'bg-red-50 text-red-700 ring-red-600/20',
-  },
-};
 
 @Component({
   selector: 'app-detail-visit',
@@ -105,16 +79,9 @@ export default class DetailVisit {
   protected readonly isLoading = computed(() => this.auditMapResource.isLoading());
   protected readonly hasError = computed(() => !!this.auditMapResource.error());
 
-  protected readonly statusConfig = computed(() => {
-    const status = this.auditMap()?.validationStatus ?? 'pending';
-    return (
-      STATUS_LABELS[status] ?? {
-        label: status,
-        color: 'bg-gray-500',
-        badge: 'bg-gray-100 text-gray-700 ring-gray-500/20',
-      }
-    );
-  });
+  protected readonly statusConfig = computed(() =>
+    visitStatusConfig(this.auditMap()?.validationStatus),
+  );
 
   protected readonly durationMinutes = computed(() => {
     const data = this.auditMap();

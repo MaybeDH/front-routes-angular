@@ -7,7 +7,6 @@ import { WaypointHistoryMap } from './waypoint-history-map/waypoint-history-map'
 import {
   HistoryVisit,
   VisitRow,
-  VisitStatus,
   WaypointHistoryResponse,
 } from './waypoint-history.model';
 import {
@@ -19,13 +18,7 @@ import {
   SquarePen,
   Trash2,
 } from 'lucide-angular';
-
-const STATUS_LABEL: Record<VisitStatus, string> = {
-  completed: 'Completada',
-  skipped: 'Omitida',
-  pending: 'Pendiente',
-  in_progress: 'En curso',
-};
+import { visitStatusConfig } from '../../../../visits/models/visit-status';
 
 @Component({
   selector: 'app-waypoint-history',
@@ -132,7 +125,7 @@ export default class WaypointHistory {
     return {
       id: v.id,
       status: v.status,
-      statusLabel: STATUS_LABEL[v.status] ?? v.status,
+      statusLabel: visitStatusConfig(v.status).label,
       dateLabel: this.fmtDate(v.arrivalTimestamp),
       timeLabel: this.fmtTime(v.arrivalTimestamp),
       duration: this.duration(v.arrivalTimestamp, v.departureTimestamp),
