@@ -78,10 +78,14 @@
       </button>
       <div>
         <h1 class="text-base font-semibold">Detalle de Visita</h1>
-        <div class="flex items-center gap-2 mt-0.5">
-          <span class="w-2 h-2 rounded-full inline-block" [ngClass]="statusConfig().color"></span>
-          <span class="text-xs rt-text-muted">
-            {{ data.visitId.slice(0, 8) }}&hellip; &bull; {{ statusConfig().label }}
+
+        <div class="mt-1">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+            [ngClass]="statusConfig().badge"
+          >
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="statusConfig().color"></span>
+            {{ statusConfig().label }}
           </span>
         </div>
       </div>
@@ -113,6 +117,36 @@
             </div>
           </div>
         </div>
+
+        <!-- Resultado de la validación -->
+        @if (validationChecks().length > 0) {
+          <div class="p-4">
+            <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3">
+              Resultado de la validación
+            </p>
+            <div class="flex flex-col gap-2">
+              @for (check of validationChecks(); track check.title) {
+                <div
+                  class="flex items-start gap-2.5 rounded-lg border px-3 py-2.5"
+                  [ngClass]="check.containerClass"
+                >
+                  <lucide-angular
+                    [img]="check.icon"
+                    [size]="14"
+                    class="shrink-0 mt-0.5"
+                    [ngClass]="check.iconClass"
+                  />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold">{{ check.title }}</p>
+                    <p class="text-[11px] rt-text-muted mt-0.5 leading-relaxed">
+                      {{ check.description }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
 
         <!-- Timeline -->
         <div class="p-4">

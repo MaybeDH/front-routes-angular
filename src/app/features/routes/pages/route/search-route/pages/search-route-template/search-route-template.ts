@@ -37,6 +37,8 @@ import { RtInput } from '../../../../../../../shared/components/rt-input/rt-inpu
 import { DialogStackService } from '../../../../../../../shared/overlay';
 import { RouteMap } from '../../../../../components/route-map/route-map';
 import { RouteStop } from '../../../../../../../models/route/route.model';
+import { VisitFrequencyPipe } from "./visit-frecuency";
+
 
 @Component({
   selector: 'search-route-template',
@@ -52,7 +54,8 @@ import { RouteStop } from '../../../../../../../models/route/route.model';
     RtBadge,
     SearchRouteTab,
     RouteMap,
-  ],
+    VisitFrequencyPipe
+],
   templateUrl: './search-route-template.html',
   styles: `
     :host {

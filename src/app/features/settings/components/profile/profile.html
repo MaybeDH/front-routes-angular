@@ -19,7 +19,11 @@
           <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">Rol</p>
           <div class="flex items-center gap-1.5">
             <lucide-angular [img]="BadgeCheck" [size]="16" class="text-blue-400" />
-            <p class="text-sm font-medium">{{ profileResource.value()?.data?.tenantRole }}</p>
+            @if (profileResource.value()?.data?.tenantRole === 'admin') {
+              <p class="text-sm font-medium">Administrador</p>
+            } @else {
+              <p class="text-sm font-medium">Colaborador</p>
+            }
           </div>
         </div>
 
@@ -38,12 +42,12 @@
         </div>
       </div>
 
-      <div class="flex justify-end mt-6">
+      <!-- <div class="flex justify-end mt-6">
         <rt-button variant="primary" (click)="onEditProfile()">
           <lucide-angular [img]="SquarePen" [size]="16" />
           Editar Información
         </rt-button>
-      </div>
+      </div> -->
     </div>
   </rt-card>
 
@@ -99,7 +103,10 @@
           Cambiar Contraseña
         </rt-button>
         @if (showChangePassword()) {
-          <app-edit-password (cancelled)="showChangePassword.set(false)" (saved)="showChangePassword.set(false)" />
+          <app-edit-password
+            (cancelled)="showChangePassword.set(false)"
+            (saved)="showChangePassword.set(false)"
+          />
         }
       </div>
     </div>

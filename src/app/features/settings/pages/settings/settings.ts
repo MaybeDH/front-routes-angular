@@ -17,7 +17,7 @@ import { Profile } from '../../components/profile/profile';
 import { SettingsGeneral } from '../../components/settings-general/settings-general';
 import { AuthStore } from '../../../../store/auth.store';
 
-type SettingsTab = 'perfil' | 'general' | 'workspace' | 'notificaciones' | 'seguridad';
+type SettingsTab = 'perfil' | 'general' | 'workspace' | 'notificaciones';
 
 export interface TabItem {
   id: SettingsTab;
@@ -26,14 +26,7 @@ export interface TabItem {
 }
 @Component({
   selector: 'app-settings',
-  imports: [
-    RtButton,
-    RtCard,
-    LucideAngularModule,
-    SettingsTenant,
-    Profile,
-    SettingsGeneral,
-  ],
+  imports: [RtButton, RtCard, LucideAngularModule, SettingsTenant, Profile, SettingsGeneral],
   templateUrl: './settings.html',
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })
@@ -53,7 +46,6 @@ export default class Settings {
     { id: 'perfil', label: 'Perfil', icon: CircleUser },
     { id: 'general', label: 'General', icon: SlidersHorizontal },
     { id: 'workspace', label: 'Espacio de trabajo', icon: ShieldUser },
-    { id: 'seguridad', label: 'Seguridad', icon: Shield },
   ];
 
   readonly readyTabs = new Set<SettingsTab>(['perfil', 'general', 'workspace']);
