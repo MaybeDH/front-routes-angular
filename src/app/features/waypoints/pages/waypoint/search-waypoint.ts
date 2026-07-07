@@ -17,6 +17,7 @@ import {
   History,
   Repeat,
   Clock,
+  MapPinned,
 } from 'lucide-angular';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
@@ -59,7 +60,7 @@ export default class SearchWaypoint {
   protected readonly Trash2 = Trash2;
   protected readonly MapPin = MapPin;
   protected readonly Phone = Phone;
-  protected readonly Globe = Globe;
+  protected readonly MapPinned = MapPinned;
   protected readonly History = History;
   protected readonly Repeat = Repeat;
   protected readonly Clock = Clock;

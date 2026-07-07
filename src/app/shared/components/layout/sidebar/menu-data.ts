@@ -8,6 +8,7 @@ import {
   Palette,
   Settings,
   ShieldCheck,
+  MapPinHouse,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 import { TenantRole } from '../../../../models/user.model';
@@ -22,7 +23,7 @@ export interface MenuItem {
 export const MENU_ITEMS: MenuItem[] = [
   { label: 'Dashboard', icon: House, route: 'dashboard' },
   { label: 'Rutas', icon: Route, route: 'route/search-route' },
-  { label: 'Puntos de venta', icon: MapPin, route: 'waypoint/search-waypoint' },
+  { label: 'Puntos de venta', icon:MapPinHouse, route: 'waypoint/search-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
   { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },

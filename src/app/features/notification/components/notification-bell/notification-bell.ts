@@ -15,7 +15,7 @@ import { NotificationType } from '../../../../models/notification/notification-t
 
 @Component({
   selector: 'app-notification-bell',
-  imports: [LucideAngularModule, NotificationItem, RouterLink],
+  imports: [LucideAngularModule, NotificationItem],
   templateUrl: './notification-bell.html',
   styleUrl: './notification-bell.css',
 })

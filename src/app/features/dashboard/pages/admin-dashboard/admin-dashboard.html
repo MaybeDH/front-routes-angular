@@ -75,12 +75,12 @@
             {{ effectivenessPercent() ?? 0
             }}<span class="text-lg font-medium rt-text-muted">%</span>
           </p>
-          <div class="h-1.5 rounded-full bg-neutral-500/15 mt-3 overflow-hidden">
+          <!-- <div class="h-1.5 rounded-full bg-neutral-500/15 mt-3 overflow-hidden">
             <div
               class="h-full rounded-full bg-green-500 transition-[width] duration-500"
               [style.width.%]="effectivenessPercent() ?? 0"
             ></div>
-          </div>
+          </div> -->
         }
         <p class="text-xs rt-text-muted mt-1.5">visitas completadas hoy</p>
       </div>
@@ -169,7 +169,7 @@
             </button>
             <rt-badge variant="success" size="sm">
               <span
-                class="inline-flex items-center gap-1.5 text-[11px] font-medium rt-text-muted border border-neutral-500/20 rounded-full px-2.5 py-1"
+                class="inline-flex items-center gap-1.5 text-[11px] font-medium rt-text-muted rounded-full px-2.5 py-1"
                 title="Muestra la última ubicación reportada por cada colaborador"
               >
                 <lucide-angular [img]="Clock" [size]="12" />
