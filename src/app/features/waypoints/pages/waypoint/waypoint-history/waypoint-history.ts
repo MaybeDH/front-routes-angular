@@ -4,11 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { of, tap } from 'rxjs';
 import { WaypointService } from '../../../services/waypoints.service';
 import { WaypointHistoryMap } from './waypoint-history-map/waypoint-history-map';
-import {
-  HistoryVisit,
-  VisitRow,
-  WaypointHistoryResponse,
-} from './waypoint-history.model';
+import { HistoryVisit, VisitRow, WaypointHistoryResponse } from './waypoint-history.model';
 import {
   Camera,
   ChevronLeft,
@@ -24,6 +20,7 @@ import { visitStatusConfig } from '../../../../visits/models/visit-status';
   selector: 'app-waypoint-history',
   imports: [WaypointHistoryMap, LucideAngularModule],
   templateUrl: './waypoint-history.html',
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })
 export default class WaypointHistory {
   private readonly waypointService = inject(WaypointService);

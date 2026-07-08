@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, input, effect, signal } from '@angular/core';
 import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
-import { Map as MapIcon, LucideAngularModule } from 'lucide-angular';
+import { Map as MapIcon, LucideAngularModule, LocateFixed } from 'lucide-angular';
 import { RouteStop } from '../../../../models/route/route.model';
 import {
   MapContainer,
@@ -32,6 +32,7 @@ import {
 export class RouteMap {
   //#region ICONS
   protected readonly MapIcon = MapIcon;
+  protected readonly LocateFixedIcon = LocateFixed;
   //#endregion ICONS
 
   //#region INPUTS
@@ -59,8 +60,22 @@ export class RouteMap {
     }>
   >([]);
 
+  // #region Follow / rumbo / breadcrumb — estado
+  readonly followMode = signal(true); // el mapa sigue al conductor
+  // private driverMarker?: L.Marker; // marcador con flecha de rumbo
+  private lastHeading = 0; // último rumbo conocido (deg)
+  private breadcrumb: L.LatLng[] = []; // traza real recorrida
+  private breadcrumbLine?: L.Polyline;
+  private lastCrumb?: L.LatLng; // para throttling por distancia
+  private readonly MIN_CRUMB_METERS = 8; // no guardar puntos muy juntos
+
+  /** Estilos globales inyectados una sola vez (keyframes + clases de icono). */
+  private static globalStylesInjected = false;
+  // #endregion
+
   //#region STATE
   private readonly map = signal<L.Map | null>(null);
+
   private layers: L.Layer[] = [];
   private positionMarker: L.Marker | null = null;
   private accuracyCircle: L.Circle | null = null;
@@ -91,9 +106,19 @@ export class RouteMap {
         return;
       }
 
-      this.updatePositionMarker(currentMap, pos.latitude, pos.longitude, pos.accuracy ?? 0);
+      this.updatePositionMarker(currentMap, pos); // flecha + círculo de precisión
+      this.pushBreadcrumb(pos); // traza real recorrida
     });
+    // Follow: el mapa sigue al conductor sin pelear con el usuario
+    effect(() => {
+      const currentMap = this.map();
+      const pos = this.currentPosition();
+      if (!currentMap || !pos || !this.followMode()) return;
 
+      this.programmaticMove = true;
+      currentMap.panTo([pos.latitude, pos.longitude], { animate: true, duration: 0.4 });
+      setTimeout(() => (this.programmaticMove = false), 450);
+    });
     effect(() => {
       const stopId = this.focusStopId();
       const currentMap = this.map();
@@ -125,6 +150,7 @@ export class RouteMap {
   //#region MAP READY
   protected onMapReady(map: L.Map): void {
     this.map.set(map);
+    this.wireFollowGuards(map);
   }
   //#endregion MAP READY
 
@@ -248,22 +274,37 @@ export class RouteMap {
   }
   //#endregion MARKERS
 
+  // #region Follow mode
+  recenter(): void {
+    const map = this.map();
+    const pos = this.currentPosition();
+    if (!map || !pos) return;
+
+    this.followMode.set(true);
+    this.programmaticMove = true;
+    map.setView([pos.latitude, pos.longitude], Math.max(map.getZoom(), 17), { animate: true });
+    setTimeout(() => (this.programmaticMove = false), 700);
+  }
+
+  /** Se llama una vez en onMapReady para detectar arrastre/zoom del usuario. */
+  private wireFollowGuards(map: L.Map): void {
+    // dragstart SOLO se dispara por gesto humano, no por panTo/setView.
+    map.on('dragstart', () => this.followMode.set(false));
+    map.on('zoomstart', () => {
+      if (!this.programmaticMove) this.followMode.set(false);
+    });
+  }
+  private programmaticMove = false;
+  // #endregion
   //#region POSITION MARKER
-  private updatePositionMarker(map: L.Map, lat: number, lng: number, accuracy: number): void {
-    const latlng = L.latLng(lat, lng);
+  private updatePositionMarker(map: L.Map, coords: GeolocationCoordinates): void {
+    const latlng = L.latLng(coords.latitude, coords.longitude);
+    const accuracy = coords.accuracy ?? 0;
 
-    if (this.positionMarker) {
-      this.positionMarker.setLatLng(latlng);
-      this.accuracyCircle?.setLatLng(latlng).setRadius(accuracy);
-      return;
-    }
-
-    this.positionMarker = L.marker(latlng, {
-      icon: this.buildPositionIcon(),
-      zIndexOffset: 1000,
-    }).addTo(map);
-
-    if (accuracy > 0) {
+    // círculo de precisión (igual que antes)
+    if (this.accuracyCircle) {
+      this.accuracyCircle.setLatLng(latlng).setRadius(accuracy);
+    } else if (accuracy > 0) {
       this.accuracyCircle = L.circle(latlng, {
         radius: accuracy,
         color: '#6AA4E6',
@@ -273,6 +314,31 @@ export class RouteMap {
         dashArray: '4 4',
       }).addTo(map);
     }
+
+    // rumbo: GPS si viene; si no, lo calculo por el breadcrumb
+    let heading = this.lastHeading;
+    if (coords.heading != null && !Number.isNaN(coords.heading)) {
+      heading = coords.heading;
+    } else if (this.lastCrumb) {
+      heading = this.computeBearing(this.lastCrumb, latlng);
+    }
+    this.lastHeading = heading;
+
+    // marcador flecha (reusa positionMarker: no recrea el icono en cada tick)
+    if (!this.positionMarker) {
+      this.positionMarker = L.marker(latlng, {
+        icon: this.driverIcon(),
+        zIndexOffset: 1000,
+        interactive: false,
+      }).addTo(map);
+    } else {
+      this.positionMarker.setLatLng(latlng);
+    }
+
+    const arrow = this.positionMarker
+      .getElement()
+      ?.querySelector<HTMLElement>('.driver-heading-arrow');
+    if (arrow) arrow.style.transform = `rotate(${heading}deg)`;
   }
 
   private removePositionMarker(map: L.Map): void {
@@ -364,18 +430,81 @@ export class RouteMap {
     });
   }
 
-  private buildPositionIcon(): L.DivIcon {
+  private driverIcon(): L.DivIcon {
+    // estilos inline + <style> porque Leaflet inyecta el DOM fuera de Angular
+    // (la encapsulación Emulated no alcanzaría a estos elementos).
+    // Es un único marcador, así que el keyframe se inyecta una sola vez.
     return L.divIcon({
       className: '',
       html: `
-        <div style="position:relative;width:20px;height:20px;">
-          <div style="position:absolute;inset:0;background:#6AA4E6;border-radius:50%;opacity:0.35;animation:ping 1.8s ease-in-out infinite;"></div>
-          <div style="position:absolute;inset:3px;background:#6AA4E6;border-radius:50%;border:2px solid #fff;box-shadow:0 0 6px rgba(106,164,230,0.8);"></div>
+      <div style="position:relative;width:40px;height:40px;display:grid;place-items:center;">
+        <span style="
+          position:absolute;inset:0;margin:auto;width:40px;height:40px;
+          border-radius:9999px;background:rgba(37,99,235,0.22);
+          animation:driverHeadingPing 1.8s ease-out infinite;z-index:1;
+        "></span>
+        <div class="driver-heading-arrow" style="
+          transition:transform .25s ease-out;transform-origin:center;
+          z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+        ">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <path d="M12 2 L19 20 L12 16 L5 20 Z"
+                  fill="#2563eb" stroke="white" stroke-width="1.5"
+                  stroke-linejoin="round"/>
+          </svg>
         </div>
-        <style>@keyframes ping{0%,100%{transform:scale(1);opacity:.35}50%{transform:scale(1.8);opacity:0}}</style>`,
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
+      </div>
+      <style>
+        @keyframes driverHeadingPing {
+          0%{transform:scale(0.4);opacity:.8}
+          100%{transform:scale(1.6);opacity:0}
+        }
+      </style>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
     });
+  }
+
+  private computeBearing(from: L.LatLng, to: L.LatLng): number {
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const toDeg = (r: number) => (r * 180) / Math.PI;
+    const dLon = toRad(to.lng - from.lng);
+    const y = Math.sin(dLon) * Math.cos(toRad(to.lat));
+    const x =
+      Math.cos(toRad(from.lat)) * Math.sin(toRad(to.lat)) -
+      Math.sin(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.cos(dLon);
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  private pushBreadcrumb(coords: GeolocationCoordinates): void {
+    const map = this.map();
+    if (!map) return;
+    const latlng = L.latLng(coords.latitude, coords.longitude);
+
+    // throttling: ignora ruido de GPS (puntos casi idénticos)
+    if (this.lastCrumb && this.lastCrumb.distanceTo(latlng) < this.MIN_CRUMB_METERS) return;
+    this.lastCrumb = latlng;
+    this.breadcrumb.push(latlng);
+
+    if (!this.breadcrumbLine) {
+      this.breadcrumbLine = L.polyline(this.breadcrumb, {
+        color: '#2563eb',
+        weight: 3,
+        opacity: 0.55,
+        dashArray: '4 6', // punteado, para distinguirlo de la ruta planificada
+        interactive: false,
+      }).addTo(map);
+    } else {
+      this.breadcrumbLine.setLatLngs(this.breadcrumb);
+    }
+  }
+
+  /** Llamar al reiniciar/terminar la ejecución de la ruta. */
+  clearBreadcrumb(): void {
+    this.breadcrumb = [];
+    this.lastCrumb = undefined;
+    this.breadcrumbLine?.remove();
+    this.breadcrumbLine = undefined;
   }
   //#endregion POSITION MARKER
 
