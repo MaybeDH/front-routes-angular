@@ -8,7 +8,7 @@ import {
   VisitFrequencyLabel,
 } from '../../../../../models/enums/visit-frequency.enum';
 import { WaypointMapPopup } from '../../../components/waypoint-map-popup/waypoint-map-popup';
-import { ArrowLeft, CalendarClock, MapPin, NotebookPen, Pencil, Phone, User, Map, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, CalendarClock, MapPin, NotebookPen, Pencil, Phone, User, Map, LucideAngularModule, Clock } from 'lucide-angular';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
 import { DecimalPipe } from '@angular/common';
 import { RtSkeleton } from "../../../../../shared/components/rt-skeleton/rt-skeleton";
@@ -45,6 +45,7 @@ protected readonly Phone = Phone;
   protected readonly VisitFrequencyLabel = VisitFrequencyLabel;
 
   readonly waypointId = input.required<string>();
+  readonly Clock = Clock;
 
   public goToEdit() {
     this.router.navigate(['..'], { relativeTo: this.route });

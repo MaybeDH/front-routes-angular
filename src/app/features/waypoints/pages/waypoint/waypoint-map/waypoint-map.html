@@ -95,6 +95,40 @@
           </div>
         </div>
 
+        @if (wp.defaultDeliveryWindowStart || wp.defaultDeliveryWindowEnd) {
+          <div>
+            <p
+              class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-sm"
+            >
+              Horario de atención
+            </p>
+            <div class="flex flex-col gap-rt-sm">
+              @if (wp.defaultDeliveryWindowStart) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="Clock" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Hora de apertura programada</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">
+                      {{ wp.defaultDeliveryWindowStart }}
+                    </p>
+                  </div>
+                </div>
+              }
+              @if (wp.defaultDeliveryWindowEnd) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="Clock" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Hora de cierre programada</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">
+                      {{ wp.defaultDeliveryWindowEnd }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
         @if (wp.contactName || wp.contactPhone) {
           <div>
             <p
