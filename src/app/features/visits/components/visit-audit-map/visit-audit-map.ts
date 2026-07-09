@@ -1,9 +1,19 @@
-import { ChangeDetectionStrategy, Component, effect, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import * as L from 'leaflet';
 import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
 import { AuditMap } from '../../models/request/audit-map';
 import { CheckCircle, LucideAngularModule, Ruler, XCircle } from 'lucide-angular';
 import { NgClass } from '@angular/common';
+import { UserService } from '../../../tenant/service/user.service';
+import { rxResource } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-visit-audit-map',
@@ -12,6 +22,7 @@ import { NgClass } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisitAuditMap {
+  private readonly userService = inject(UserService);
   protected readonly CheckCircle = CheckCircle;
   protected readonly XCircle = XCircle;
   protected readonly Ruler = Ruler;
@@ -26,6 +37,24 @@ export class VisitAuditMap {
   private radiusCircle: L.Circle | null = null;
   private polyline: L.Polyline | null = null;
   private distancePopup: L.Popup | null = null;
+
+  //#region MEMBER RESOURCE
+
+  private readonly memberResource = rxResource({
+    params: () => {
+      const id = this.auditData().collaborator.id;
+      return id ? { id } : undefined; // sin id → no dispara la consulta
+    },
+    stream: ({ params }) => this.userService.getMemberId(params.id),
+  });
+
+  /** Etiqueta del rol para la leyenda: "Admin" o "Colaborador". */
+  protected readonly collaboratorRoleLabel = computed(() => {
+    const member = this.memberResource.value();
+    if (!member) return 'Colaborador'; // fallback mientras carga
+    return member.role === 'admin' ? 'Admin' : 'Colaborador';
+  });
+  //#endregion
 
   protected togglePopup(): void {
     const next = !this.popupVisible();

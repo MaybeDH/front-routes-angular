@@ -30,4 +30,11 @@ export class UserService {
       })
       .pipe(map((response) => response.data));
   }
+  public getMemberId(id:string): Observable<Collaborator> {
+    return this.http
+      .get<ApiSuccessResponse<Collaborator>>(`${baseUrl}/member/${id}`, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
+  }
 }

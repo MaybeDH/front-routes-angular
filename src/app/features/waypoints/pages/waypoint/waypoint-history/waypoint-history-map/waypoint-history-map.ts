@@ -1,7 +1,10 @@
-import { afterNextRender, Component, computed, effect, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, input, signal } from '@angular/core';
 import type * as LType from 'leaflet';
 import { GeoPoint, HistoryVisit, HistoryWaypoint } from '../waypoint-history.model';
 import { MapContainer } from '../../../../../../shared/components/maps/map-container/map-container';
+import { UserService } from '../../../../../tenant/service/user.service';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 
 type LatLng = [number, number];
 
@@ -17,6 +20,7 @@ const C_OUT = '#ef4444'; // Línea: distribuidor fuera del radio
   templateUrl: './waypoint-history-map.html',
 })
 export class WaypointHistoryMap {
+  private readonly userService = inject(UserService);
   readonly waypoint = input.required<HistoryWaypoint | null>();
   readonly visits = input.required<HistoryVisit[]>();
   readonly selected = input.required<HistoryVisit | null>();
@@ -50,11 +54,26 @@ export class WaypointHistoryMap {
   protected onMapReady(map: LType.Map): void {
     this.map.set(map);
   }
+  private readonly memberResource = rxResource({
+    params: () => {
+      const id = this.selected()?.collaboratorId;
+      return id ? { id } : undefined; // sin visita/id → no dispara
+    },
+    stream: ({ params }) =>
+      this.userService.getMemberId(params.id).pipe(catchError(() => of(null))),
+  });
+  protected readonly collaboratorLabel = computed(() => {
+    if (this.memberResource.isLoading()) return 'Colaborador…';
+    const member = this.memberResource.value();
+    if (!member) return 'Colaborador';
+    const role = member.role === 'admin' ? 'Admin' : 'Colaborador';
+    return `${role} · ${member.fullName}`;
+  });
 
   protected readonly legend = computed(() => {
     const items: Array<{ color: string; label: string; type: 'dot' | 'line' | 'ring' }> = [
       { color: C_PDV, label: 'Punto de venta', type: 'dot' },
-      { color: C_DIST, label: 'Distribuidor', type: 'dot' },
+      { color: C_DIST, label: this.collaboratorLabel(), type: 'dot' },
     ];
 
     switch (this.radiusState()) {
@@ -108,7 +127,7 @@ export class WaypointHistoryMap {
     if (collab && visit) {
       this.add(
         map,
-        L.marker(collab, { icon: this.dot(L, C_DIST) }).bindTooltip('Distribuidor', {
+        L.marker(collab, { icon: this.dot(L, C_DIST) }).bindTooltip('Colaborador', {
           direction: 'top',
           offset: [0, -12],
         }),

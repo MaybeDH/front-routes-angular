@@ -30,7 +30,9 @@
     </div>
     <div class="flex items-center gap-1.5">
       <span class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-300 inline-block"></span>
-      <span class="text-neutral-500">Distribuidor</span>
+      <span class="text-neutral-500"
+        >{{ collaboratorRoleLabel() }}: {{ auditData().collaborator.name }}</span
+      >
     </div>
   </div>
 
