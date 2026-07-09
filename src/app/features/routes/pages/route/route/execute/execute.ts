@@ -42,6 +42,7 @@ import { OsrmStore } from './osrm-store';
 import { RouteStop } from '../../../../../../models/route/route.model';
 import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 import { VisitStatus } from '../../../../models/visit/visit.model';
+import { RtButton } from "../../../../../../shared/components/rt-button/rt-button";
 
 // #region Tipos y utilidades del módulo
 
@@ -126,7 +127,7 @@ const PRIMARY_BTN_CLASSES: Record<PrimaryBtnAction, string> = {
 
 @Component({
   selector: 'app-execute',
-  imports: [RouterLink, LucideAngularModule, RouteMap, StopListItem],
+  imports: [RouterLink, LucideAngularModule, RouteMap, StopListItem, RtButton],
   templateUrl: './execute.html',
   styles: `
     :host {

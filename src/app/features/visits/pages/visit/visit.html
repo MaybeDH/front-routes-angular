@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-4 p-4 w-full mx-auto">
-
   <!-- ── Header ───────────────────────────────────────────── -->
   <div class="flex flex-col gap-4">
     <div class="flex items-center justify-between gap-2">
@@ -10,11 +9,12 @@
       </rt-button>
     </div>
 
-    @if (filterOpen()) {
-      <app-filter
-        (filterChanged)="onFilterChanged($event)"
-        (generateReport)="onGenerateReport($event)" />
-    }
+   <div [class.hidden]="!filterOpen()">
+  <app-filter
+    [initialFilter]="activeFilterValue()"
+    (filterChanged)="onFilterChanged($event)"
+    (generateReport)="onGenerateReport($event)" />
+</div>
   </div>
 
   <!-- ── Resumen fecha + total ─────────────────────────────── -->
@@ -33,12 +33,20 @@
         <rt-badge variant="warning">{{ totalRecords() }} registros</rt-badge>
       </div>
     </div>
+
+    @if (activeFilterChips().length) {
+      <div class="flex flex-wrap gap-2 px-4 pb-3">
+        @for (chip of activeFilterChips(); track chip) {
+          <rt-badge variant="info" size="sm">{{ chip }}</rt-badge>
+        }
+      </div>
+    }
   </rt-card>
 
   <!-- ── Estados del resource ──────────────────────────────── -->
   @if (visitsResource.isLoading()) {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      @for (_ of [1,2,3,4,5,6]; track $index) {
+      @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
         <rt-card class="block overflow-hidden">
           <div class="flex flex-col gap-3 p-4">
             <rt-skeleton class="h-4 w-3/4" />
@@ -63,10 +71,11 @@
     <!-- ── Lista de visitas ─────────────────────────────────── -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       @for (visit of visits(); track visit.id) {
-        <rt-card class="block overflow-hidden transition-shadow hover:shadow-md active:shadow-sm cursor-pointer"
-                  [routerLink]="['/visits', visit.id]">
+        <rt-card
+          class="block overflow-hidden transition-shadow hover:shadow-md active:shadow-sm cursor-pointer"
+          [routerLink]="['/visits', visit.id]"
+        >
           <div class="flex flex-col h-full border-l-4" [ngClass]="getBorderClass(visit.status)">
-
             <!-- Nombre + badge -->
             <div class="flex items-start justify-between gap-2 px-4 pt-4 pb-1">
               <span class="text-sm font-semibold leading-snug">{{ visit.waypointName }}</span>
@@ -85,11 +94,14 @@
             <div class="border-t border-neutral-100 mx-4"></div>
 
             <!-- Footer -->
-            <div class="flex items-center justify-between px-4 py-2.5 text-xs text-neutral-500 gap-2">
+            <div
+              class="flex items-center justify-between px-4 py-2.5 text-xs text-neutral-500 gap-2"
+            >
               <div class="flex items-center gap-3 min-w-0">
                 <span class="flex items-center gap-1 whitespace-nowrap">
                   <lucide-angular [img]="ClockCheck" [size]="16" />
-                  {{ visit.arrivalTimestamp | date:'short' }} - {{ visit.departureTimestamp | date:'short' }}
+                  {{ visit.arrivalTimestamp | date: 'short' }} -
+                  {{ visit.departureTimestamp | date: 'short' }}
                 </span>
               </div>
 
@@ -109,7 +121,6 @@
               }
               <lucide-angular [img]="ChevronRight" [size]="16" class="text-neutral-400 shrink-0" />
             </div>
-
           </div>
         </rt-card>
       }
@@ -121,5 +132,4 @@
       </div>
     }
   }
-
 </div>

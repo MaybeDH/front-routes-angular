@@ -1,8 +1,8 @@
-import { RouteExecutionStatus } from "../response/route-execution-today";
+import { RouteStatus } from "../../enums/route-status.enum";
 
 export interface FindAllRouteExecutionsFilters {
-  status?: RouteExecutionStatus;
-  scheduledDate?: string;
   page?: number;
   limit?: number;
+  status?: RouteStatus;
+  scheduledDate?: string;
 }

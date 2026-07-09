@@ -16,16 +16,24 @@
 <!-- Filters -->
 <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-5">
   <div class="flex-1">
-    <rt-input type="text" placeholder="Buscar por nombre" class="w-full" />
+    <rt-input
+      type="text"
+      placeholder="Buscar por nombre"
+      class="w-full"
+      (input)="onSearchChange($any($event.target).value)"
+    />
   </div>
   <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
     <div class="relative flex-1 sm:flex-auto">
       <select
         class="w-full appearance-none bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl pl-4 pr-9 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) focus:[box-shadow:--rt-ring-focus] transition cursor-pointer"
+        (change)="onStatusChange($any($event.target).value)"
       >
         <option>Todos los estados</option>
-        <option>Activa</option>
-        <option>Inactiva</option>
+        <option value="planned">Planificada</option>
+        <option value="in_progress">En progreso</option>
+        <option value="completed">Completada</option>
+        <option value="cancelled">Cancelada</option>
       </select>
       <lucide-angular
         [img]="ChevronDown"
@@ -34,13 +42,14 @@
       />
     </div>
     <div class="relative flex-1 sm:flex-auto">
-      <select
-        class="w-full appearance-none bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl pl-4 pr-9 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) focus:[box-shadow:--rt-ring-focus] transition cursor-pointer"
-      >
-        <option>Todos los estados</option>
-        <option>Asignada</option>
-        <option>Sin asignar</option>
-      </select>
+      <!-- Fecha programada -->
+      <div class="relative flex-1 sm:flex-auto">
+        <input
+          type="date"
+          (change)="onDateChange($any($event.target).value)"
+          class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition cursor-pointer"
+        />
+      </div>
       <lucide-angular
         [img]="ChevronDown"
         [size]="16"
@@ -48,6 +57,7 @@
       />
     </div>
     <button
+      (click)="onFilter()"
       class="w-full sm:w-auto bg-(--rt-bg-surface) border border-(--rt-border-default) hover:bg-(--rt-bg-surface-hover) text-(--rt-text-primary) text-[length:--font-size-rt-base] font-[number:--font-weight-rt-semibold] px-5 py-2.5 rounded-rt-xl transition"
     >
       Filtrar
@@ -57,7 +67,7 @@
 
 <!-- Mobile View (Cards) -->
 <div class="block sm:hidden space-y-3">
-  @for (item of searchRouteExecutionService.routeExecutionResource.value()?.items; track item.id) {
+  @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
     <div
       class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
     >
@@ -198,10 +208,7 @@
       </thead>
 
       <tbody class="divide-y divide-(--rt-border-light)">
-        @for (
-          item of searchRouteExecutionService.routeExecutionResource.value()?.items;
-          track item.id
-        ) {
+        @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
           <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
             <td
               class="px-5 py-4 font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) whitespace-nowrap"

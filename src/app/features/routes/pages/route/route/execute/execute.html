@@ -49,12 +49,25 @@
     <article class="flex flex-col gap-4 lg:w-80 xl:w-96 shrink-0">
       <!-- Header de la ejecución -->
       <div class="px-4 pt-4">
-        <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
-          {{ store.session()?.templateName ?? 'Ruta en ejecución' }}
-        </p>
-        <p class="rt-text-muted text-xs mb-3">
-          {{ store.completedCount() }} de {{ store.totalStops() }} completadas
-        </p>
+        <div class="pb-rt-md flex items-start gap-rt-sm">
+          <rt-button variant="ghost" size="sm" type="button" class="mt-1">
+            <a
+              [routerLink]="['/route/search-route']"
+              routerLinkActive="router-link-active"
+              class="rt-button rt-button-primary flex items-center gap-2"
+            >
+              <lucide-angular [img]="ArrowLeft" [size]="14" />
+            </a>
+          </rt-button>
+          <div>
+            <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
+              {{ store.session()?.templateName ?? 'Ruta en ejecución' }}
+            </p>
+            <p class="rt-text-muted text-xs mb-3">
+              {{ store.completedCount() }} de {{ store.totalStops() }} completadas
+            </p>
+          </div>
+        </div>
 
         <!-- ── (2) Banner de datos locales (cache warning) ──────────────── -->
         @if (store.loadedFromCache()) {
@@ -470,7 +483,7 @@
     <!-- ── Mapa ──────────────────────────────────────────────────────────── -->
     <article class="flex flex-col flex-1 min-h-0 h-72 lg:h-full">
       <!-- Panel turn-by-turn (solo si OSRM activo y hay steps) -->
-      @if (osrm.useOsrm() && osrm.activeStep()) {
+      <!-- @if (osrm.useOsrm() && osrm.activeStep()) {
         <div
           class="shrink-0 mt-2 bg-(--rt-bg-surface) rounded-lg px-3 py-2 border border-(--rt-border-default)"
         >
@@ -486,7 +499,7 @@
             </div>
           </div>
         </div>
-      }
+      } -->
 
       <!-- ── Botón toggle OSRM ─────────────────────────────────────────── -->
       <button

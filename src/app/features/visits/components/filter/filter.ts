@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { FileText, LucideAngularModule } from 'lucide-angular';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { FileText, LucideAngularModule, X } from 'lucide-angular';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtSelect } from '../../../../shared/components/rt-select';
+import { UserService } from '../../../tenant/service/user.service';
+import { FormsModule } from '@angular/forms';
 
 //#region TYPES
 export interface SelectOption {
@@ -10,73 +21,96 @@ export interface SelectOption {
 }
 
 export interface ActivityFilter {
-  dateRange:    SelectOption | null;
+  specificDate: string | null; // nuevo: fecha exacta (yyyy-MM-dd)
+  dateRange: SelectOption | null;
   collaborator: SelectOption | null;
-  branch:       SelectOption | null;
-  visitStatus:  SelectOption | null;
+  visitStatus: SelectOption | null;
 }
 //#endregion TYPES
 
 @Component({
   selector: 'app-filter',
-  imports: [LucideAngularModule, RtButton, RtSelect],
+  imports: [LucideAngularModule, RtButton, RtSelect, FormsModule],
   templateUrl: './filter.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Filter {
-
+  private readonly userService = inject(UserService);
   //#region ICONS
   protected readonly FileText = FileText;
+  protected readonly X = X;
   //#endregion ICONS
-
+  readonly initialFilter = input<ActivityFilter | null>(null);
   //#region OUTPUTS
-  readonly filterChanged  = output<ActivityFilter>();
+  readonly filterChanged = output<ActivityFilter>();
   readonly generateReport = output<ActivityFilter>();
   //#endregion OUTPUTS
 
   //#region OPTIONS
   protected readonly dateRangeOptions: SelectOption[] = [
-    { value: 'last7',  label: 'Últimos 7 días'  },
+    { value: 'last7', label: 'Últimos 7 días' },
     { value: 'last30', label: 'Últimos 30 días' },
     { value: 'last90', label: 'Últimos 90 días' },
-    { value: 'custom', label: 'Personalizado'   },
+    { value: 'custom', label: 'Personalizado' },
   ];
 
-  // TODO: reemplazar con datos reales del backend cuando esté disponible
-  protected readonly collaboratorOptions: SelectOption[] = [
-    { value: 'all',          label: 'Todos los colaboradores' },
-    { value: 'juan_perez',   label: 'Juan Pérez'              },
-    { value: 'maria_garcia', label: 'María García'            },
-    { value: 'carlos_lopez', label: 'Carlos López'            },
-  ];
+  private readonly collaboratorsResource = rxResource({
+    stream: () => this.userService.getCollaborators(),
+  });
 
-  // TODO: reemplazar con datos reales del backend cuando esté disponible
-  protected readonly branchOptions: SelectOption[] = [
-    { value: 'all',    label: 'Todas las sucursales' },
-    { value: 'norte',  label: 'Sucursal Norte'       },
-    { value: 'centro', label: 'Centro Histórico'     },
-    { value: 'sur',    label: 'Plaza Sur'            },
-    { value: 'oeste',  label: 'Residencial Oeste'    },
-  ];
+  protected readonly collaboratorOptions = computed<SelectOption[]>(() => {
+    const collaborators = this.collaboratorsResource.value() ?? [];
+    return [
+      { value: 'all', label: 'Todos los colaboradores' },
+      ...collaborators.map((c) => ({
+        value: c.userTenantId, // ← lo que el back de visitas espera
+        label: c.fullName,
+      })),
+    ];
+  });
 
   protected readonly visitStatusOptions: SelectOption[] = [
-    { value: 'all',           label: 'Todos los estados' },
-    { value: 'completed',     label: 'Exitosa'           },
-    { value: 'failed_closed', label: 'Fallida'           },
-    { value: 'failed_other',  label: 'Omitida'           },
-    { value: 'skipped',       label: 'Omitida (salto)'   },
+    { value: 'all', label: 'Todos los estados' },
+    { value: 'completed', label: 'Exitosa' },
+    { value: 'failed_closed', label: 'Fallida' },
+    { value: 'failed_other', label: 'Fallida por otra razon' },
+    { value: 'skipped', label: 'Omitida (salto)' },
   ];
   //#endregion OPTIONS
-
+  #today(): string {
+    return new Date().toISOString().split('T')[0];
+  }
   //#region STATE
-  protected filter: ActivityFilter = {
-    dateRange:    this.dateRangeOptions[0],
-    collaborator: null,
-    branch:       null,
-    visitStatus:  null,
-  };
+  protected filter: ActivityFilter = this.#defaultFilter();
+  #defaultFilter(): ActivityFilter {
+    return {
+      specificDate: this.#today(),
+      dateRange: null,
+      collaborator: null,
+      visitStatus: null,
+    };
+  }
   //#endregion STATE
+  constructor() {
+    // Rehidrata el estado interno cuando el padre pasa un filtro activo
+    effect(() => {
+      const incoming = this.initialFilter();
+      if (incoming) {
+        this.filter = { ...incoming };
+      }
+    });
+  }
 
+  //#region HANDLERS
+  protected clearFilters(): void {
+    this.filter = {
+      specificDate: null,
+      dateRange: null,
+      collaborator: null,
+      visitStatus: null,
+    };
+    this.onFilterChange();
+  }
   //#region HANDLERS
   protected onFilterChange(): void {
     this.filterChanged.emit({ ...this.filter });
@@ -84,6 +118,20 @@ export class Filter {
 
   protected onGenerateReport(): void {
     this.generateReport.emit({ ...this.filter });
+  }
+  protected onSpecificDateChange(): void {
+    if (this.filter.specificDate) {
+      this.filter.dateRange = null;
+    }
+    this.onFilterChange();
+  }
+
+  /** Cuando el usuario elige un rango, se limpia la fecha específica (excluyentes). */
+  protected onDateRangeChange(): void {
+    if (this.filter.dateRange?.value) {
+      this.filter.specificDate = null;
+    }
+    this.onFilterChange();
   }
   //#endregion HANDLERS
 }

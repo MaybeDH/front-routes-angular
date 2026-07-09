@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { map, Observable } from 'rxjs';
@@ -36,12 +36,18 @@ export class RouteExecutionService {
   public findAllRouteExecutions(
     filters: FindAllRouteExecutionsFilters,
   ): Observable<PaginatedData<RouteExecution>> {
+    let params = new HttpParams().set('page', filters.page ?? 1).set('limit', filters.limit ?? 20);
+
+    if (filters.status) {
+      params = params.set('status', filters.status);
+    }
+    if (filters.scheduledDate) {
+      params = params.set('scheduledDate', filters.scheduledDate);
+    }
+
     return this.http
       .get<ApiPaginatedResponse<RouteExecution>>(`${baseUrl}`, {
-        params: {
-          page: filters.page ?? 1,
-          limit: filters.limit ?? 20,
-        },
+        params,
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })
       .pipe(map((response) => response.data));

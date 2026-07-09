@@ -1,6 +1,15 @@
 <div class="rounded-xl p-6 shadow-sm">
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-
+    <!-- Nuevo: fecha específica (default) -->
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium text-neutral-600">Fecha específica</label>
+      <input
+        type="date"
+        [(ngModel)]="filter.specificDate"
+        (ngModelChange)="onSpecificDateChange()"
+        class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition"
+      />
+    </div>
     <rt-select
       label="Rango de Fechas *"
       [options]="dateRangeOptions"
@@ -11,17 +20,9 @@
     <!-- Deshabilitado — sin soporte backend aún -->
     <rt-select
       label="Colaborador"
-      [options]="collaboratorOptions"
+      [options]="collaboratorOptions()"
       [(value)]="filter.collaborator"
-      [disabled]="true"
-    />
-
-    <!-- Deshabilitado — sin soporte backend aún -->
-    <rt-select
-      label="Punto de Venta"
-      [options]="branchOptions"
-      [(value)]="filter.branch"
-      [disabled]="true"
+      (valueChange)="onFilterChange()"
     />
 
     <rt-select
@@ -30,10 +31,13 @@
       [(value)]="filter.visitStatus"
       (valueChange)="onFilterChange()"
     />
-
   </div>
 
   <div class="flex justify-end mt-5">
+    <rt-button variant="secondary" (click)="clearFilters()">
+      <lucide-angular [img]="X" [size]="16" />
+      Limpiar
+    </rt-button>
     <rt-button variant="primary" (click)="onGenerateReport()">
       <lucide-angular [img]="FileText" [size]="16" />
       Aplicar Filtros

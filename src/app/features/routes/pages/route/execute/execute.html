@@ -1,9 +1,21 @@
 <div class="h-full w-full flex flex-col p-4 sm:p-6 lg:p-10">
   <!-- Título -->
-  <div class="mb-6">
-    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-semibold">
-      {{ routeExecutionId() === 'new' ? 'Nueva ejecución de ruta' : 'Editar ejecución de ruta' }}
-    </h1>
+  <div class="pb-rt-md flex items-start gap-rt-sm">
+    <rt-button variant="ghost" size="sm" type="button" (click)="goBack()" class="mt-1">
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </rt-button>
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">
+        {{ routeExecutionId() === 'new' ? 'Nueva ejecución de ruta' : 'Editar ejecución de ruta' }}
+      </h1>
+      <p class="text-sm text-(--rt-text-muted)">
+        {{
+          routeExecutionId() === 'new'
+            ? 'Completa los datos de la nueva ejecución de ruta'
+            : 'Modifica los datos de la ejecución de ruta'
+        }}
+      </p>
+    </div>
   </div>
 
   <!-- Formulario -->

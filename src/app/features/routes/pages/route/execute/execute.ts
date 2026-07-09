@@ -12,7 +12,7 @@ import { DialogService } from '../../../../../shared/dialog/dialog.service';
 import { AddCollaboratorsDialogData } from './components/add-collaborators-dialog/interfaces/add-collaborators.interface';
 import { AddCollaboratorsDialog } from './components/add-collaborators-dialog/add-collaborators-dialog';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
-import { LoaderCircle, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, LoaderCircle, LucideAngularModule } from 'lucide-angular';
 
 @Component({
   selector: 'app-execute',
@@ -26,6 +26,8 @@ import { LoaderCircle, LucideAngularModule } from 'lucide-angular';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class Execute {
+
+  protected readonly ArrowLeft = ArrowLeft;
   //#region Inputs
   readonly routeExecutionId = input.required<string>();
   readonly minDate = signal<Date>(new Date(new Date().setDate(new Date().getDate() - 1)));
@@ -193,4 +195,8 @@ export default class Execute {
       });
   }
   //#endregion Private methods
+  
+  public goBack() {
+    this.router.navigate(['/route/search-route'], { relativeTo: this.route });
+  }
 }

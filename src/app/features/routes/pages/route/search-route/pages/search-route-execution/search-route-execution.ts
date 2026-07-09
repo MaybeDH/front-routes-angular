@@ -38,6 +38,7 @@ export class SearchRouteExecution {
   public readonly searchRouteExecutionService = inject(SearchRouteExecutionService);
   private readonly dialogService = inject(DialogService);
   private readonly authStore = inject(AuthStore);
+
   //#endregion SERVICES
 
   //#region ICONS
@@ -52,7 +53,24 @@ export class SearchRouteExecution {
   protected readonly canWatch = computed(
     () => this.authStore.isSuperAdmin() || this.authStore.user()?.tenantRole === 'admin',
   );
+  protected onSearchChange(value: string): void {
+  console.log('search:', value);   // ¿aparece algo al escribir?
+  this.searchRouteExecutionService.searchTerm.set(value);
+}
 
+  protected onStatusChange(value: string): void {
+    this.searchRouteExecutionService.statusFilter.set(value as RouteStatus | '');
+    this.searchRouteExecutionService.currentPage.set(1); // volver a pág 1
+  }
+
+  protected onDateChange(value: string): void {
+    this.searchRouteExecutionService.scheduledDate.set(value);
+    this.searchRouteExecutionService.currentPage.set(1);
+  }
+  protected onFilter(): void {
+  this.searchRouteExecutionService.currentPage.set(1);
+  this.searchRouteExecutionService.routeExecutionResource.reload();
+}
   public readonly RouteStatusLabels = RouteStatusLabels;
 
   public statusVariant(status: RouteStatus): RtBadgeVariant {

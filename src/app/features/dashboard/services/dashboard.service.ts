@@ -9,6 +9,7 @@ import { VisitService } from '../../visits/service/visit.service';
 import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
 import { VisitQueueService } from '../../../core/services/visit-queue.service';
+import { RouteStatus } from '../../routes/models/route-execution/enums/route-status.enum';
 
 @Injectable({ providedIn: 'root' })
 export class DashboarService {
@@ -60,7 +61,7 @@ export class DashboarService {
     stream: () =>
       this.routeService
         .findAllRouteExecutions({
-          status: 'in_progress',
+          status: RouteStatus.IN_PROGRESS,
           scheduledDate: this.todayString,
         }),
   });

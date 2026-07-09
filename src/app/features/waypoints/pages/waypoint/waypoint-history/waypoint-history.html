@@ -145,6 +145,7 @@
             [size]="18"
             class="shrink-0 self-center"
             [class]="r.id === selectedVisitId() ? 'text-emerald-500' : 'text-(--fg-muted)'"
+           (click)="visitDetail(r.id)"
           />
         </button>
       }

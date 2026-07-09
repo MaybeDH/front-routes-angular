@@ -113,6 +113,9 @@ export default class WaypointHistory {
   protected goBack(): void {
     this.router.navigate(['/waypoint/search-waypoint']);
   }
+  protected visitDetail(id: string):void{
+    this.router.navigate(['/visits',id]);
+  }
 
   // ---- helpers de formato ----
 

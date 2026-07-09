@@ -42,7 +42,17 @@ const BORDER_CLASS: Record<VisitStatus, string> = {
 
 @Component({
   selector: 'app-visit',
-  imports: [DatePipe, NgClass, RouterLink, RtButton, RtBadge, RtCard, RtSkeleton, LucideAngularModule, Filter],
+  imports: [
+    DatePipe,
+    NgClass,
+    RouterLink,
+    RtButton,
+    RtBadge,
+    RtCard,
+    RtSkeleton,
+    LucideAngularModule,
+    Filter,
+  ],
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   templateUrl: './visit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +80,12 @@ export default class VisitHistory {
   // #region State
 
   protected readonly filterOpen = signal(false);
-  readonly #activeFilter = signal<ActivityFilter | null>(null);
+  readonly #activeFilter = signal<ActivityFilter | null>({
+    specificDate: new Date().toISOString().split('T')[0], // hoy
+    dateRange: null,
+    collaborator: null,
+    visitStatus: null,
+  });
 
   // #endregion
 
@@ -132,12 +147,27 @@ export default class VisitHistory {
 
   #buildVisitFilters(filter: ActivityFilter | null): VisitFilters {
     if (!filter) return {};
-    const { fromDate, toDate } = this.#resolveDateRange(filter.dateRange?.value ?? '');
+
+    let fromDate = '';
+    let toDate = '';
+
+    // Prioridad: fecha específica > rango (Opción A, excluyentes)
+    if (filter.specificDate) {
+      fromDate = filter.specificDate;
+      toDate = filter.specificDate; // mismo día: inicio y fin
+    } else if (filter.dateRange?.value) {
+      const range = this.#resolveDateRange(filter.dateRange.value);
+      fromDate = range.fromDate;
+      toDate = range.toDate;
+    }
+
     return {
       ...(filter.visitStatus?.value &&
         filter.visitStatus.value !== 'all' && { status: filter.visitStatus.value }),
       ...(fromDate && { fromDate }),
       ...(toDate && { toDate }),
+      ...(filter.collaborator?.value &&
+        filter.collaborator.value !== 'all' && { userTenantId: filter.collaborator.value }),
     };
   }
 
@@ -156,6 +186,7 @@ export default class VisitHistory {
 
   #resolveDateLabel(filter: ActivityFilter | null): string {
     if (!filter) return 'Todos';
+    if (filter.specificDate) return filter.specificDate; // o formatéala bonito
     const labels: Record<string, string> = {
       last7: 'Últimos 7 días',
       last30: 'Últimos 30 días',
@@ -164,6 +195,19 @@ export default class VisitHistory {
     };
     return labels[filter.dateRange?.value ?? ''] ?? 'Todos';
   }
+  protected readonly activeFilterChips = computed<string[]>(() => {
+    const filter = this.#activeFilter();
+    if (!filter) return [];
+    const chips: string[] = [];
 
+    if (filter.collaborator?.value && filter.collaborator.value !== 'all') {
+      chips.push(`Colaborador: ${filter.collaborator.label}`);
+    }
+    if (filter.visitStatus?.value && filter.visitStatus.value !== 'all') {
+      chips.push(`Estado: ${filter.visitStatus.label}`);
+    }
+    return chips;
+  });
+  protected readonly activeFilterValue = computed(() => this.#activeFilter());
   // #endregion
 }

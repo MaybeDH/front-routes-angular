@@ -10,6 +10,7 @@ export interface VisitFilters {
   status?: string;
   fromDate?: string;
   toDate?: string;
+  userTenantId?: string;
 }
 const baseUrl = `${environment.baseUrl}/visit`;
 
@@ -24,6 +25,7 @@ export class VisitService {
           ...(filters.status && { status: filters.status }),
           ...(filters.fromDate && { fromDate: filters.fromDate }),
           ...(filters.toDate && { toDate: filters.toDate }),
+          ...(filters.userTenantId && { userTenantId: filters.userTenantId }),
         },
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })
