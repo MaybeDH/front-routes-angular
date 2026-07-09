@@ -111,6 +111,40 @@
       />
     </div>
 
+    <!-- Ventana de entrega -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md my-rt-lg"
+    >
+      Ventana de entrega
+      <span
+        class="ml-2 text-rt-xs font-rt-normal normal-case tracking-normal px-1.5 py-0.5 rounded border border-(--rt-border-light) rt-text-muted"
+      >
+        opcional
+      </span>
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-rt-md">
+      <rt-input
+        label="Desde"
+        type="time"
+        [formField]="waypointForm.defaultDeliveryWindowStart"
+        [error]="
+          waypointForm.defaultDeliveryWindowStart().touched() &&
+          !waypointForm.defaultDeliveryWindowStart().valid()
+        "
+        [errorMessage]="waypointForm.defaultDeliveryWindowStart().errors()[0]?.message ?? ''"
+      />
+      <rt-input
+        label="Hasta"
+        type="time"
+        [formField]="waypointForm.defaultDeliveryWindowEnd"
+        [error]="
+          waypointForm.defaultDeliveryWindowEnd().touched() &&
+          !waypointForm.defaultDeliveryWindowEnd().valid()
+        "
+        [errorMessage]="waypointForm.defaultDeliveryWindowEnd().errors()[0]?.message ?? ''"
+      />
+    </div>
+
     <!-- Acciones -->
     <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg">
       <rt-button type="submit" variant="primary">

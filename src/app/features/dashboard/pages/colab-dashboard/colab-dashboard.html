@@ -140,6 +140,13 @@
                   <p class="text-sm font-medium truncate">{{ stop.waypoint.name }}</p>
                   <p class="text-xs rt-text-muted truncate">{{ stop.waypoint.address }}</p>
 
+                  <!-- Ventana de entrega programada, si existe -->
+                  @if (stop.deliveryWindowStart && stop.deliveryWindowEnd) {
+                    <p class="text-xs rt-text-muted truncate">
+                      Entrega: {{ stop.deliveryWindowStart }}–{{ stop.deliveryWindowEnd }}
+                    </p>
+                  }
+
                   <!-- Razón de fallo si existe -->
                   @if (stop.status === 'alert' && stop.visit?.failureReason) {
                     <p class="text-xs text-red-500 truncate">{{ stop.visit?.failureReason }}</p>

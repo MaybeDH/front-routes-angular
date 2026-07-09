@@ -1,4 +1,4 @@
-import { VisitStatus } from "../../../visit/visit.model";
+import { VisitStatus } from '../../../visit/visit.model';
 
 export interface ExecuteSessionVisit {
   localId: string;
@@ -9,7 +9,7 @@ export interface ExecuteSessionVisit {
 }
 
 export interface ExecuteSessionStop {
-  id: string;           // executionStopId
+  id: string; // executionStopId
   stopOrder: number;
   waypointId: string;
   name: string;
@@ -19,6 +19,8 @@ export interface ExecuteSessionStop {
   latitude: number;
   /** Longitud extraída del GeoJSON por el backend */
   longitude: number;
+  deliveryWindowStart: string | null;
+  deliveryWindowEnd: string | null;
   /** null = parada no visitada aún */
   visit: ExecuteSessionVisit | null;
 }

@@ -18,6 +18,8 @@ export interface Waypoint {
   notes: string;
   visitCount?: number;
   lastVisitAt?: string | null;
+  defaultDeliveryWindowStart?: string | null;
+  defaultDeliveryWindowEnd?: string | null;
 }
 
 export interface Location {

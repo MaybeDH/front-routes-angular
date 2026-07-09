@@ -23,6 +23,7 @@ import {
 import { ToastService } from '../../../../core/services/toast.service';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
+import { validateTimeWindow } from '../../../../shared/validators/time-window.validator';
 
 @Component({
   selector: 'waypoint-page',
@@ -69,6 +70,8 @@ export default class Waypoint {
     zone: '',
     visitFrequency: VisitFrequency.Daily,
     notes: '',
+    defaultDeliveryWindowStart: '',
+    defaultDeliveryWindowEnd: '',
   });
 
   protected waypointForm = form(this.model, (path) => {
@@ -83,6 +86,7 @@ export default class Waypoint {
     pattern(path.contactPhone, /^\+591\s?[2-9]\d{7}$/, {
       message: 'Formato inválido. Ej: +591 71234567',
     });
+    validateTimeWindow(path.defaultDeliveryWindowStart, path.defaultDeliveryWindowEnd);
   });
 
   protected waypointResource = rxResource({
@@ -106,6 +110,8 @@ export default class Waypoint {
               zone: waypoint.zone ?? '',
               visitFrequency: waypoint.visitFrequency as VisitFrequency,
               notes: waypoint.notes ?? '',
+              defaultDeliveryWindowStart: waypoint.defaultDeliveryWindowStart ?? '',
+              defaultDeliveryWindowEnd: waypoint.defaultDeliveryWindowEnd ?? '',
             });
           },
           error: () => this.goBack(),
@@ -153,6 +159,8 @@ export default class Waypoint {
     f.zone().markAsTouched();
     f.visitFrequency().markAsTouched();
     f.notes().markAsTouched();
+    f.defaultDeliveryWindowStart().markAsTouched();
+    f.defaultDeliveryWindowEnd().markAsTouched();
     this.cdr.markForCheck();
   }
 
@@ -168,6 +176,11 @@ export default class Waypoint {
       ...(data.zone && { zone: data.zone }),
       ...(data.visitFrequency && { visitFrequency: data.visitFrequency }),
       ...(data.notes && { notes: data.notes }),
+      ...(data.defaultDeliveryWindowStart &&
+        data.defaultDeliveryWindowEnd && {
+          defaultDeliveryWindowStart: data.defaultDeliveryWindowStart,
+          defaultDeliveryWindowEnd: data.defaultDeliveryWindowEnd,
+        }),
     };
   }
   private saveWaypoint() {

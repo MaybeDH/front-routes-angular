@@ -10,4 +10,6 @@ export interface CreateWaypointDto {
   zone?: string;
   visitFrequency?: VisitFrequency;
   notes?: string;
+  defaultDeliveryWindowStart?: string | null;
+  defaultDeliveryWindowEnd?: string | null;
 }

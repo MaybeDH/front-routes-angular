@@ -9,6 +9,8 @@ export interface RouteTemplateStopResponse {
   stopOrder: number;
   estimatedArrival: number;
   notes: string | null;
+  deliveryWindowStart: string | null;
+  deliveryWindowEnd: string | null;
   waypoint: RouteTemplateStopWaypointResponse;
 }
 

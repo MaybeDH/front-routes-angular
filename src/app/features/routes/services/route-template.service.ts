@@ -10,6 +10,8 @@ import {
   Stop,
 } from '../models/route-template/dtos/response/route-template-by-id.response';
 import { CreateRouteTemplateDto } from '../models/route-template/dtos/request/create-route-template.dto';
+import { StopWindowDto } from '../models/route-template/dtos/request/stop-window.dto';
+import { AddRouteTemplateStopsDto } from '../models/route-template/dtos/request/add-route-template-stops.dto';
 import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
 import { RouteTemplateLiteResponse } from '../models/route-template/dtos/response/route-template-lite.response';
 import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
@@ -101,12 +103,12 @@ export class RouteTemplateService {
   public addRouteTemplateStops(
     routeTemplateId: string,
     waypointIds: string[],
+    stopWindows?: StopWindowDto[],
   ): Observable<ApiSuccessResponse<{ id: string }>> {
+    const body: AddRouteTemplateStopsDto = { waypointIds, ...(stopWindows && { stopWindows }) };
     return this.http.post<ApiSuccessResponse<{ id: string }>>(
       `${baseUrl}/${routeTemplateId}/stops`,
-      {
-        waypointIds,
-      },
+      body,
     );
   }
 

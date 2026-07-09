@@ -25,6 +25,8 @@ export interface Stop {
   stopOrder: number;
   estimatedArrival: number;
   notes: null;
+  deliveryWindowStart: string | null;
+  deliveryWindowEnd: string | null;
   waypoint: Waypoint;
 }
 
