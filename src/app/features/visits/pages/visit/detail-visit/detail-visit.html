@@ -201,7 +201,7 @@
               <p class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">
                 Distancia
               </p>
-              <p class="text-sm font-bold">{{ data.distanceCalculatedMeters.toFixed(1) }} m</p>
+              <p class="text-sm font-bold">{{ data.distanceCalculatedMeters | distance }}</p>
             </div>
             <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
               <p class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">
@@ -251,7 +251,18 @@
         </div>
 
         <!-- Notas -->
-        <div class="p-4 flex-1">
+        @if (data.failureReason) {
+          <div class="p-4 flex-1">
+            <div class="flex items-center gap-2 mb-2">
+              <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
+              <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Motivo</p>
+            </div>
+            <p class="text-sm rt-text-muted leading-relaxed">
+              {{ data.failureReason || 'Sin motivo registrado' }}
+            </p>
+          </div>
+        }
+        <!-- <div class="p-4  flex-1">
           <div class="flex items-center gap-2 mb-2">
             <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
             <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Notas</p>
@@ -259,15 +270,14 @@
           <p class="text-sm rt-text-muted leading-relaxed">
             {{ data.notes || 'Sin notas registradas.' }}
           </p>
-        </div>
-
+        </div> -->
         <!-- Acciones -->
-        <div class="p-4">
+        <!-- <div class="p-4">
           <rt-button variant="secondary" class="w-full" (click)="onDownloadReport()">
             <lucide-angular [img]="Download" [size]="15" />
             Generar Reporte
           </rt-button>
-        </div>
+        </div> -->
       </div>
     </div>
   }

@@ -6,11 +6,11 @@ import {
   MapOptions,
 } from '../../../../../../../../shared/components/maps/map-container/map-container';
 import { DEFAULT_MAP_OPTIONS } from '../../../../../../../../core/constants/map.constants';
-import { OptimizeOrderStop } from '../../../../../../models/route-template/dtos/response/optimize-order.response';
+import { OptimizeOrderStop } from '../../../../../../models/dtos/route-optimized-response.dto';
 
 @Component({
   selector: 'app-optimize-map',
-  imports: [MapContainer, MapContainer],
+  imports: [MapContainer],
   templateUrl: './optimize-map.html',
   styles: [
     `
@@ -98,13 +98,18 @@ export class OptimizeMap {
       if (!prevOnTop) polyline.bringToFront();
       allCoords.push(...coords);
     }
-
-    stops.forEach((stop, i) => {
+    const isProposed = tab === 'proposed';
+    stops.forEach((stop) => {
       const coord: L.LatLngExpression = [stop.latitude, stop.longitude];
       allCoords.push(coord);
-      const color = stop.moved ? '#16a34a' : '#2563eb';
+
+      // Propuesta: número = newOrder, color según moved (verde si se movió, azul si no).
+      // Previa: número = currentOrder, color neutro (referencia, sin señal de comparación).
+      const number = isProposed ? stop.newOrder : stop.currentOrder;
+      const color = isProposed ? (stop.moved ? '#16a34a' : '#2563eb') : '#94a3b8';
+
       const marker = L.marker(coord, {
-        icon: this.buildNumberedIcon(stop.newOrder, color),
+        icon: this.buildNumberedIcon(number, color),
         zIndexOffset: 100,
       })
         .bindTooltip(`${stop.name}`, { direction: 'top', offset: [0, -18] })

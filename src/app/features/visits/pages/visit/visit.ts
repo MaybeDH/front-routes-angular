@@ -18,7 +18,11 @@ import {
   ChevronRight,
 } from 'lucide-angular';
 import { CloudCheck } from 'lucide-angular/src/icons';
-import { ActivityFilter, Filter } from '../../components/filter/filter';
+import {
+  ActivityFilter,
+  Filter,
+  createDefaultActivityFilter,
+} from '../../components/filter/filter';
 import { VisitFilters, VisitService } from '../../service/visit.service';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -61,7 +65,6 @@ export default class VisitHistory {
   // #region Dependencies
   readonly #visitService = inject(VisitService);
   readonly #toast = inject(ToastService);
-
   // #endregion
 
   // #region Icons
@@ -74,23 +77,14 @@ export default class VisitHistory {
   protected readonly Cloud = Cloud;
   protected readonly SquareChevronDown = SquareChevronDown;
   protected readonly ChevronRight = ChevronRight;
-
   // #endregion
 
   // #region State
-
   protected readonly filterOpen = signal(false);
-  readonly #activeFilter = signal<ActivityFilter | null>({
-    specificDate: new Date().toISOString().split('T')[0], // hoy
-    dateRange: null,
-    collaborator: null,
-    visitStatus: null,
-  });
-
+  readonly #activeFilter = signal<ActivityFilter | null>(createDefaultActivityFilter());
   // #endregion
 
   // #region Resource
-
   protected readonly visitsResource = rxResource<HistoryVisits[], VisitFilters>({
     params: () => this.#buildVisitFilters(this.#activeFilter()),
     stream: ({ params: filters }) =>
@@ -105,21 +99,32 @@ export default class VisitHistory {
         // el error sigue propagándose solo → resource entra en error() limpiamente
       ),
   });
-
   // #endregion
 
   // #region Computed
-
   protected readonly visits = computed(() =>
     this.visitsResource.hasValue() ? (this.visitsResource.value() ?? []) : [],
   );
   protected readonly totalRecords = computed(() => this.visits().length);
   protected readonly selectedDate = computed(() => this.#resolveDateLabel(this.#activeFilter()));
+  protected readonly activeFilterValue = computed(() => this.#activeFilter());
 
+  protected readonly activeFilterChips = computed<string[]>(() => {
+    const filter = this.#activeFilter();
+    if (!filter) return [];
+    const chips: string[] = [];
+
+    if (filter.collaborator?.value && filter.collaborator.value !== 'all') {
+      chips.push(`Colaborador: ${filter.collaborator.label}`);
+    }
+    if (filter.visitStatus?.value && filter.visitStatus.value !== 'all') {
+      chips.push(`Estado: ${filter.visitStatus.label}`);
+    }
+    return chips;
+  });
   // #endregion
 
   // #region Filter handlers
-
   protected onFilterChanged(filter: ActivityFilter): void {
     this.#activeFilter.set(filter);
   }
@@ -128,11 +133,9 @@ export default class VisitHistory {
     this.#activeFilter.set(filter);
     this.filterOpen.set(false);
   }
-
   // #endregion
 
   // #region Status helpers
-
   protected getBorderClass(status: VisitStatus): string {
     return BORDER_CLASS[status] ?? '';
   }
@@ -140,18 +143,16 @@ export default class VisitHistory {
   protected getStatusConfig(status: VisitStatus) {
     return STATUS_CONFIG[status];
   }
-
   // #endregion
 
   // #region Private helpers
-
   #buildVisitFilters(filter: ActivityFilter | null): VisitFilters {
     if (!filter) return {};
 
     let fromDate = '';
     let toDate = '';
 
-    // Prioridad: fecha específica > rango (Opción A, excluyentes)
+    // Prioridad: fecha específica > rango (excluyentes)
     if (filter.specificDate) {
       fromDate = filter.specificDate;
       toDate = filter.specificDate; // mismo día: inicio y fin
@@ -172,17 +173,20 @@ export default class VisitHistory {
   }
 
   #resolveDateRange(dateRange: string): { fromDate: string; toDate: string } {
-    const today = new Date();
-    const toDate = today.toISOString().split('T')[0];
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-    const daysMap: Record<string, number> = { last7: 7, last30: 30, last90: 90 };
-    const days = daysMap[dateRange];
-    if (!days) return { fromDate: '', toDate: '' };
+  const today = new Date();
+  const toDate = fmt(today);
 
-    const from = new Date(today);
-    from.setDate(today.getDate() - days);
-    return { fromDate: from.toISOString().split('T')[0], toDate };
-  }
+  const daysMap: Record<string, number> = { last7: 7, last30: 30, last90: 90 };
+  const days = daysMap[dateRange];
+  if (!days) return { fromDate: '', toDate: '' };
+
+  const from = new Date(today);
+  from.setDate(today.getDate() - days);
+  return { fromDate: fmt(from), toDate };
+}
 
   #resolveDateLabel(filter: ActivityFilter | null): string {
     if (!filter) return 'Todos';
@@ -195,19 +199,5 @@ export default class VisitHistory {
     };
     return labels[filter.dateRange?.value ?? ''] ?? 'Todos';
   }
-  protected readonly activeFilterChips = computed<string[]>(() => {
-    const filter = this.#activeFilter();
-    if (!filter) return [];
-    const chips: string[] = [];
-
-    if (filter.collaborator?.value && filter.collaborator.value !== 'all') {
-      chips.push(`Colaborador: ${filter.collaborator.label}`);
-    }
-    if (filter.visitStatus?.value && filter.visitStatus.value !== 'all') {
-      chips.push(`Estado: ${filter.visitStatus.label}`);
-    }
-    return chips;
-  });
-  protected readonly activeFilterValue = computed(() => this.#activeFilter());
   // #endregion
 }

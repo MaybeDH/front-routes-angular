@@ -15,8 +15,8 @@ import { AddRouteTemplateStopsDto } from '../models/route-template/dtos/request/
 import { AvailableWaypoint } from '../models/dtos/available-waypoint.model';
 import { RouteTemplateLiteResponse } from '../models/route-template/dtos/response/route-template-lite.response';
 import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
-import { OptimizeOrderResponse } from '../models/route-template/dtos/response/optimize-order.response';
 import { ConfirmOptimizationResponse } from '../models/route-template/dtos/response/confirm-optimization.response';
+import { OptimizeOrderResponse } from '../models/dtos/route-optimized-response.dto';
 
 const baseUrl = `${environment.baseUrl}/route-templates`;
 

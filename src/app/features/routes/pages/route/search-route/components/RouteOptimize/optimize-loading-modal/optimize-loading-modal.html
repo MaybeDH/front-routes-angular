@@ -73,7 +73,8 @@
   </div>
 
   <!-- Footer -->
-  <rt-button variant="primary" size="md" type="button" (click)="close()">
+  <!-- Footer -->
+  <rt-button variant="primary" size="md" type="button" [disabled]="!done()" (click)="close()">
     Ver propuesta →
   </rt-button>
 </div>

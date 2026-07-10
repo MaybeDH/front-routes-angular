@@ -27,6 +27,7 @@ import { AuditMap } from '../../../models/request/audit-map';
 import { VisitAuditMap } from '../../../components/visit-audit-map/visit-audit-map';
 import { RtSkeleton } from '../../../../../shared/components/rt-skeleton/rt-skeleton';
 import { visitStatusConfig } from '../../../models/visit-status';
+import { DistancePipe } from '../../../../../shared/pipes/distance.pipe';
 
 interface ValidationCheck {
   title: string;
@@ -38,7 +39,7 @@ interface ValidationCheck {
 
 @Component({
   selector: 'app-detail-visit',
-  imports: [DatePipe, NgClass, LucideAngularModule, RtButton, VisitAuditMap, RtSkeleton],
+  imports: [DatePipe, NgClass, LucideAngularModule, RtButton, VisitAuditMap, RtSkeleton, DistancePipe],
   templateUrl: './detail-visit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },

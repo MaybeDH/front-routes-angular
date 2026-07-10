@@ -349,20 +349,19 @@ export class ExecutionStore implements OnDestroy {
       source: 'manual',
     };
 
-    this.skippedStopIds.update((set) => {
-      const next = new Set(set);
-      next.add(stop.id);
-      return next;
-    });
+    this.skippedStopIds.update((set) => new Set(set).add(stop.id));
 
-    this.currentVisitLocalId.set(dto.localId);
-    this.stopPhase.set('arrived');
+
     this.statusSelectorState.set('hidden');
     this.failureReasonDraft.set('');
-    this.departureReady.set(true);
-    this.countdownSecondsLeft.set(0);
-    this._pendingArrivalTs = null;
-    this._persistArrival(dto, () => this._finalizeCurrentVisit());
+    this.currentVisitLocalId.set(null);
+    this.stopPhase.set('moving');
+    // this.departureReady.set(true);
+    // this.countdownSecondsLeft.set(0);
+    // this._pendingArrivalTs = null;
+    // this._persistArrival(dto, () => this._finalizeCurrentVisit());
+    this.advanceStop();
+    this._persistArrival(dto, () =>{});
   }
 
   // ── Detección automática (diferida) ────────────────────────────────────────

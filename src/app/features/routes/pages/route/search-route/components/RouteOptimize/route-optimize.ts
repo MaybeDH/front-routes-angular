@@ -22,24 +22,20 @@ import {
   Route,
   RouteIcon,
   Sparkles,
-  TrendingDown,
   X,
 } from 'lucide-angular';
 
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
-import {
-  OptimizeOrderResponse,
-  OptimizeOrderStop,
-} from '../../../../../models/route-template/dtos/response/optimize-order.response';
+
 import { RouteTemplateService } from '../../../../../services/route-template.service';
 import { OptimizeLoadingModal } from './optimize-loading-modal/optimize-loading-modal';
 import { OptimizeMap } from './optimize-map/optimize-map';
+import { OptimizeOrderResponse, OptimizeOrderStop } from '../../../../../models/dtos/route-optimized-response.dto';
+
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const METERS_TO_KM = 1_000;
-const SECONDS_TO_MINUTES = 60;
 const SUCCESS_REDIRECT_DELAY_MS = 800;
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -68,7 +64,6 @@ export class RouteOptimize {
   protected readonly Route = Route;
   protected readonly RouteIcon = RouteIcon;
   protected readonly Sparkles = Sparkles;
-  protected readonly TrendingDown = TrendingDown;
   protected readonly X = X;
 
   // ── Injections ────────────────────────────────────────────────────────────
@@ -90,15 +85,10 @@ export class RouteOptimize {
 
   // ── Loading orchestration ─────────────────────────────────────────────────
 
-  private readonly loadingStarted = signal(false);
+  protected readonly loadingStarted = signal(false);
   protected readonly loadingDismissed = signal(false);
 
-  // ── Remote data ───────────────────────────────────────────────────────────
-
-  private readonly geometryResource = rxResource({
-    params: () => ({ id: this.routeId() }),
-    stream: ({ params }) => this.templateService.getRouteGeometry(params.id),
-  });
+  // ── Remote data (una sola llamada — trae proposed + previous) ─────────────
 
   private readonly proposalResource = rxResource({
     params: () => ({ id: this.routeId() }),
@@ -107,52 +97,23 @@ export class RouteOptimize {
 
   // ── Derived / computed ────────────────────────────────────────────────────
 
-  protected readonly loading = computed(
-    () => this.geometryResource.isLoading() || this.proposalResource.isLoading(),
+  protected readonly loading = computed(() => this.proposalResource.isLoading());
+
+  private readonly data = computed<OptimizeOrderResponse | null>(
+    () => this.proposalResource.value()?.data ?? null
   );
 
-  /** Normalised proposal: distance in km, duration in minutes. */
-  protected readonly proposal = computed<OptimizeOrderResponse | null>(() => {
-    const raw = this.proposalResource.value()?.data;
-    if (!raw) return null;
-    return {
-      ...raw,
-      distance: +(raw.distance / METERS_TO_KM).toFixed(1),
-      duration: Math.round(raw.duration / SECONDS_TO_MINUTES),
-    };
-  });
-
-  protected readonly currentDistance = computed(
-    () => +((this.geometryResource.value()?.data?.distance ?? 0) / METERS_TO_KM).toFixed(1),
-  );
-
-  protected readonly currentDuration = computed(() =>
-    Math.round((this.geometryResource.value()?.data?.duration ?? 0) / SECONDS_TO_MINUTES),
-  );
-
-  protected readonly savedDistance = computed(
-    () => +(this.currentDistance() - (this.proposal()?.distance ?? 0)).toFixed(1),
-  );
-
-  protected readonly savedDuration = computed(() =>
-    Math.round(this.currentDuration() - (this.proposal()?.duration ?? 0)),
-  );
-
-  protected readonly savingPercent = computed(() => {
-    const cur = this.currentDistance();
-    return cur > 0 ? Math.round((this.savedDistance() / cur) * 100) : 0;
-  });
+  /** Métricas descriptivas de cada ruta (ya normalizadas en el backend). */
+  protected readonly proposed = computed(() => this.data()?.proposed ?? null);
+  protected readonly previous = computed(() => this.data()?.previous ?? null);
 
   /** Stops from the original route, sorted by their current order. */
   protected readonly originalStops = computed(() =>
-    [...(this.proposal()?.stops ?? [])].sort((a, b) => a.currentOrder - b.currentOrder),
+    [...(this.data()?.stops ?? [])].sort((a, b) => a.currentOrder - b.currentOrder),
   );
 
-  protected readonly currentGeometry = computed(
-    () => this.geometryResource.value()?.data?.geometry ?? null,
-  );
-
-  protected readonly proposedGeometry = computed(() => this.proposal()?.geometry ?? null);
+  protected readonly currentGeometry = computed(() => this.previous()?.geometry ?? null);
+  protected readonly proposedGeometry = computed(() => this.proposed()?.geometry ?? null);
 
   // ── Proposed stops (mutable — user can drag-reorder) ──────────────────────
 
@@ -176,10 +137,11 @@ export class RouteOptimize {
 
   constructor() {
     // Populate proposedStops once the proposal arrives.
+    // `moved` ya viene calculado del backend; solo ordenamos por newOrder.
     effect(() => {
-      const proposal = this.proposal();
-      if (!proposal) return;
-      const sorted = [...proposal.stops].sort((a, b) => a.newOrder - b.newOrder);
+      const d = this.data();
+      if (!d) return;
+      const sorted = [...d.stops].sort((a, b) => a.newOrder - b.newOrder);
       this.proposedStops.set(sorted);
       this.optimizedOrder.set(sorted.map((s) => s.stopId));
     });
@@ -190,11 +152,7 @@ export class RouteOptimize {
     });
 
     // Hide the loading modal once loading finishes.
-    effect(() => {
-      if (this.loadingStarted() && !this.loading()) {
-        this.showLoadingModal.set(false);
-      }
-    });
+    
   }
 
   // ── Drag & Drop ───────────────────────────────────────────────────────────
@@ -260,9 +218,9 @@ export class RouteOptimize {
   }
 
   protected resetToOptimized(): void {
-    const proposal = this.proposal();
-    if (!proposal) return;
-    const sorted = [...proposal.stops].sort((a, b) => a.newOrder - b.newOrder);
+    const d = this.data();
+    if (!d) return;
+    const sorted = [...d.stops].sort((a, b) => a.newOrder - b.newOrder);
     this.proposedStops.set(sorted);
   }
 

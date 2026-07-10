@@ -21,12 +21,31 @@ export interface SelectOption {
 }
 
 export interface ActivityFilter {
-  specificDate: string | null; // nuevo: fecha exacta (yyyy-MM-dd)
+  specificDate: string | null; // fecha exacta (yyyy-MM-dd)
   dateRange: SelectOption | null;
   collaborator: SelectOption | null;
   visitStatus: SelectOption | null;
 }
 //#endregion TYPES
+
+//#region SHARED CONSTANTS
+export const DATE_RANGE_OPTIONS: SelectOption[] = [
+  { value: 'last7', label: 'Últimos 7 días' },
+  { value: 'last30', label: 'Últimos 30 días' },
+  { value: 'last90', label: 'Últimos 90 días' },
+  { value: 'custom', label: 'Personalizado' },
+];
+
+/** Única fuente de verdad para el filtro por defecto (lo comparten padre e hijo). */
+export function createDefaultActivityFilter(): ActivityFilter {
+  return {
+    specificDate: null,
+    dateRange: DATE_RANGE_OPTIONS[0], // "Últimos 7 días" por defecto
+    collaborator: null,
+    visitStatus: null,
+  };
+}
+//#endregion SHARED CONSTANTS
 
 @Component({
   selector: 'app-filter',
@@ -36,23 +55,21 @@ export interface ActivityFilter {
 })
 export class Filter {
   private readonly userService = inject(UserService);
+
   //#region ICONS
   protected readonly FileText = FileText;
   protected readonly X = X;
   //#endregion ICONS
+
   readonly initialFilter = input<ActivityFilter | null>(null);
+
   //#region OUTPUTS
   readonly filterChanged = output<ActivityFilter>();
   readonly generateReport = output<ActivityFilter>();
   //#endregion OUTPUTS
 
   //#region OPTIONS
-  protected readonly dateRangeOptions: SelectOption[] = [
-    { value: 'last7', label: 'Últimos 7 días' },
-    { value: 'last30', label: 'Últimos 30 días' },
-    { value: 'last90', label: 'Últimos 90 días' },
-    { value: 'custom', label: 'Personalizado' },
-  ];
+  protected readonly dateRangeOptions = DATE_RANGE_OPTIONS;
 
   private readonly collaboratorsResource = rxResource({
     stream: () => this.userService.getCollaborators(),
@@ -71,26 +88,17 @@ export class Filter {
 
   protected readonly visitStatusOptions: SelectOption[] = [
     { value: 'all', label: 'Todos los estados' },
-    { value: 'completed', label: 'Exitosa' },
-    { value: 'failed_closed', label: 'Fallida' },
-    { value: 'failed_other', label: 'Fallida por otra razon' },
-    { value: 'skipped', label: 'Omitida (salto)' },
+    { value: 'completed', label: 'Completada' },
+    { value: 'failed_closed', label: 'No completa: cerrada' },
+    { value: 'failed_other', label: 'Fallida por otro motivo' },
+    { value: 'skipped', label: 'Omitida' },
   ];
   //#endregion OPTIONS
-  #today(): string {
-    return new Date().toISOString().split('T')[0];
-  }
+
   //#region STATE
-  protected filter: ActivityFilter = this.#defaultFilter();
-  #defaultFilter(): ActivityFilter {
-    return {
-      specificDate: this.#today(),
-      dateRange: null,
-      collaborator: null,
-      visitStatus: null,
-    };
-  }
+  protected filter: ActivityFilter = createDefaultActivityFilter();
   //#endregion STATE
+
   constructor() {
     // Rehidrata el estado interno cuando el padre pasa un filtro activo
     effect(() => {
@@ -103,15 +111,15 @@ export class Filter {
 
   //#region HANDLERS
   protected clearFilters(): void {
-    this.filter = {
-      specificDate: null,
-      dateRange: null,
-      collaborator: null,
-      visitStatus: null,
-    };
-    this.onFilterChange();
-  }
-  //#region HANDLERS
+  this.filter = {
+    specificDate: null,
+    dateRange: null,        // ← ahora sí, sin rango
+    collaborator: null,
+    visitStatus: null,
+  };
+  this.onFilterChange();
+}
+
   protected onFilterChange(): void {
     this.filterChanged.emit({ ...this.filter });
   }
@@ -119,6 +127,7 @@ export class Filter {
   protected onGenerateReport(): void {
     this.generateReport.emit({ ...this.filter });
   }
+
   protected onSpecificDateChange(): void {
     if (this.filter.specificDate) {
       this.filter.dateRange = null;

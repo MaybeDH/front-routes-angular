@@ -5,7 +5,10 @@
       class="fixed inset-0 z-9999 flex items-center justify-center bg-black/40 p-rt-md"
       style="isolation: isolate"
     >
-      <app-optimize-loading-modal (closed)="dismissLoading()" />
+      <app-optimize-loading-modal
+        [done]="loadingStarted() && !loading()"
+        (closed)="dismissLoading()"
+      />
     </div>
   }
 
@@ -21,14 +24,10 @@
       <h1 class="text-lg font-bold text-(--rt-text-primary) leading-tight truncate">
         Optimización de paradas
       </h1>
-      @if (proposal()) {
+      @if (proposed()) {
         <p class="text-xs text-(--rt-text-muted) leading-tight">
-          {{ proposedStops().length }} paradas ·
-          <span class="text-rt-success-600 font-medium">
-            −{{ savedDistance() }} km · −{{ formatDuration(savedDuration()) }} · −{{
-              savingPercent()
-            }}%
-          </span>
+          {{ proposedStops().length }} paradas · {{ proposed()!.distanceKm }} km ·
+          {{ formatDuration(proposed()!.drivingMin) }} de conducción
         </p>
       }
     </div>
@@ -42,7 +41,7 @@
         type="button"
         variant="primary"
         size="sm"
-        [disabled]="applying() || applied() || !proposal()"
+        [disabled]="applying() || applied() || !proposed()"
         (click)="apply()"
       >
         @if (applied()) {
@@ -119,65 +118,36 @@
         </button>
       </div>
 
-      <!-- Stats -->
-      @if (proposal()) {
-        <div
-          class="grid grid-cols-3 gap-rt-xs p-rt-sm border-b border-(--rt-border-light) shrink-0"
-        >
-          @if (activeTab() === 'proposed') {
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+      <!-- Stats — dos tarjetas descriptivas, mismo formato en ambas pestañas -->
+      @if (proposed() && previous()) {
+        @let metrics = activeTab() === 'proposed' ? proposed()! : previous()!;
+        <div class="grid grid-cols-2 gap-rt-xs p-rt-sm pb-rt-xs border-b-0 shrink-0">
+          <div
+            class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+          >
+            <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
+            <span class="text-xs font-semibold text-(--rt-text-primary)"
+              >{{ metrics.distanceKm }} km</span
             >
-              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
-              <span class="text-xs font-semibold text-(--rt-text-primary)"
-                >{{ proposal()!.distance }} km</span
-              >
-              <span class="text-[10px] text-(--rt-text-muted)">distancia</span>
-            </div>
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
-            >
-              <lucide-angular [img]="Clock" [size]="12" class="text-(--rt-text-muted)" />
-              <span class="text-xs font-semibold text-(--rt-text-primary)">{{
-                formatDuration(proposal()!.duration)
-              }}</span>
-              <span class="text-[10px] text-(--rt-text-muted)">tiempo</span>
-            </div>
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg bg-rt-success-50 border border-rt-success-200"
-            >
-              <lucide-angular [img]="TrendingDown" [size]="12" class="text-rt-success-600" />
-              <span class="text-xs font-semibold text-rt-success-600">−{{ savingPercent() }}%</span>
-              <span class="text-[10px] text-rt-success-600">ahorro</span>
-            </div>
-          } @else {
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
-            >
-              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
-              <span class="text-xs font-semibold text-(--rt-text-primary)"
-                >{{ currentDistance() }} km</span
-              >
-              <span class="text-[10px] text-(--rt-text-muted)">distancia</span>
-            </div>
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
-            >
-              <lucide-angular [img]="Clock" [size]="12" class="text-(--rt-text-muted)" />
-              <span class="text-xs font-semibold text-(--rt-text-primary)">{{
-                formatDuration(currentDuration())
-              }}</span>
-              <span class="text-[10px] text-(--rt-text-muted)">tiempo</span>
-            </div>
-            <div
-              class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
-            >
-              <lucide-angular [img]="Route" [size]="12" class="text-(--rt-text-muted)" />
-              <span class="text-xs font-semibold text-(--rt-text-primary)">actual</span>
-              <span class="text-[10px] text-(--rt-text-muted)">orden</span>
-            </div>
-          }
+            <span class="text-[10px] text-(--rt-text-muted)">distancia de ruta</span>
+          </div>
+          <div
+            class="flex flex-col items-center gap-0.5 py-rt-xs px-rt-sm rounded-rt-lg rt-bg-surface-secondary border border-(--rt-border-light)"
+          >
+            <lucide-angular [img]="Clock" [size]="12" class="text-(--rt-text-muted)" />
+            <span class="text-xs font-semibold text-(--rt-text-primary)">{{
+              formatDuration(metrics.drivingMin)
+            }}</span>
+            <span class="text-[10px] text-(--rt-text-muted) text-center leading-tight">
+              tiempo de conducción
+            </span>
+          </div>
         </div>
+        <p
+          class="text-[10px] text-(--rt-text-disabled) text-center px-rt-sm pb-rt-sm leading-tight border-b border-(--rt-border-light)"
+        >
+          El tiempo es solo de conducción; no incluye el tiempo de cada visita.
+        </p>
       }
 
       <!-- Lista propuesta — draggable -->
@@ -259,12 +229,11 @@
               size="sm"
               class="w-full justify-center"
               (click)="resetToOptimized()"
-              [disabled]="true"
             >
               <lucide-angular [img]="Sparkles" [size]="13" />
               Volver al orden optimizado
             </rt-button>
-            <rt-button
+            <!-- <rt-button
               type="button"
               variant="secondary"
               size="sm"
@@ -274,7 +243,7 @@
             >
               <lucide-angular [img]="Route" [size]="13" />
               Recalcular ruta en mapa
-            </rt-button>
+            </rt-button> -->
           }
         </div>
       }
