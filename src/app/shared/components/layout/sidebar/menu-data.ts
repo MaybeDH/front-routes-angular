@@ -26,8 +26,8 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Puntos de venta', icon:MapPinHouse, route: 'waypoint/search-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
-  { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },
-  { label: 'Showcase', icon: Palette, route: 'showcase' },
+  // { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },
+  // { label: 'Showcase', icon: Palette, route: 'showcase' },
 ];
 export const MENU_ITEMS_FOOTER: MenuItem[] = [
   { label: 'Configuracion', icon: Settings, route: 'settings' },

@@ -16,6 +16,7 @@ export class SettingsGeneral {
   private readonly visitSettingsResource = rxResource<any, void>({
     stream: () => this.tenantSettingsService.getVisitSettings(),
   });
+
   readonly DetectionMode = DetectionMode;
 
   settings = linkedSignal<TenantVisitSettings | undefined>(
@@ -40,6 +41,7 @@ export class SettingsGeneral {
     this.settings.update((s) => (s ? { ...s, gpsThrottleSeconds: value } : s));
     this.isDirty.set(true);
   }
+
   updateDetectionMode(mode: DetectionMode): void {
     this.settings.update((s) => (s ? { ...s, detectionMode: mode } : s));
     this.isDirty.set(true);
@@ -53,7 +55,7 @@ export class SettingsGeneral {
     this.errorMessage.set(null);
 
     this.tenantSettingsService.upateSettings(body).subscribe({
-      // ← typo en tu servicio, cámbialo allá
+      // ← typo en tu servicio, cámbialo allá (updateSettings)
       next: () => {
         this.isDirty.set(false);
         this.isSaving.set(false);
@@ -74,5 +76,20 @@ export class SettingsGeneral {
   get radiusCircleSize(): number {
     const r = this.settings()?.validationRadiusMeters ?? 50;
     return 40 + ((r - 10) / 190) * 100;
+  }
+  readonly visitMinutePresets = [1, 3, 5, 10, 15, 30];
+
+  updateMinimumVisitMinutes(value: number): void {
+    const clamped = Math.max(1, Math.min(60, value || 1));
+    this.settings.update((s) => (s ? { ...s, minimumVisitMinutes: clamped } : s));
+    this.isDirty.set(true);
+  }
+
+  incrementMinutes(): void {
+    this.updateMinimumVisitMinutes((this.settings()?.minimumVisitMinutes ?? 0) + 1);
+  }
+
+  decrementMinutes(): void {
+    this.updateMinimumVisitMinutes((this.settings()?.minimumVisitMinutes ?? 2) - 1);
   }
 }

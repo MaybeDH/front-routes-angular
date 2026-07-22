@@ -51,10 +51,6 @@ export const routes: Routes = [
         loadChildren: () => import('./features/visits/visits.routes').then((m) => m.visitsRoutes),
       },
       {
-        path: 'claims',
-        loadChildren: () => import('./features/claims/claims.routes').then((m) => m.claimsRoutes),
-      },
-      {
         path: 'reports',
         loadChildren: () =>
           import('./features/reports/reports.routes').then((m) => m.reportsRoutes),

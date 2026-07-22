@@ -2,7 +2,11 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ApiPaginatedResponse, ApiSuccessResponse } from '../../../models/api-response.model';
+import {
+  ApiPaginatedResponse,
+  ApiSuccessResponse,
+  PaginatedData,
+} from '../../../models/api-response.model';
 
 import { DashboardSumary } from '../models/response/dashboard-sumary';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
@@ -11,6 +15,8 @@ import { ActivityFeedItem } from '../models/response/activity-feed';
 import { KpiFilters } from '../models/request/kpi-filters';
 import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
 import { KpiData } from '../models/response/kpi-data';
+import { VisitFrequency } from '../../../models/enums/visit-frequency.enum';
+import { VisitFrequencyItem } from '../models/response/visit-frecuency-item';
 
 const baseUrl = `${environment.baseUrl}/reports`;
 
@@ -51,6 +57,24 @@ export class ReportsService {
         params: {
           ...(filters.limit && { limit: filters.limit }),
           ...(filters.fromDate && { fromDate: filters.fromDate }),
+        },
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((res) => res.data));
+  }
+  public getVisitFrecuency(filters: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    templateId?: string;
+  }): Observable<PaginatedData<VisitFrequencyItem>> {
+    return this.http
+      .get<ApiPaginatedResponse<VisitFrequencyItem>>(`${baseUrl}/waypoint-frequency`, {
+        params: {
+          page: filters.page ?? 1,
+          limit: filters.limit ?? 10,
+          ...(filters.search && { search: filters.search }),
+          ...(filters.templateId && { templateId: filters.templateId }),
         },
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })

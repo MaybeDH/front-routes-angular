@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, effect, DestroyRef } from '@angular/core';
+import { Component, computed, inject, signal, effect, DestroyRef, HostListener } from '@angular/core';
 import {
   LucideAngularModule,
   RotateCw,
@@ -11,6 +11,8 @@ import {
   Navigation,
   Check,
   MapPin,
+  Info,
+  X,
   LucideIconData,
 } from 'lucide-angular';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
@@ -43,7 +45,26 @@ export class AdminDashboard {
   protected readonly Map = Map;
   protected readonly Clock = Clock;
   protected readonly Calendar = Calendar;
+  protected readonly Info = Info;
+  protected readonly X = X;
   //#endregion Icons
+
+  //#region Aclaraciones (tooltips)
+  // Texto mostrado en el ícono de info de cada KPI / sección.
+  // Basados en la respuesta real del backend (dashboard-summary, activity-feed).
+  protected readonly activeRoutesTooltip =
+    'Rutas con estado "en progreso" en este momento, sin importar cuántas paradas tengan completadas.';
+  protected readonly effectivenessTooltip =
+    'Porcentaje de visitas completadas hoy sobre el total de visitas programadas para hoy. Fórmula: (visitas completadas ÷ total de visitas programadas) × 100.';
+  protected readonly outOfRadiusTooltip =
+    'Visitas registradas fuera del radio permitido del punto de venta asignado.';
+  protected readonly collaboratorsTooltip =
+    'Colaboradores que iniciaron al menos una ruta hoy. No incluye solo inicio de sesión.';
+  protected readonly activityFeedTooltip =
+    'Muestra los eventos más recientes registrados, sin filtrar por día de hoy.';
+  protected readonly mapTooltip =
+    'Última ubicación reportada por cada colaborador a partir de su visita más reciente. No es un rastreo en vivo continuo.';
+  //#endregion Aclaraciones
 
   // ── Encabezado: saludo + fecha + reloj en vivo ────────────────────────────
   // TODO: reemplazar por el nombre real del admin autenticado.
@@ -92,11 +113,60 @@ export class AdminDashboard {
     () => this.summaryResource.value()?.collaborators.activeToday ?? null,
   );
 
-  /** Acción al hacer clic en una tarjeta KPI. Por ahora solo registra en consola. */
+  /** Acción al hacer clic en una tarjeta KPI: abre el modal de detalle. */
   protected onKpiClick(kpi: 'active-routes' | 'effectiveness' | 'alerts' | 'collaborators'): void {
-    // TODO: navegar a la vista correspondiente (agregar aquí la URL / router.navigate).
-    console.log('[KPI click]', kpi);
+    this.selectedKpi.set(kpi);
   }
+
+  protected readonly selectedKpi = signal<
+    'active-routes' | 'effectiveness' | 'alerts' | 'collaborators' | null
+  >(null);
+
+  protected closeKpiModal(): void {
+    this.selectedKpi.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscapeKey(): void {
+    this.closeKpiModal();
+  }
+
+  /** Contenido del modal según el KPI seleccionado. Solo usa datos que el backend ya entrega. */
+  protected readonly kpiModalContent = computed(() => {
+    const kpi = this.selectedKpi();
+    if (!kpi) return null;
+
+    const map: Record<
+      typeof kpi,
+      { title: string; value: string; description: string; hasDetail: boolean }
+    > = {
+      'active-routes': {
+        title: 'Rutas activas',
+        value: `${this.activeRoutes() ?? 0}`,
+        description: this.activeRoutesTooltip,
+        hasDetail: false,
+      },
+      effectiveness: {
+        title: 'Efectividad',
+        value: `${this.effectivenessPercent() ?? 0}%`,
+        description: this.effectivenessTooltip,
+        hasDetail: false,
+      },
+      alerts: {
+        title: 'Alertas',
+        value: `${this.criticalAlerts() ?? 0}`,
+        description: this.outOfRadiusTooltip,
+        hasDetail: false,
+      },
+      collaborators: {
+        title: 'Colaboradores',
+        value: `${this.totalCollaborators() ?? 0}`,
+        description: this.collaboratorsTooltip,
+        hasDetail: false,
+      },
+    };
+    return map[kpi];
+  });
 
   // ── Mapa en vivo ──────────────────────────────────────────────────────────
   protected readonly collaboratorsLiveResource = this.#dashboardService.collaboratorsLiveResource;

@@ -1,0 +1,33 @@
+<rt-card>
+  <div class="mb-3">
+    <p class="rt-text-secondary font-semibold">Frecuencia de visita por punto</p>
+    <p class="rt-text-muted">Visitas reales frente a las planificadas en el período</p>
+  </div>
+
+  @if (sortedItems().length === 0) {
+    <p class="py-6 text-center text-sm text-gray-400">
+      No hay datos de frecuencia para el período seleccionado
+    </p>
+  } @else {
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 text-left text-xs font-normal text-gray-500">
+          <th class="rt-text-primary pb-2 font-bold">Punto de venta</th>
+          <th class="rt-text-primary pb-2 text-right font-bold">Ruta(s)</th>
+          <th class="rt-text-primary pb-2 text-center font-bold">Dias</th>
+          <th class="rt-text-primary pb-2 text-right font-bold">Visitas/Sem</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of sortedItems(); track item.waypointId) {
+          <tr class="border-b border-gray-100 last:border-0">
+            <td class="rt-text-primary py-2">{{ item.waypointName }}</td>
+            <td class="rt-text-primary py-2 text-right tabular-nums">{{ templatesLabel(item) }}</td>
+            <td class="rt-text-muted y-2 text-right tabular-nums">{{ daysLabel(item) }}</td>
+            <td class="py-2 text-right">{{ item.scheduledVisitsPerWeek }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</rt-card>

@@ -8,56 +8,65 @@
       </p>
     </div>
     <div class="flex gap-2 shrink-0">
-      <rt-button variant="ghost" size="sm">
+      <rt-button
+        variant="ghost"
+        size="sm"
+        [disabled]="isExporting() || isLoading()"
+        (click)="exportPdf()"
+      >
         <lucide-angular [img]="FileText" [size]="16" />
-        <span class="hidden sm:inline">Exportar PDF</span>
+        <span class="hidden sm:inline">
+          {{ isExporting() ? 'Generando...' : 'Exportar PDF' }}
+        </span>
       </rt-button>
     </div>
   </div>
 
   <!-- Filtros -->
-  <div
-    class="rt-bg-surface rounded-xl border border-neutral-800 px-4 py-3 flex flex-col sm:flex-row gap-3 items-end overflow-visible"
-  >
-    <div class="flex flex-col gap-1 flex-1">
-      <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider"
-        >Colaborador</label
-      >
-      <rt-select
-        [options]="collaborators()"
-        [value]="selectedCollaborator()"
-        [loading]="collaboratorsResource.isLoading()"
-        optionLabel="fullName"
-        placeholder="Todos"
-        [clearable]="true"
-        [searchable]="true"
-        size="sm"
-        (selectionChange)="selectCollaborator($event.value)"
-      />
-    </div>
+  <rt-card>
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="flex flex-col gap-1 basis-56 grow">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+          Colaborador
+        </label>
+        <rt-select
+          [options]="collaborators()"
+          [value]="selectedCollaborator()"
+          [loading]="collaboratorsResource.isLoading()"
+          optionLabel="fullName"
+          placeholder="Todos"
+          [clearable]="true"
+          [searchable]="true"
+          size="sm"
+          (selectionChange)="selectCollaborator($event.value)"
+        />
+      </div>
 
-    <div class="flex flex-col gap-1 flex-1">
-      <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Desde</label>
-      <input
-        type="date"
-        class="rt-input-base text-sm"
-        [value]="startDate() ?? ''"
-        (change)="setStartDate($event)"
-      />
-    </div>
+      <div class="flex flex-col gap-1 basis-40 grow">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Desde</label>
+        <input
+          type="date"
+          class="rt-input-base text-sm"
+          [value]="startDate() ?? ''"
+          (change)="setStartDate($event)"
+        />
+      </div>
 
-    <div class="flex flex-col gap-1 flex-1">
-      <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Hasta</label>
-      <input
-        type="date"
-        class="rt-input-base text-sm"
-        [value]="endDate() ?? ''"
-        (change)="setEndDate($event)"
-      />
-    </div>
+      <div class="flex flex-col gap-1 basis-40 grow">
+        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Hasta</label>
+        <input
+          type="date"
+          class="rt-input-base text-sm"
+          [value]="endDate() ?? ''"
+          (change)="setEndDate($event)"
+        />
+      </div>
 
-    <rt-button variant="ghost" size="sm" (click)="clearFilters()"> Limpiar </rt-button>
-  </div>
+      <rt-button variant="ghost" size="sm" class="ml-auto" (click)="clearFilters()">
+        Limpiar
+      </rt-button>
+    </div>
+  </rt-card>
 
   <!-- Loading / Error -->
   @if (isLoading()) {
@@ -104,6 +113,7 @@
 
   <!-- KPI Cards -->
   @if (kpisResource.hasValue() && kpis(); as k) {
+    <app-kpi-cards [kpi]="kpisResource.value()" />
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <rt-card class="block">
         <div class="flex flex-col gap-1 px-4 py-4">
@@ -146,7 +156,7 @@
       </rt-card>
     </div>
     @if (kpisResource.hasValue()) {
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <!-- Barras SVG -->
         <rt-card class="block lg:col-span-2">
           <div class="px-4 pt-4 pb-4">
@@ -249,6 +259,46 @@
     }
     <!-- Gráfico de barras + Distribución de fallos -->
   }
+  <div class="flex flex-col gap-3">
+    <!-- Barra de búsqueda de frecuencia -->
+    <div class="flex items-center gap-2">
+      <input
+        type="text"
+        class="rt-input-base text-sm flex-1"
+        placeholder="Buscar punto de venta..."
+        (input)="onFreqSearch($event)"
+      />
+    </div>
 
+    <app-visit-frecuency-table [items]="frequency()" />
+
+    <!-- Paginación -->
+    @if (freqMeta().totalPages > 1) {
+      <div class="flex items-center justify-between text-xs text-neutral-400">
+        <span
+          >{{ freqMeta().total }} puntos · página {{ freqMeta().page }} de
+          {{ freqMeta().totalPages }}</span
+        >
+        <div class="flex gap-2">
+          <rt-button
+            variant="ghost"
+            size="sm"
+            [disabled]="freqMeta().page <= 1"
+            (click)="prevFreqPage()"
+          >
+            Anterior
+          </rt-button>
+          <rt-button
+            variant="ghost"
+            size="sm"
+            [disabled]="freqMeta().page >= freqMeta().totalPages"
+            (click)="nextFreqPage()"
+          >
+            Siguiente
+          </rt-button>
+        </div>
+      </div>
+    }
+  </div>
   <app-visit-proofs-table />
 </section>

@@ -1,0 +1,57 @@
+<section class="flex flex-col gap-4">
+  <div class="flex flex-col gap-3">
+    <p class="text-xs font-medium uppercase tracking-wide text-gray-400">
+      Nivel ruta (ejecuciones)
+    </p>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <rt-card class="block">
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Rutas completadas</span>
+          <span class="text-2xl font-bold">{{ kpi().routes.completed }}</span>
+          <span class="text-xs text-neutral-400">de {{ routesTotal() }} totales</span>
+        </div>
+      </rt-card>
+      <rt-card>
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Rutas canceladas</span>
+          <span class="text-2xl font-bold text-rose-600">{{ kpi().routes.cancelled }}</span>
+          <span class="text-xs text-neutral-400">este período</span>
+        </div>
+      </rt-card>
+      <rt-card>
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Cumplimiento de ruta</span>
+          <span class="text-2xl font-semibold text-emerald-600">{{ routeCompliance() }}%</span>
+          <span class="text-xs text-neutral-400">ejecuciones completadas</span>
+        </div>
+      </rt-card>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-3">
+    <p class="text-xs font-medium uppercase tracking-wide text-gray-400">Nivel visita (paradas)</p>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <rt-card>
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Visitas completadas</span>
+          <span class="text-2xl font-bold">{{ kpi().visits.completed }} </span>
+          <span class="text-xs text-neutral-400">de {{ visitsAttempted() }} intentadas</span>
+        </div>
+      </rt-card>
+      <rt-card>
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Efectividad de visita</span>
+          <span class="text-2xl font-semibold text-emerald-600">{{ visitEffectiveness() }}%</span>
+          <span class="text-xs text-neutral-400">completadas / intentadas</span>
+        </div>
+      </rt-card>
+      <rt-card>
+        <div class="flex flex-col">
+          <span class="text-s tracking-wider text-neutral-400">Visitas omitidas</span>
+          <span class="text-2xl font-semibold text-amber-500">{{ kpi().visits.skipped }} </span>
+          <span class="text-xs text-neutral-400">saltadas por el colaborador</span>
+        </div>
+      </rt-card>
+    </div>
+  </div>
+</section>

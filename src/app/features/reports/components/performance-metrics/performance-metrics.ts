@@ -24,9 +24,13 @@ import {
 } from '../../../../shared/components/rt-progress/rt-progress';
 import { RtSelect } from '../../../../shared/components/rt-select';
 import { VisitProofsTable } from '../visit-proofs-table/visit-proofs-table';
-import { tap } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
+import { KpiCards } from '../kpi-cards/kpi-cards';
+import { VisitFrecuencyTable } from '../visit-frecuency-table/visit-frecuency-table';
+import { VisitFrequencyItem } from '../../models/response/visit-frecuency-item';
+import { PdfExportService } from '../../services/pdf-export.service';
+import { KpiFilters } from '../../models/request/kpi-filters';
 
 // #region Tipos de dominio visual
 
@@ -60,6 +64,8 @@ export interface Incidence {
     RtSelect,
     VisitProofsTable,
     RtSkeleton,
+    KpiCards,
+    VisitFrecuencyTable,
   ],
   templateUrl: './performance-metrics.html',
 })
@@ -71,14 +77,23 @@ export class PerformanceMetrics {
   // #region Services
   private readonly reportsService = inject(ReportsService);
   private readonly userService = inject(UserService);
+  private readonly pdfExportService = inject(PdfExportService);
   readonly #toast = inject(ToastService);
   // #endregion
 
   // #region Signals
+  readonly isExporting = signal(false);
   readonly selectedCollaborator = signal<Collaborator | null>(null);
   readonly startDate = signal<string | null>(null);
   readonly endDate = signal<string | null>(null);
-  // #endregion
+
+// Frecuencia (paginada + filtros propios)
+readonly freqPage = signal(1);
+readonly freqSearch = signal<string>('');
+readonly freqTemplateId = signal<string | null>(null);
+private searchDebounce?: ReturnType<typeof setTimeout>;
+// #endregion
+  
 
   // #region Resources
   readonly collaboratorsResource = rxResource<Collaborator[], void>({
@@ -93,15 +108,39 @@ export class PerformanceMetrics {
     }),
     stream: ({ params }) => this.reportsService.getKpis(params),
   });
+  readonly frequencyResource = rxResource({
+    params: () => ({
+    page: this.freqPage(),
+    limit: 10,
+    search: this.freqSearch() || undefined,
+    templateId: this.freqTemplateId() ?? undefined,
+  }),
+  stream: ({ params }) => this.reportsService.getVisitFrecuency(params),
+  });
   // #endregion
 
   // #region Computeds — dominio
+  readonly frequency = computed<VisitFrequencyItem[]>(() =>
+  this.frequencyResource.hasValue() ? (this.frequencyResource.value()?.items ?? []) : [],
+);
+
+readonly freqMeta = computed(() => {
+  const v = this.frequencyResource.hasValue() ? this.frequencyResource.value() : null;
+  return {
+    page: v?.page ?? 1,
+    totalPages: v?.totalPages ?? 1,
+    total: v?.total ?? 0,
+  };
+});
   readonly collaborators = computed<Collaborator[]>(() =>
     this.collaboratorsResource.hasValue() ? (this.collaboratorsResource.value() ?? []) : [],
   );
 
   readonly isLoading = computed(
-    () => this.kpisResource.isLoading() || this.collaboratorsResource.isLoading(),
+    () =>
+      this.kpisResource.isLoading() ||
+      this.collaboratorsResource.isLoading() ||
+      this.frequencyResource.isLoading(),
   );
 
   readonly kpis = computed(() => {
@@ -259,5 +298,44 @@ export class PerformanceMetrics {
     this.startDate.set(null);
     this.endDate.set(null);
   }
+  onFreqSearch(event: Event): void {
+  const value = (event.target as HTMLInputElement).value;
+  clearTimeout(this.searchDebounce);
+  this.searchDebounce = setTimeout(() => {
+    this.freqPage.set(1);       // reset a página 1 al buscar
+    this.freqSearch.set(value);
+  }, 300);
+}
+
+prevFreqPage(): void {
+  if (this.freqPage() > 1) this.freqPage.update((p) => p - 1);
+}
+
+nextFreqPage(): void {
+  if (this.freqPage() < this.freqMeta().totalPages) this.freqPage.update((p) => p + 1);
+}
+exportPdf(): void {
+  if (this.isExporting()) return; // evita doble click
+
+  this.isExporting.set(true);
+
+  const filters: KpiFilters = {
+    collaboratorId: this.selectedCollaborator()?.userTenantId ?? undefined,
+    startDate: this.startDate() ?? undefined,
+    endDate: this.endDate() ?? undefined,
+  };
+
+  this.pdfExportService.exportKpisPdf(filters).subscribe({
+    next: (blob) => {
+      const stamp = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+      this.pdfExportService.triggerDownload(blob, `reporte-kpis-${stamp}.pdf`);
+      this.isExporting.set(false);
+    },
+    error: () => {
+      this.#toast.error('Error al exportar', 'No se pudo generar el PDF. Intenta nuevamente.');
+      this.isExporting.set(false);
+    },
+  });
+}
   // #endregion
 }
