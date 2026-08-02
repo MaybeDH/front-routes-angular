@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpErrorResponse, HttpContext } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ToastService } from '../services/toast.service';
@@ -9,9 +9,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const skip = req.context.get(SKIP_GLOBAL_ERROR);
-
-      if (!skip) {
+      if (!req.context.get(SKIP_GLOBAL_ERROR) && shouldNotify(req.url, error)) {
         const { title, description } = resolveError(error);
         toast.error(title, description);
       }
@@ -20,6 +18,29 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+/**
+ * Un error de sesión NO es un error de petición. Cuando el token vence,
+ * todas las llamadas en vuelo fallan a la vez; si cada una notificara,
+ * el usuario vería una pila de toasts por algo que es un único evento.
+ * El authInterceptor se encarga de renovar o cerrar sesión, y de avisar
+ * una sola vez.
+ */
+function shouldNotify(url: string, error: HttpErrorResponse): boolean {
+  // 401: lo maneja el authInterceptor (renueva token o cierra sesión).
+  if (error.status === 401) return false;
+
+  // El refresh y el login viajan por HttpClient, así que también pasan
+  // por aquí. Sus fallos ya tienen tratamiento propio: el refresh cierra
+  // sesión, y el login muestra el error en el formulario.
+  if (url.includes('/auth/refresh') || url.includes('/auth/login')) return false;
+
+  // 403 con X-Tenant-Id: membresía revocada. El authInterceptor redirige
+  // al selector de tenant; "Acción no permitida" sería un mensaje engañoso.
+  if (error.status === 403 && error.headers?.has?.('X-Tenant-Id')) return false;
+
+  return true;
+}
 
 function resolveError(error: HttpErrorResponse): { title: string; description?: string } {
   if (error.status === 0) {

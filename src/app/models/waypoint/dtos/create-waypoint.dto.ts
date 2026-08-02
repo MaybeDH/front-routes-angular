@@ -5,6 +5,7 @@ export interface CreateWaypointDto {
   latitude: number;
   longitude: number;
   address?: string;
+  locationConfirmed?: boolean;
   contactName?: string;
   contactPhone?: string;
   zone?: string;

@@ -4,6 +4,7 @@ import {
   ElementRef,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -14,6 +15,7 @@ import { MapContainer } from '../map-container/map-container';
 import { RtButton } from '../../rt-button/rt-button';
 import { LucideAngularModule, ChevronDown, ChevronUp, Info, MapPin, X } from 'lucide-angular';
 import { DecimalPipe } from '@angular/common';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface LatLng {
   lat: number;
@@ -70,6 +72,8 @@ export class LocationPicker {
   protected readonly MapPin = MapPin;
   protected readonly X = X;
 
+  private toast = inject(ToastService);
+
   // ── Estado Leaflet (sin signal: referencias imperativas de la librería) ────
 
   private map: L.Map | null = null;
@@ -113,6 +117,8 @@ export class LocationPicker {
 
   protected saveAndClose(): void {
     this.locationConfirmed.set(true);
+    // toast
+    this.toast.info('Ubicacion seleccionada', 'Se ha seleccionado la ubicacion correctamente');
     this.closeDialog();
   }
 

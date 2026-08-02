@@ -8,22 +8,22 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { form, FormField, required, minLength, validate, pattern } from '@angular/forms/signals';
-import { WaypointService } from '../../services/waypoints.service';
-import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
-import { catchError, map, of, tap } from 'rxjs';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { form, FormField, minLength, pattern, required, validate } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
-import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
 import { ArrowLeft, LucideAngularModule, Save } from 'lucide-angular';
-import {
-  LocationPicker,
-  LatLng,
-} from '../../../../shared/components/maps/location-picker/location-picker';
+import { of, tap } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
+import { VisitFrequency, VisitFrequencyLabel } from '../../../../models/enums/visit-frequency.enum';
+import { CreateWaypointDto } from '../../../../models/waypoint/dtos/create-waypoint.dto';
+import {
+  LatLng,
+  LocationPicker,
+} from '../../../../shared/components/maps/location-picker/location-picker';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 import { validateTimeWindow } from '../../../../shared/validators/time-window.validator';
+import { WaypointService } from '../../services/waypoints.service';
 
 @Component({
   selector: 'waypoint-page',
@@ -35,9 +35,7 @@ import { validateTimeWindow } from '../../../../shared/validators/time-window.va
       display: block;
     }
   `,
-  host: {
-    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
-  },
+  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })
 export default class Waypoint {
   // #region Services
@@ -73,6 +71,43 @@ export default class Waypoint {
     defaultDeliveryWindowStart: '',
     defaultDeliveryWindowEnd: '',
   });
+
+  /** Dirección textual vigente en el momento en que se movió el pin. null = no hay divergencia pendiente. */
+  private readonly addressAtPinMove = signal<string | null>(null);
+
+  /** El usuario tildó explícitamente la casilla de confirmación. */
+  protected readonly locationConfirmed = signal(false);
+  /** Estado (dirección + coordenada) tal como el usuario lo afirmó. null = nunca afirmado. */
+  private readonly verifiedSnapshot = signal<{ address: string; lat: number; lng: number } | null>(
+    null,
+  );
+
+  /** La afirmación sigue vigente solo si nada cambió desde entonces. */
+  protected readonly locationVerified = computed(() => {
+    const s = this.verifiedSnapshot();
+    if (!s) return false;
+    const m = this.model();
+    return s.address.trim() === m.address.trim() && s.lat === m.latitude && s.lng === m.longitude;
+  });
+
+  /** Hay dirección + ubicación, pero sin afirmación vigente. */
+  protected readonly needsVerification = computed(() => {
+    const m = this.model();
+    return (
+      m.address.trim().length > 0 &&
+      m.latitude !== 0 &&
+      m.longitude !== 0 &&
+      !this.locationVerified()
+    );
+  });
+  protected onVerifyChange(checked: boolean): void {
+    if (!checked) {
+      this.verifiedSnapshot.set(null);
+      return;
+    }
+    const m = this.model();
+    this.verifiedSnapshot.set({ address: m.address, lat: m.latitude, lng: m.longitude });
+  }
 
   protected waypointForm = form(this.model, (path) => {
     required(path.name, { message: 'Nombre es requerido' });
@@ -113,6 +148,13 @@ export default class Waypoint {
               defaultDeliveryWindowStart: waypoint.defaultDeliveryWindowStart ?? '',
               defaultDeliveryWindowEnd: waypoint.defaultDeliveryWindowEnd ?? '',
             });
+            if (waypoint.locationConfirmed && waypoint.address?.trim()) {
+              this.verifiedSnapshot.set({
+                address: waypoint.address,
+                lat: waypoint.location.coordinates[1],
+                lng: waypoint.location.coordinates[0],
+              });
+            }
           },
           error: () => this.goBack(),
         }),
@@ -126,17 +168,35 @@ export default class Waypoint {
   });
 
   protected onLocationSelected(loc: LatLng): void {
+    const prev = this.model();
+    const hadLocation = prev.latitude !== 0 && prev.longitude !== 0;
+    const moved = hadLocation && (prev.latitude !== loc.lat || prev.longitude !== loc.lng);
+
     this.model.update((c) => ({ ...c, latitude: loc.lat, longitude: loc.lng }));
+
+    if (moved && prev.address.trim().length > 0) {
+      this.addressAtPinMove.set(prev.address);
+      this.locationConfirmed.set(false);
+    }
   }
 
   protected onLocationCleared(): void {
     this.model.update((c) => ({ ...c, latitude: 0, longitude: 0 }));
+    this.addressAtPinMove.set(null);
+    this.locationConfirmed.set(false);
   }
 
   protected onSubmit(event: Event) {
     event.preventDefault();
     this.markAllFieldsAsTouched();
     if (this.waypointForm().invalid()) return;
+    if (this.needsVerification()) {
+      this.toast.error(
+        'Verifica la dirección',
+        'Confirma que la dirección escrita corresponde a la ubicación marcada en el mapa.',
+      );
+      return;
+    }
     const waypointId = this.waypointId();
 
     if (!waypointId || waypointId === '0') {
@@ -170,7 +230,8 @@ export default class Waypoint {
       name: data.name,
       latitude: Number(Number(data.latitude).toFixed(8)),
       longitude: Number(Number(data.longitude).toFixed(8)),
-      ...(data.address && { address: data.address }),
+      // ...(data.address && { address: data.address }),
+      ...(data.address?.trim() && { locationConfirmed: this.locationVerified() }),
       ...(data.contactName && { contactName: data.contactName }),
       ...(data.contactPhone && { contactPhone: data.contactPhone }),
       ...(data.zone && { zone: data.zone }),

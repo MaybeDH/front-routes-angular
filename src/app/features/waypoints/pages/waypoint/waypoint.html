@@ -80,6 +80,22 @@
       (locationSelected)="onLocationSelected($event)"
       (locationCleared)="onLocationCleared()"
     />
+    @if (needsVerification()) {
+      <div class="mt-rt-sm p-rt-sm rounded-rt-lg border border-(--rt-border-light)">
+        <p class="text-rt-sm rt-text-secondary">
+          Revisa que la dirección escrita corresponda al punto marcado en el mapa. Si no coincide,
+          corrige el texto o mueve el marcador.
+        </p>
+        <label class="flex items-center gap-2 mt-2 text-rt-sm cursor-pointer">
+          <input
+            type="checkbox"
+            [checked]="locationVerified()"
+            (change)="onVerifyChange($any($event.target).checked)"
+          />
+          La dirección corresponde a la ubicación marcada
+        </label>
+      </div>
+    }
     @if (waypointForm.latitude().touched() && !waypointForm.latitude().valid()) {
       <p class="text-rt-xs text-rt-danger-500 mt-2">Ubicación es requerida</p>
     }

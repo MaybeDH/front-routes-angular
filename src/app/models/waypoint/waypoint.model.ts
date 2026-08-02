@@ -11,6 +11,7 @@ export interface Waypoint {
   contactName: string;
   contactPhone: string;
   address: string;
+  locationConfirmed?: boolean;
   zone: string;
   location: Location;
   visitFrequency: VisitFrequency;

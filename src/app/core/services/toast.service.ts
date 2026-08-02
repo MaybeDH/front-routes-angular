@@ -1,7 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Toast } from '../models/toasts';
-
-const DEFAULT_DURATION = 4000;
+import { Toast, ToastTypeDuration } from '../models/toasts';
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
@@ -38,10 +36,8 @@ export class ToastService {
   // #region Private
   #add(toast: Omit<Toast, 'id'>): string {
     const id = crypto.randomUUID();
-    this.toasts.update(current => [...current, { ...toast, id }]);
-    if (!toast.description) {
-      setTimeout(() => this.dismiss(id), toast.duration ?? DEFAULT_DURATION);
-    }
+    this.toasts.update((current) => [...current, { ...toast, id }]);
+    setTimeout(() => this.dismiss(id), toast.duration ?? ToastTypeDuration[toast.type]);
     return id;
   }
 

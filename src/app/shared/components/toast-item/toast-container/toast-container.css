@@ -4,7 +4,7 @@
 
     @media (max-width: 767px) {
       .toast-enter {
-        animation: slideInUp 0.25s ease-out;
+        animation: slideInUp 1s ease-out;
       }
     }
 
