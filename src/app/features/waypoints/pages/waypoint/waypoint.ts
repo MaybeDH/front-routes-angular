@@ -230,7 +230,7 @@ export default class Waypoint {
       name: data.name,
       latitude: Number(Number(data.latitude).toFixed(8)),
       longitude: Number(Number(data.longitude).toFixed(8)),
-      // ...(data.address && { address: data.address }),
+      ...(data.address?.trim() && { address: data.address.trim() }),
       ...(data.address?.trim() && { locationConfirmed: this.locationVerified() }),
       ...(data.contactName && { contactName: data.contactName }),
       ...(data.contactPhone && { contactPhone: data.contactPhone }),
