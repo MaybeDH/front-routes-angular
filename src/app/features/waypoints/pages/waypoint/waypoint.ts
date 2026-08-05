@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { form, FormField, minLength, pattern, required, validate } from '@angular/forms/signals';
+import { form, FormField, minLength, required, validate } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ArrowLeft, LucideAngularModule, Save } from 'lucide-angular';
 import { of, tap } from 'rxjs';
@@ -24,6 +24,9 @@ import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
 import { validateTimeWindow } from '../../../../shared/validators/time-window.validator';
 import { WaypointService } from '../../services/waypoints.service';
+
+const PHONE_PATTERN = /^\+591\s?[2-9]\d{7}$/;
+const PHONE_LOCAL_PATTERN = /^[2-9]\d{7}$/;
 
 @Component({
   selector: 'waypoint-page',
@@ -94,12 +97,13 @@ export default class Waypoint {
   protected readonly needsVerification = computed(() => {
     const m = this.model();
     return (
-      m.address.trim().length > 0 &&
+      (m.address ?? '').trim().length > 0 &&
       m.latitude !== 0 &&
       m.longitude !== 0 &&
       !this.locationVerified()
     );
   });
+
   protected onVerifyChange(checked: boolean): void {
     if (!checked) {
       this.verifiedSnapshot.set(null);
@@ -118,11 +122,22 @@ export default class Waypoint {
     validate(path.longitude, (ctx) =>
       ctx.value() === 0 ? [{ kind: 'required', message: 'Longitud es requerida' }] : [],
     );
-    pattern(path.contactPhone, /^\+591\s?[2-9]\d{7}$/, {
-      message: 'Formato inválido. Ej: +591 71234567',
+    // FIX: pattern() valida el string vacío contra la regex y falla siempre que
+    // el teléfono no tenga ya el formato +591 XXXXXXXX (lo que rompe la edición
+    // de registros legacy o sin teléfono). Ahora solo se valida si hay un valor.
+    validate(path.contactPhone, (ctx) => {
+      const value = ctx.value();
+      if (!value || !value.trim()) return [];
+      return PHONE_LOCAL_PATTERN.test(value)
+        ? []
+        : [{ kind: 'pattern', message: 'Formato inválido. Ej: 71234567' }];
     });
     validateTimeWindow(path.defaultDeliveryWindowStart, path.defaultDeliveryWindowEnd);
   });
+  private stripPhonePrefix(phone: string | null | undefined): string {
+    if (!phone) return '';
+    return phone.replace(/^\+591\s?/, '').trim();
+  }
 
   protected waypointResource = rxResource({
     params: () => ({ id: this.waypointId() }),
@@ -141,7 +156,8 @@ export default class Waypoint {
               latitude: waypoint.location.coordinates[1],
               longitude: waypoint.location.coordinates[0],
               contactName: waypoint.contactName ?? '',
-              contactPhone: waypoint.contactPhone ?? '',
+              // contactPhone: waypoint.contactPhone ?? '',
+              contactPhone: this.stripPhonePrefix(waypoint.contactPhone),
               zone: waypoint.zone ?? '',
               visitFrequency: waypoint.visitFrequency as VisitFrequency,
               notes: waypoint.notes ?? '',
@@ -161,6 +177,10 @@ export default class Waypoint {
       );
     },
   });
+
+  /** Evita que el usuario alcance a hacer submit antes de que carguen los datos en edición. */
+  protected readonly isLoadingWaypoint = computed(() => this.waypointResource.isLoading());
+
   protected initialLocation = computed<LatLng | null>(() => {
     const { latitude, longitude } = this.model();
     if (!latitude || !longitude) return null;
@@ -188,12 +208,26 @@ export default class Waypoint {
 
   protected onSubmit(event: Event) {
     event.preventDefault();
+
+    if (this.isLoadingWaypoint()) {
+      this.toast.error('Espera', 'Los datos del cliente todavía se están cargando.');
+      return;
+    }
+
     this.markAllFieldsAsTouched();
-    if (this.waypointForm().invalid()) return;
+
+    if (this.waypointForm().invalid()) {
+      this.toast.error(
+        'Revisa el formulario',
+        this.getFirstValidationErrorMessage() ?? 'Hay campos inválidos que impiden guardar.',
+      );
+      return;
+    }
+
     if (this.needsVerification()) {
       this.toast.error(
-        'Verifica la dirección',
-        'Confirma que la dirección escrita corresponde a la ubicación marcada en el mapa.',
+        'Confirma la referencia',
+        'Marca que la referencia escrita corresponde al punto seleccionado en el mapa.',
       );
       return;
     }
@@ -205,9 +239,11 @@ export default class Waypoint {
       this.updateWaypoint(waypointId);
     }
   }
+
   protected goBack(): void {
     this.router.navigate(['/waypoint/search-waypoint'], { relativeTo: this.route });
   }
+
   private markAllFieldsAsTouched(): void {
     const f = this.waypointForm;
     f.name().markAsTouched();
@@ -224,8 +260,29 @@ export default class Waypoint {
     this.cdr.markForCheck();
   }
 
+  /** Ayuda a diagnosticar/mostrar por qué el submit fue bloqueado, en vez de fallar en silencio. */
+  private getFirstValidationErrorMessage(): string | null {
+    const f = this.waypointForm;
+    const fields = [
+      f.name(),
+      f.latitude(),
+      f.longitude(),
+      f.contactPhone(),
+      f.defaultDeliveryWindowStart(),
+      f.defaultDeliveryWindowEnd(),
+    ];
+    for (const field of fields) {
+      const errors = field.errors();
+      if (errors.length > 0) {
+        return errors[0].message ?? null;
+      }
+    }
+    return null;
+  }
+
   private buildDto(): CreateWaypointDto {
     const data = this.model();
+    const contactPhone = data.contactPhone?.trim() ? `+591 ${data.contactPhone.trim()}` : undefined;
     return {
       name: data.name,
       latitude: Number(Number(data.latitude).toFixed(8)),
@@ -233,7 +290,7 @@ export default class Waypoint {
       ...(data.address?.trim() && { address: data.address.trim() }),
       ...(data.address?.trim() && { locationConfirmed: this.locationVerified() }),
       ...(data.contactName && { contactName: data.contactName }),
-      ...(data.contactPhone && { contactPhone: data.contactPhone }),
+      ...(data.contactPhone && { contactPhone }),
       ...(data.zone && { zone: data.zone }),
       ...(data.visitFrequency && { visitFrequency: data.visitFrequency }),
       ...(data.notes && { notes: data.notes }),
@@ -244,6 +301,7 @@ export default class Waypoint {
         }),
     };
   }
+
   private saveWaypoint() {
     this.waypointService
       .save(this.buildDto())

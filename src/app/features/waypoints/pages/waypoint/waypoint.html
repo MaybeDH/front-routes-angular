@@ -40,8 +40,8 @@
           [errorMessage]="waypointForm.name().errors()[0]?.message ?? ''"
         />
         <rt-input
-          label="Dirección"
-          placeholder="Ej: Av. América 1234, Cochabamba"
+          label="Referencia"
+          placeholder="Ej: Av. América 1234, o 'frente a la plaza'"
           [formField]="waypointForm.address"
         />
       </div>
@@ -83,7 +83,7 @@
     @if (needsVerification()) {
       <div class="mt-rt-sm p-rt-sm rounded-rt-lg border border-(--rt-border-light)">
         <p class="text-rt-sm rt-text-secondary">
-          Revisa que la dirección escrita corresponda al punto marcado en el mapa. Si no coincide,
+          Revisa que la referencia escrita corresponda al punto marcado en el mapa. Si no coincide,
           corrige el texto o mueve el marcador.
         </p>
         <label class="flex items-center gap-2 mt-2 text-rt-sm cursor-pointer">
@@ -92,7 +92,7 @@
             [checked]="locationVerified()"
             (change)="onVerifyChange($any($event.target).checked)"
           />
-          La dirección corresponde a la ubicación marcada
+          La referencia corresponde a la ubicación marcada
         </label>
       </div>
     }
@@ -120,7 +120,7 @@
       <rt-input
         label="Teléfono"
         type="tel"
-        placeholder="Ej: +591 71234567"
+        placeholder="Ej: 71234567"
         [formField]="waypointForm.contactPhone"
         [error]="waypointForm.contactPhone().touched() && !waypointForm.contactPhone().valid()"
         [errorMessage]="waypointForm.contactPhone().errors()[0]?.message ?? ''"
