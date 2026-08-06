@@ -44,9 +44,14 @@
        ESTADOS: READY / STARTING / ACTIVE / FINISHING
        Layout: panel izquierdo + mapa
        ═══════════════════════════════════════════════════════════════════════ -->
-  <section class="flex flex-col h-full lg:flex-row gap-5">
-    <!-- ── Panel izquierdo ───────────────────────────────────────────────── -->
-    <article class="flex flex-col gap-4 lg:w-80 xl:w-96 shrink-0">
+  <section class="relative flex-1 min-h-0 lg:flex lg:flex-row lg:gap-5">
+    <!-- ── Panel izquierdo (bottom sheet en mobile, columna fija en desktop) ── -->
+    <rt-bottom-sheet
+      #sheet
+      [initialSnap]="'peek'"
+      (snapChange)="onSheetSnapChange($event)"
+      class="lg:flex lg:flex-col lg:gap-4 lg:w-80 xl:w-96 lg:shrink-0"
+    >
       <!-- Header de la ejecución -->
       <div class="px-4 pt-4">
         <div class="pb-rt-md flex items-start gap-rt-sm">
@@ -478,10 +483,10 @@
           <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
         </div>
       }
-    </article>
+    </rt-bottom-sheet>
 
-    <!-- ── Mapa ──────────────────────────────────────────────────────────── -->
-    <article class="flex flex-col flex-1 min-h-0 h-72 lg:h-full">
+    <!-- ── Mapa (capa de fondo en mobile, columna en desktop) ──────────────── -->
+    <article class="absolute inset-0 flex flex-col lg:static lg:flex-1 lg:min-h-0 lg:h-full">
       <!-- Panel turn-by-turn (solo si OSRM activo y hay steps) -->
       <!-- @if (osrm.useOsrm() && osrm.activeStep()) {
         <div
@@ -501,10 +506,10 @@
         </div>
       } -->
 
-      <!-- ── Botón toggle OSRM ─────────────────────────────────────────── -->
+      <!-- ── Botón toggle OSRM (pastilla flotante en mobile, fila en desktop) ── -->
       <button
         (click)="osrm.toggle()"
-        class="shrink-0 flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-lg"
+        class="absolute top-3 right-3 z-(--z-index-rt-sticky) flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-full bg-(--rt-bg-surface)/90 backdrop-blur border border-(--rt-border-default) shadow-rt-md lg:static lg:top-auto lg:right-auto lg:z-auto lg:shrink-0 lg:rounded-lg lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:shadow-none"
         [class]="
           osrm.useOsrm()
             ? 'text-rt-secondary-400 hover:text-rt-secondary-300 hover:bg-(--rt-bg-surface-secondary)'
@@ -520,10 +525,7 @@
         }
       </button>
 
-      <div
-        id="route-map"
-        class="order-first lg:order-last flex-1 min-h-0 rounded-rt-xl relative z-0"
-      >
+      <div id="route-map" class="flex-1 min-h-0 rounded-rt-xl relative z-0">
         @defer (on viewport; prefetch on idle) {
           <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
             <app-route-map

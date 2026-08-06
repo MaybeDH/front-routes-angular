@@ -43,6 +43,10 @@ import { RouteStop } from '../../../../../../models/route/route.model';
 import { ExecuteSessionStop } from '../../../../models/route-execution/dtos/response/execute-session';
 import { VisitStatus } from '../../../../models/visit/visit.model';
 import { RtButton } from "../../../../../../shared/components/rt-button/rt-button";
+import {
+  RtBottomSheet,
+  RtSheetSnap,
+} from '../../../../../../shared/components/rt-bottom-sheet/rt-bottom-sheet';
 
 // #region Tipos y utilidades del módulo
 
@@ -127,7 +131,7 @@ const PRIMARY_BTN_CLASSES: Record<PrimaryBtnAction, string> = {
 
 @Component({
   selector: 'app-execute',
-  imports: [RouterLink, LucideAngularModule, RouteMap, StopListItem, RtButton],
+  imports: [RouterLink, LucideAngularModule, RouteMap, StopListItem, RtButton, RtBottomSheet],
   templateUrl: './execute.html',
   styles: `
     :host {
@@ -135,7 +139,7 @@ const PRIMARY_BTN_CLASSES: Record<PrimaryBtnAction, string> = {
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
+  host: { class: 'flex flex-col flex-1 min-h-0 relative overflow-hidden' },
   providers: [ExecutionStore, OsrmStore],
 })
 export default class Execute implements OnInit {
@@ -174,6 +178,13 @@ export default class Execute implements OnInit {
   // Delegada del servicio de cola (asumiendo que expone un signal de pendientes).
   // Si VisitQueueService aún no lo expone, hay que añadirlo ahí (ver nota abajo).
   @ViewChild('failedOtherTextarea') failedOtherTextarea?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('sheet') sheetRef?: RtBottomSheet;
+
+  protected readonly sheetSnap = signal<RtSheetSnap>('peek');
+
+  protected onSheetSnapChange(snap: RtSheetSnap): void {
+    this.sheetSnap.set(snap);
+  }
 
   // #endregion
 
@@ -275,6 +286,7 @@ export default class Execute implements OnInit {
     // Cuando aparece el input de "otro motivo", enfocar/scrollear tras el render.
     effect(() => {
       if (this.store.statusSelectorState() !== 'failed_other_input') return;
+      this.sheetRef?.expand('full');
       afterNextRender(
         () => {
           this.failedOtherTextarea?.nativeElement?.scrollIntoView({

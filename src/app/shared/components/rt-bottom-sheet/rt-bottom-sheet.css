@@ -1,0 +1,78 @@
+/* src/app/shared/components/rt-bottom-sheet/rt-bottom-sheet.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-index-rt-sticky);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--rt-bg-surface);
+  border-top-left-radius: var(--radius-rt-xl);
+  border-top-right-radius: var(--radius-rt-xl);
+  box-shadow: var(--shadow-rt-xl);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition: height var(--rt-duration-normal) var(--rt-ease-spring);
+}
+
+.rt-bottom-sheet--dragging {
+  transition: none;
+}
+
+.rt-bottom-sheet--static {
+  position: static;
+  height: auto !important;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.rt-bottom-sheet__handle {
+  @apply flex items-center justify-center;
+  flex-shrink: 0;
+  width: 100%;
+  padding: var(--spacing-rt-sm) 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+.rt-bottom-sheet__grip {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: var(--radius-rt-full);
+  background-color: var(--rt-border-default);
+  transition: background-color var(--rt-duration-fast) var(--rt-ease-default);
+}
+
+.rt-bottom-sheet__handle:hover .rt-bottom-sheet__grip,
+.rt-bottom-sheet__handle:active .rt-bottom-sheet__grip {
+  background-color: var(--rt-text-muted);
+}
+
+.rt-bottom-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 var(--spacing-rt-md) calc(var(--spacing-rt-md) + env(safe-area-inset-bottom));
+}
+
+.rt-bottom-sheet--static .rt-bottom-sheet__body {
+  overflow-y: visible;
+  padding: 0;
+}

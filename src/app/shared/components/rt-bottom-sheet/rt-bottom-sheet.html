@@ -1,0 +1,25 @@
+<div
+  class="rt-bottom-sheet"
+  [class.rt-bottom-sheet--static]="isDesktop()"
+  [class.rt-bottom-sheet--dragging]="dragging()"
+  [style.height.px]="isDesktop() ? null : currentHeightPx()"
+>
+  @if (!isDesktop()) {
+    <button
+      type="button"
+      class="rt-bottom-sheet__handle"
+      [attr.aria-expanded]="snap() !== 'peek'"
+      [attr.aria-label]="'Panel de parada, ' + snapLabel() + '. Tocá o arrastrá para cambiar.'"
+      (pointerdown)="onHandlePointerDown($event)"
+      (pointermove)="onHandlePointerMove($event)"
+      (pointerup)="onHandlePointerUp($event)"
+      (pointercancel)="onHandlePointerCancel($event)"
+      (click)="onHandleClick()"
+    >
+      <span class="rt-bottom-sheet__grip" aria-hidden="true"></span>
+    </button>
+  }
+  <div class="rt-bottom-sheet__body">
+    <ng-content />
+  </div>
+</div>
