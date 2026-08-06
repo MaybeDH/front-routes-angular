@@ -329,6 +329,10 @@ export default class Execute implements OnInit {
     this.store.skipStop();
   }
 
+  protected jumpToStop(stopId: string): void {
+    this.store.jumpToStop(stopId);
+  }
+
   protected confirmStatus(status: VisitStatus): void {
     // El scroll al textarea ya lo maneja el effect del constructor.
     this.store.confirmArrivalStatus(status);

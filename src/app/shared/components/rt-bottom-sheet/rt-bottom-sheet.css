@@ -64,15 +64,18 @@
 }
 
 .rt-bottom-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-rt-md);
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: 0 var(--spacing-rt-md) calc(var(--spacing-rt-md) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--spacing-rt-md) + env(safe-area-inset-bottom));
 }
 
 .rt-bottom-sheet--static .rt-bottom-sheet__body {
   overflow-y: visible;
-  padding: 0;
+  padding-bottom: 0;
 }

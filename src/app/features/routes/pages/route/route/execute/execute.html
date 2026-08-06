@@ -44,7 +44,7 @@
        ESTADOS: READY / STARTING / ACTIVE / FINISHING
        Layout: panel izquierdo + mapa
        ═══════════════════════════════════════════════════════════════════════ -->
-  <section class="relative flex-1 min-h-0 lg:flex lg:flex-row lg:gap-5">
+  <section class="flex flex-col h-full lg:flex-row lg:gap-5">
     <!-- ── Panel izquierdo (bottom sheet en mobile, columna fija en desktop) ── -->
     <rt-bottom-sheet
       #sheet
@@ -472,7 +472,11 @@
         @if (store.session()?.stops?.length) {
           <div class="flex flex-col gap-2 px-3 pb-5">
             @for (stop of store.session()!.stops; track stop.id; let i = $index) {
-              <app-stop-list-item [stop]="stop" [status]="stopStatus(stop.id, i)" />
+              <app-stop-list-item
+                [stop]="stop"
+                [status]="stopStatus(stop.id, i)"
+                (jumpTo)="jumpToStop($event)"
+              />
             }
           </div>
         }
@@ -486,7 +490,7 @@
     </rt-bottom-sheet>
 
     <!-- ── Mapa (capa de fondo en mobile, columna en desktop) ──────────────── -->
-    <article class="absolute inset-0 flex flex-col lg:static lg:flex-1 lg:min-h-0 lg:h-full">
+    <article class="relative flex flex-col flex-1 min-h-0 h-full">
       <!-- Panel turn-by-turn (solo si OSRM activo y hay steps) -->
       <!-- @if (osrm.useOsrm() && osrm.activeStep()) {
         <div

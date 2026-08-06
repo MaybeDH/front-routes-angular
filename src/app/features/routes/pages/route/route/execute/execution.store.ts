@@ -364,6 +364,25 @@ export class ExecutionStore implements OnDestroy {
     this._persistArrival(dto, () =>{});
   }
 
+  /**
+   * Salta la ejecución a una parada pendiente elegida manualmente desde la lista,
+   * fuera del orden original. Requiere 'moving' (sin visita abierta en la parada
+   * actual) para no dejar una llegada a medio resolver al cambiar de objetivo.
+   */
+  jumpToStop(stopId: string): void {
+    if (this.uiState() !== 'active') return;
+    if (this.stopPhase() !== 'moving') return;
+    const s = this.session();
+    if (!s) return;
+    if (this.completedStopIds().has(stopId) || this.skippedStopIds().has(stopId)) return;
+
+    const targetIndex = s.stops.findIndex((st) => st.id === stopId);
+    if (targetIndex < 0 || targetIndex === this.activeStopIndex()) return;
+
+    this.activeStopIndex.set(targetIndex);
+    this.updateProximityTarget();
+  }
+
   // ── Detección automática (diferida) ────────────────────────────────────────
 
   /** Entrada al radio en modo automático → llegada registrada SIN crear visita. */

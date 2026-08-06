@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   CircleCheckBig,
   CircleDashed,
@@ -55,11 +55,16 @@ const STOP_VISUALS: Record<StopDisplayState, StopVisual> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all duration-300"
+      class="flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rt-secondary-400"
       [class]="visual().containerClass"
-      [class.cursor-pointer]="revisitable()"
-      [class.hover:border-rt-secondary-400]="revisitable()"
-      (click)="revisitable() ? revisit.emit(stop().id) : null"
+      [class.cursor-pointer]="clickable()"
+      [class.hover:border-rt-secondary-400]="clickable()"
+      [attr.role]="clickable() ? 'button' : null"
+      [attr.tabindex]="clickable() ? 0 : null"
+      [attr.aria-label]="canJumpTo() ? 'Ir a ' + stop().name + ', fuera de orden' : null"
+      (click)="onItemClick()"
+      (keydown.enter)="onItemClick()"
+      (keydown.space)="onItemClick(); $event.preventDefault()"
     >
       <lucide-angular [img]="visual().icon" [size]="18" [class]="visual().iconClass" class="shrink-0" />
 
@@ -89,4 +94,20 @@ export class StopListItem {
 
   // Emite cuando el usuario toca una parada omitida para reintentarla
   readonly revisit = /* output<string>() */ null as any; // ver nota de wiring abajo
+
+  /** Emite cuando el usuario toca una parada pendiente para saltar el orden y activarla. */
+  readonly jumpTo = output<string>();
+
+  protected readonly canJumpTo = computed(() => this.status() === 'pending');
+  protected readonly clickable = computed(() => this.revisitable() || this.canJumpTo());
+
+  protected onItemClick(): void {
+    if (this.revisitable()) {
+      this.revisit.emit(this.stop().id);
+      return;
+    }
+    if (this.canJumpTo()) {
+      this.jumpTo.emit(this.stop().id);
+    }
+  }
 }
