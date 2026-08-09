@@ -2,7 +2,8 @@
 @let error = waypointsResource.error();
 @let term = searchTerm();
 
-<section class="w-full px-rt-md sm:px-rt-lg lg:px-rt-xl">
+<section class="w-full h-full flex flex-col px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <!-- header del contenido: titulo y boton principal -->
   <div
     class="pt-rt-lg pb-rt-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md"
   >
@@ -16,7 +17,7 @@
       Nuevo
     </rt-button>
   </div>
-
+  <!-- buscador -->
   <div class="mt-rt-md mb-rt-lg relative max-w-md">
     <input
       #searchInput
@@ -59,140 +60,153 @@
 
   @if (!loading && !error) {
     @let waypoints = waypointsResource.value()?.items || [];
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-rt-md pb-rt-xl">
-      @for (waypoint of waypoints; track waypoint.id) {
-        <rt-card>
-          <div class="flex justify-between items-start mb-rt-sm">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-rt-base font-rt-bold leading-snug truncate">
-                  {{ waypoint.name }}
-                </span>
-                <span
-                  class="shrink-0 text-rt-xs font-rt-semibold px-2 py-0.5 rounded-full"
-                  [class]="
-                    waypoint.status === 'active'
-                      ? 'bg-rt-success-50 text-rt-success-700'
-                      : 'bg-rt-neutral-100 rt-text-muted'
-                  "
-                >
-                  {{ waypoint.status === 'active' ? 'Activo' : 'Inactivo' }}
-                </span>
+    <div class="flex-1 min-h-0 flex flex-col">
+      <div class="flex-1 min-h-0 overflow-y-auto">
+        <div
+          class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-rt-md pb-rt-xl"
+        >
+          @for (waypoint of waypoints; track waypoint.id) {
+            <rt-card>
+              <div class="flex justify-between items-start mb-rt-sm">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-rt-base font-rt-bold leading-snug truncate">
+                      {{ waypoint.name }}
+                    </span>
+                    <span
+                      class="shrink-0 text-rt-xs font-rt-semibold px-2 py-0.5 rounded-full"
+                      [class]="
+                        waypoint.status === 'active'
+                          ? 'bg-rt-success-50 text-rt-success-700'
+                          : 'bg-rt-neutral-100 rt-text-muted'
+                      "
+                    >
+                      {{ waypoint.status === 'active' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </div>
+                  @if (waypoint.contactName) {
+                    <div class="text-rt-sm rt-text-muted font-rt-medium mt-px truncate">
+                      {{ waypoint.contactName }}
+                    </div>
+                  } @else {
+                    <div class="text-rt-sm rt-text-disabled italic mt-px">
+                      Sin contacto asignado
+                    </div>
+                  }
+                </div>
+                <div class="flex gap-2 shrink-0 ml-rt-sm">
+                  <button
+                    (click)="navigateTo(waypoint.id)"
+                    class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) rt-text-muted hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+                    title="Editar"
+                  >
+                    <lucide-angular [img]="SquarePen" [size]="16" />
+                  </button>
+                  <button
+                    (click)="onDelete(waypoint.id)"
+                    class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) text-rt-danger-500 hover:border-rt-danger-500 hover:bg-rt-danger-50"
+                    title="Eliminar"
+                  >
+                    <lucide-angular [img]="Trash2" [size]="16" />
+                  </button>
+                </div>
               </div>
-              @if (waypoint.contactName) {
-                <div class="text-rt-sm rt-text-muted font-rt-medium mt-px truncate">
-                  {{ waypoint.contactName }}
+
+              @if (waypoint.address) {
+                <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
+                  <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
+                  <span class="truncate">{{ waypoint.address }}</span>
                 </div>
               } @else {
-                <div class="text-rt-sm rt-text-disabled italic mt-px">Sin contacto asignado</div>
+                <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-disabled italic">
+                  <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
+                  <span>Sin dirección registrada</span>
+                </div>
+              }
+
+              @if (waypoint.contactPhone) {
+                <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
+                  <lucide-angular [img]="Phone" [size]="16" class="shrink-0 rt-text-disabled" />
+                  {{ waypoint.contactPhone }}
+                </div>
+              }
+
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                @if (waypoint.visitFrequency) {
+                  <span
+                    class="inline-flex items-center gap-1 text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
+                  >
+                    <lucide-angular [img]="Repeat" [size]="12" />
+                    {{ frequencyLabel(waypoint.visitFrequency) }}
+                  </span>
+                }
+                @if (waypoint.zone) {
+                  <span
+                    class="text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
+                  >
+                    {{ waypoint.zone }}
+                  </span>
+                }
+              </div>
+
+              <div class="flex justify-between mt-3.5 pt-rt-sm border-t border-(--rt-border-light)">
+                <div>
+                  <label
+                    class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
+                    >Visitas</label
+                  >
+                  <span class="text-rt-sm font-rt-bold">{{ waypoint.visitCount ?? 0 }}</span>
+                </div>
+                <div class="text-right">
+                  <label
+                    class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
+                  >
+                    Última visita
+                  </label>
+                  <span
+                    class="text-rt-sm font-rt-bold"
+                    [class.rt-text-muted]="!waypoint.lastVisitAt"
+                  >
+                    {{ lastVisitLabel(waypoint.lastVisitAt) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3.5">
+                <button
+                  (click)="locate(waypoint)"
+                  class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+                >
+                  <lucide-angular [img]="MapPinned" [size]="16" />
+                  Ubicar
+                </button>
+                <button
+                  (click)="viewHistory(waypoint)"
+                  class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
+                >
+                  <lucide-angular [img]="History" [size]="16" />
+                  Ver historial
+                </button>
+              </div>
+            </rt-card>
+          } @empty {
+            <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
+              <lucide-angular [img]="MapPin" [size]="48" class="text-rt-neutral-300 mb-rt-sm" />
+              @if (term) {
+                <p class="text-rt-sm font-rt-semibold rt-text-muted">
+                  No se encontraron resultados para "{{ term }}"
+                </p>
+                <p class="text-rt-xs rt-text-disabled mt-1">Intenta con otro término de búsqueda</p>
+              } @else {
+                <p class="text-rt-sm font-rt-semibold rt-text-muted">
+                  No hay waypoints registrados
+                </p>
+                <p class="text-rt-xs rt-text-disabled mt-1">Crea uno nuevo para empezar</p>
               }
             </div>
-            <div class="flex gap-2 shrink-0 ml-rt-sm">
-              <button
-                (click)="navigateTo(waypoint.id)"
-                class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) rt-text-muted hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
-                title="Editar"
-              >
-                <lucide-angular [img]="SquarePen" [size]="16" />
-              </button>
-              <button
-                (click)="onDelete(waypoint.id)"
-                class="w-8.5 h-8.5 border border-(--rt-border-light) rounded-rt-lg bg-(--rt-bg-surface) flex items-center justify-center cursor-pointer transition-all duration-(--rt-duration-fast) text-rt-danger-500 hover:border-rt-danger-500 hover:bg-rt-danger-50"
-                title="Eliminar"
-              >
-                <lucide-angular [img]="Trash2" [size]="16" />
-              </button>
-            </div>
-          </div>
-
-          @if (waypoint.address) {
-            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
-              <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
-              <span class="truncate">{{ waypoint.address }}</span>
-            </div>
-          } @else {
-            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-disabled italic">
-              <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
-              <span>Sin dirección registrada</span>
-            </div>
-          }
-
-          @if (waypoint.contactPhone) {
-            <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-muted">
-              <lucide-angular [img]="Phone" [size]="16" class="shrink-0 rt-text-disabled" />
-              {{ waypoint.contactPhone }}
-            </div>
-          }
-
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            @if (waypoint.visitFrequency) {
-              <span
-                class="inline-flex items-center gap-1 text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
-              >
-                <lucide-angular [img]="Repeat" [size]="12" />
-                {{ frequencyLabel(waypoint.visitFrequency) }}
-              </span>
-            }
-            @if (waypoint.zone) {
-              <span
-                class="text-rt-xs rt-text-muted border border-(--rt-border-light) px-2 py-0.5 rounded-full"
-              >
-                {{ waypoint.zone }}
-              </span>
-            }
-          </div>
-
-          <div class="flex justify-between mt-3.5 pt-rt-sm border-t border-(--rt-border-light)">
-            <div>
-              <label
-                class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
-                >Visitas</label
-              >
-              <span class="text-rt-sm font-rt-bold">{{ waypoint.visitCount ?? 0 }}</span>
-            </div>
-            <div class="text-right">
-              <label
-                class="block text-rt-xs rt-text-disabled font-rt-semibold uppercase tracking-wide mb-0.5"
-              >
-                Última visita
-              </label>
-              <span class="text-rt-sm font-rt-bold" [class.rt-text-muted]="!waypoint.lastVisitAt">
-                {{ lastVisitLabel(waypoint.lastVisitAt) }}
-              </span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 mt-3.5">
-            <button
-              (click)="locate(waypoint)"
-              class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
-            >
-              <lucide-angular [img]="MapPinned" [size]="16" />
-              Ubicar
-            </button>
-            <button
-              (click)="viewHistory(waypoint)"
-              class="flex items-center justify-center gap-1.5 py-2.5 border border-(--rt-border-light) rounded-rt-md bg-(--rt-bg-surface) text-rt-sm font-rt-semibold cursor-pointer transition-all duration-(--rt-duration-fast) hover:border-rt-primary-600 hover:text-rt-primary-600 hover:bg-rt-primary-50"
-            >
-              <lucide-angular [img]="History" [size]="16" />
-              Ver historial
-            </button>
-          </div>
-        </rt-card>
-      } @empty {
-        <div class="col-span-full flex flex-col items-center justify-center py-12 text-center">
-          <lucide-angular [img]="MapPin" [size]="48" class="text-rt-neutral-300 mb-rt-sm" />
-          @if (term) {
-            <p class="text-rt-sm font-rt-semibold rt-text-muted">
-              No se encontraron resultados para "{{ term }}"
-            </p>
-            <p class="text-rt-xs rt-text-disabled mt-1">Intenta con otro término de búsqueda</p>
-          } @else {
-            <p class="text-rt-sm font-rt-semibold rt-text-muted">No hay waypoints registrados</p>
-            <p class="text-rt-xs rt-text-disabled mt-1">Crea uno nuevo para empezar</p>
           }
         </div>
-      }
+      </div>
     </div>
 
     <rt-paginator [pagination]="pagination() ?? undefined" (pageChange)="onPageChange($event)" />

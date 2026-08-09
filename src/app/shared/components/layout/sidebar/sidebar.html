@@ -5,7 +5,7 @@
   ></div>
 }
 <aside
-  class="rt-sidebar flex min-h-full flex-col rt-bg-surface-secondary border-r border-(--rt-border-light) transition-all duration-(--rt-duration-normal) ease-(--rt-ease-default) fixed left-0 top-0 z-40 lg:static lg:translate-x-0"
+  class="rt-sidebar flex min-h-full flex-col rt-bg-surface-secondary border-r border-(--rt-border-light) transition-all duration-(--rt-duration-normal) ease-(--rt-ease-default) fixed left-0 top-0 z-(--z-index-rt-sidebar) lg:static lg:translate-x-0 lg:z-auto"
   [class.w-52]="sidebarService.expanded()"
   [class.w-12]="!sidebarService.expanded()"
   [class.translate-x-0]="sidebarService.expanded()"

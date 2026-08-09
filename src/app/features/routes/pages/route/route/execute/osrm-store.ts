@@ -3,6 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { EMPTY } from 'rxjs';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { GeolocationService } from '../../../../../../core/services/geolocation.service';
+import { ExecutionStore } from './execution.store';
+import { ExecuteSession } from '../../../../models/route-execution/dtos/response/execute-session';
 
 // #region Tipos OSRM
 
@@ -46,12 +48,16 @@ export class OsrmStore {
   // #region Dependencias
   private readonly executionService = inject(RouteExecutionService);
   private readonly geolocation = inject(GeolocationService);
+  // Injector dependency to read already-loaded session (if any)
+  private readonly executionStore = inject(ExecutionStore);
   // #endregion
 
   // #region Estado
   private readonly executionId = signal<string | null>(null);
   /** Solo controla la VISIBILIDAD del trazado, no dispara red */
   readonly useOsrm = signal(true);
+  /** Override local con la geometría ya presente o pedida manualmente */
+  private readonly geometryOverride = signal<any | null>(null);
   // #endregion
 
   // #region Resource
@@ -61,7 +67,13 @@ export class OsrmStore {
   private readonly geometryResource = rxResource({
     params: () => {
       const id = this.executionId();
-      return id ? { id } : null;
+      if (!id) return null;
+      // Si la sesión ya contiene geometry, no disparamos la petición automática.
+      const session = this.executionStore?.session?.();
+      if (session?.geometry) return null;
+      // Si tenemos un override manual, tampoco hace falta refetch automático.
+      if (this.geometryOverride()) return null;
+      return { id };
     },
     stream: ({ params }) => {
       if (!params?.id) return EMPTY;
@@ -72,7 +84,10 @@ export class OsrmStore {
 
   // #region Computed — geometría y steps
   readonly routeGeometry = computed(() =>
-    this.useOsrm() ? (this.geometryResource.value()?.data?.geometry ?? null) : null,
+    this.useOsrm()
+      ? // Preferir override manual > geometry en sesión > resource
+        (this.geometryOverride()?.data?.geometry ?? this.executionStore.session()?.geometry ?? this.geometryResource.value()?.data?.geometry ?? null)
+      : null,
   );
 
   readonly isLoading = computed(() => this.geometryResource.isLoading());
@@ -121,6 +136,24 @@ export class OsrmStore {
   // #region Acciones
   init(executionId: string): void {
     this.executionId.set(executionId);
+  }
+
+  /** Inicializa con sesión ya cargada (evita fetch si la sesión trae geometry) */
+  initWithSession(executionId: string, session: ExecuteSession | null): void {
+    this.executionId.set(executionId);
+    if (session?.geometry) {
+      this.geometryOverride.set({ data: { geometry: session.geometry } });
+    }
+  }
+
+  /** Solicita la geometría manualmente (por acción del usuario). */
+  requestGeometry(): void {
+    const id = this.executionId();
+    if (!id) return;
+    this.executionService.getRouteGeometry(id).subscribe({
+      next: (res) => this.geometryOverride.set(res),
+      error: () => {},
+    });
   }
 
   toggle(): void {

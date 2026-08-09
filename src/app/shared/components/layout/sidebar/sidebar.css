@@ -4,17 +4,21 @@
 .rt-sidebar {
   /* En mobile, es un drawer que se desliza desde la izquierda */
   @apply lg:relative lg:translate-x-0 lg:z-auto;
+  overflow: visible;
+
+  /* Altura completa en mobile */
+  height: 100vh;
 
   /* Animación de entrada y salida */
   transition:
     transform var(--rt-duration-normal) var(--rt-ease-default),
     width var(--rt-duration-normal) var(--rt-ease-default),
     box-shadow var(--rt-duration-normal) var(--rt-ease-default);
+}
 
-  /* Altura completa en mobile */
-  height: 100vh;
-
-  @media (min-width: 1024px) {
+@media (min-width: 1024px) {
+  .rt-sidebar {
+    z-index: var(--z-index-rt-sidebar);
     height: auto;
   }
 }

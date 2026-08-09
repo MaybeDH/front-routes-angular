@@ -196,6 +196,8 @@
   --z-index-rt-base: 0;
   --z-index-rt-dropdown: 100;
   --z-index-rt-sticky: 200;
+  --z-index-rt-sidebar: 300;
+  --z-index-rt-popover: 400;
   --z-index-rt-overlay: 300;
   --z-index-rt-modal: 400;
   --z-index-rt-toast: 500;

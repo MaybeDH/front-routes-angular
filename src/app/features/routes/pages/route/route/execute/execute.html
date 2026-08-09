@@ -50,11 +50,11 @@
       #sheet
       [initialSnap]="'peek'"
       (snapChange)="onSheetSnapChange($event)"
-      class="lg:flex lg:flex-col lg:gap-4 lg:w-80 xl:w-96 lg:shrink-0"
+      class="lg:flex lg:flex-col lg:gap-4 lg:w-80 xl:w-96 lg:shrink-0 lg:h-full lg:min-h-0"
     >
       <!-- Header de la ejecución -->
       <div class="px-4 pt-4">
-        <div class="pb-rt-md flex items-start gap-rt-sm">
+        <div class="flex items-start gap-rt-sm">
           <rt-button variant="ghost" size="sm" type="button" class="mt-1">
             <a
               [routerLink]="['/route/search-route']"

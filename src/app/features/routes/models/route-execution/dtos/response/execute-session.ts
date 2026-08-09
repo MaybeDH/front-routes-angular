@@ -28,6 +28,7 @@ export interface ExecuteSessionStop {
 export interface ExecuteSession {
   id: string;
   status: string;
+  geometry?: string;
   templateName: string | null;
   startTime: string | null;
   totalStops: number;

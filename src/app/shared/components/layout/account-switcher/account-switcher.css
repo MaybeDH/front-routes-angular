@@ -1,5 +1,10 @@
 @reference "../../../../../styles/tailwind.css";
 
+.rt-acct {
+  position: relative;
+  z-index: var(--z-index-rt-popover);
+}
+
 .rt-acct__trigger {
   @apply flex w-full items-center gap-rt-sm rounded-rt-md p-rt-xs;
   background: transparent;
@@ -81,7 +86,7 @@
   background-color: var(--rt-bg-surface);
   border: 1px solid var(--rt-border-light);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
-  z-index: 1200;
+  z-index: var(--z-index-rt-tooltip);
 }
 
 .rt-acct__menu-head {

@@ -140,6 +140,7 @@ const PRIMARY_BTN_CLASSES: Record<PrimaryBtnAction, string> = {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col flex-1 min-h-0 relative overflow-hidden' },
+  // host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
   providers: [ExecutionStore, OsrmStore],
 })
 export default class Execute implements OnInit {
@@ -297,11 +298,15 @@ export default class Execute implements OnInit {
         { injector: this.injector },
       );
     });
+
+    effect(() => {
+      const session = this.store.session();
+      if (session) this.osrm.initWithSession(this.routeId(), session);
+    });
   }
 
   ngOnInit(): void {
     this.store.load(this.routeId());
-    this.osrm.init(this.routeId());
   }
 
   // #endregion

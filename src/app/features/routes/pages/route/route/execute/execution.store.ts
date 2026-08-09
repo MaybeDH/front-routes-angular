@@ -572,7 +572,10 @@ export class ExecutionStore implements OnDestroy {
     // Parada con llegada registrada pero salida pendiente (solo ocurre en manual;
     // en automático create+departure van juntos, no queda visita a medias).
     const inProgressIdx = session.stops.findIndex(
-      (s) => s.visit != null && s.visit.departureTimestamp == null,
+      (s) =>
+        s.visit != null &&
+        s.visit.departureTimestamp == null &&
+        s.visit.status !== 'skipped',
     );
     const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
 
