@@ -2,7 +2,6 @@ import { Component, ChangeDetectionStrategy, input, effect, signal } from '@angu
 import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
 import { Map as MapIcon, LucideAngularModule, LocateFixed } from 'lucide-angular';
-import { RouteStop } from '../../../../models/route/route.model';
 import {
   MapContainer,
   MapOptions,
@@ -12,6 +11,7 @@ import {
   GEOJSON_LAT_INDEX,
   GEOJSON_LNG_INDEX,
 } from '../../../../core/constants/map.constants';
+import { RouteStop } from '../../../../models/route/route.model';
 
 // TODO: refactorizar input `stops` para usar MapStop[] en lugar de RouteStop[]
 //       RouteStop es un tipo de dominio de ejecución; el mapa solo necesita coords + datos visuales.
@@ -37,6 +37,7 @@ export class RouteMap {
 
   //#region INPUTS
   stops = input<RouteStop[]>([]);
+  
   geometry = input<any>(null);
   mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
   currentPosition = input<GeolocationCoordinates | null>(null);
@@ -133,7 +134,7 @@ export class RouteMap {
       ];
       const latlng = L.latLng(lat, lng);
 
-      currentMap.setView(latlng, 16, { animate: true });
+      currentMap.setView(latlng, 18, { animate: true });
       this.openPopupAt(latlng);
       // Actualiza los markers multi-conductor (modo watch)
     });
@@ -173,15 +174,20 @@ export class RouteMap {
     }
 
     stops.forEach((stop, i) => {
+      const completedIds = this.completedStopIds();
+      const isCompleted = completedIds.has(stop.id);
       const marker = L.marker(coords[i] as L.LatLngExpression, {
-        icon: this.buildNumberedIcon(stop.stopOrder ?? i + 1),
+        icon: this.buildNumberedIconInternal(stop.stopOrder ?? i + 1, stop.status, isCompleted),
       })
         .bindPopup(this.buildPopupContent(stop))
         .addTo(map);
       this.layers.push(marker);
     });
 
-    map.fitBounds(L.latLngBounds(coords), { padding: [40, 40], animate: false });
+    // Si hay un foco explícito, centrar ese punto en lugar de ajustar bounds.
+    if (!this.focusStopId()) {
+      map.fitBounds(L.latLngBounds(coords), { padding: [40, 40], animate: false });
+    }
   }
 
   private drawOsrmPolyline(map: L.Map, coords: L.LatLngExpression[], geometry: string): void {
@@ -242,15 +248,34 @@ export class RouteMap {
   }
 
   private buildNumberedIcon(number: number): L.DivIcon {
+    return this.buildNumberedIconInternal(number, 'pending', false);
+  }
+
+  private buildNumberedIconInternal(number: number, status: 'pending' | 'visited' | 'skipped' | string, completed = false): L.DivIcon {
+    // Estilos por estado — colores amigables para mapa de ejecución
+    let bg = '#FACC15';
+    let border = '#92400E';
+    let color = '#1C1917';
+
+    if (completed || status === 'visited') {
+      bg = '#DCFCE7';
+      border = '#16A34A';
+      color = '#065F46';
+    } else if (status === 'skipped') {
+      bg = '#F3F4F6';
+      border = '#D1D5DB';
+      color = '#6B7280';
+    }
+
     return L.divIcon({
       className: '',
       html: `
         <div style="
-          width:32px;height:32px;background:#FACC15;
-          border:2px solid #92400E;border-radius:50%;
+          width:32px;height:32px;background:${bg};
+          border:2px solid ${border};border-radius:50%;
           display:flex;align-items:center;justify-content:center;
-          font-size:13px;font-weight:700;color:#1C1917;
-          box-shadow:0 2px 6px rgba(0,0,0,0.3);
+          font-size:13px;font-weight:700;color:${color};
+          box-shadow:0 2px 6px rgba(0,0,0,0.15);
         ">${number}</div>`,
       iconSize: [32, 32],
       iconAnchor: [16, 16],

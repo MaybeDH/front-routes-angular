@@ -1,0 +1,90 @@
+<div class="px-4 pt-4">
+  <div class="flex items-start gap-rt-sm">
+    <rt-button variant="ghost" size="sm" type="button" class="mt-1">
+      <a
+        [routerLink]="['/route/search-route']"
+        routerLinkActive="router-link-active"
+        class="rt-button rt-button-primary flex items-center gap-2"
+      >
+        <lucide-angular [img]="arrowLeftIcon" [size]="14" />
+      </a>
+    </rt-button>
+    <div>
+      <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
+        {{ templateName() ?? 'Ruta en ejecución' }}
+      </p>
+      <p class="rt-text-muted text-xs mb-3">
+        {{ completedCount() }} de {{ totalStops() }} completadas
+      </p>
+    </div>
+  </div>
+
+  <!-- Banner de datos locales (cache warning) -->
+  @if (loadedFromCache()) {
+    <div
+      class="mb-3 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+    >
+      <lucide-angular
+        [img]="warningTriangleIcon"
+        [size]="14"
+        class="text-rt-accent-400 shrink-0 mt-0.5"
+      />
+      <div class="flex-1 min-w-0">
+        <p class="text-rt-accent-300 font-medium leading-snug">
+          Cargado sin conexión — los datos pueden no estar actualizados
+        </p>
+        @if (isOnline()) {
+          <button
+            (click)="reload.emit()"
+            class="mt-1 inline-flex items-center gap-1 text-rt-accent-400 hover:text-rt-accent-300 font-semibold transition-colors"
+          >
+            <lucide-angular [img]="syncIcon" [size]="12" />
+            Actualizar
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Barra de progreso -->
+  <div class="bg-(--rt-bg-surface-hover) rounded-full h-1.5">
+    <div
+      class="bg-rt-accent-400 h-1.5 rounded-full transition-all duration-500"
+      [style.width.%]="progressPercent()"
+    ></div>
+  </div>
+
+  <!-- Barra de conectividad + cola -->
+  @if (!isOnline() || queuePendingCount() > 0) {
+    <div
+      class="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium"
+      [class]="
+        !isOnline()
+          ? 'bg-rt-danger-950 border border-rt-danger-400/40 text-rt-danger-300'
+          : 'bg-rt-accent-950 border border-rt-accent-400/40 text-rt-accent-300'
+      "
+    >
+      @if (!isOnline()) {
+        <span class="w-2 h-2 rounded-full bg-rt-danger-400 shrink-0"></span>
+        @if (queuePendingCount() > 0) {
+          <span>
+            Offline · {{ queuePendingCount() }}
+            {{ queuePendingCount() === 1 ? 'visita' : 'visitas' }} por sincronizar
+          </span>
+        } @else {
+          <span>Offline</span>
+        }
+      } @else {
+        <lucide-angular
+          [img]="syncIcon"
+          [size]="12"
+          class="text-rt-accent-400 animate-spin shrink-0"
+        />
+        <span>
+          Sincronizando {{ queuePendingCount() }}
+          {{ queuePendingCount() === 1 ? 'visita' : 'visitas' }}…
+        </span>
+      }
+    </div>
+  }
+</div>

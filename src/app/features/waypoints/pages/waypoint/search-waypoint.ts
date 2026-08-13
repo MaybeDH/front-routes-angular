@@ -67,7 +67,9 @@ export default class SearchWaypoint {
 
   protected searchTerm = signal('');
   protected currentPage = signal(1);
-  protected pageSize = signal(10);
+  protected pageSize = signal(9);
+
+
 
   private readonly debouncedTerm = toSignal(
     toObservable(this.searchTerm).pipe(

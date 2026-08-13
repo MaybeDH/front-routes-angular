@@ -1,27 +1,18 @@
-<!-- ═══════════════════════════════════════════════════════════════════════════
-     ESTADO: LOADING / ERROR
-     ═══════════════════════════════════════════════════════════════════════════ -->
-
 @if (store.uiState() === 'loading') {
   <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8">
-    <lucide-angular [img]="LoaderCircle" [size]="36" class="text-rt-secondary-400 animate-spin" />
+    <lucide-angular [img]="loaderIcon" [size]="36" class="text-rt-secondary-400 animate-spin" />
     <p class="rt-text-muted text-sm">Cargando ruta…</p>
   </div>
 } @else if (store.uiState() === 'error') {
   <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8 text-center">
-    <lucide-angular [img]="CircleAlert" [size]="36" class="text-rt-danger-400" />
+    <lucide-angular [img]="circleAlertIcon" [size]="36" class="text-rt-danger-400" />
     <p class="rt-text-secondary font-semibold">No se pudo cargar la ejecución</p>
     <p class="rt-text-muted text-sm">{{ store.errorMessage() }}</p>
   </div>
 } @else if (store.uiState() === 'done') {
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       ESTADO: DONE — resumen de finalización
-       ═══════════════════════════════════════════════════════════════════════ -->
   <div class="flex flex-col flex-1 items-center justify-center gap-6 p-8 text-center">
-    <div
-      class="w-20 h-20 rounded-full border-2 border-rt-success-500 bg-rt-success-950 flex items-center justify-center"
-    >
-      <lucide-angular [img]="CircleCheckBig" [size]="40" class="text-rt-success-400" />
+    <div class="w-20 h-20 rounded-full border-2 border-rt-success-500 bg-rt-success-950 flex items-center justify-center">
+      <lucide-angular [img]="circleCheckIcon" [size]="40" class="text-rt-success-400" />
     </div>
     <div>
       <p class="rt-text-primary font-bold text-lg mb-1">¡Ruta finalizada!</p>
@@ -29,445 +20,73 @@
         {{ store.completedCount() }} de {{ store.totalStops() }} paradas completadas
       </p>
     </div>
-
     <a
       [routerLink]="['/route/search-route']"
       routerLinkActive="router-link-active"
       class="rt-button rt-button-primary flex items-center gap-2"
     >
-      <lucide-angular [img]="ArrowLeft" [size]="14" />
+      <lucide-angular [img]="arrowLeftIcon" [size]="14" />
       Volver a mis rutas
     </a>
   </div>
 } @else {
-  <!-- ═══════════════════════════════════════════════════════════════════════
-       ESTADOS: READY / STARTING / ACTIVE / FINISHING
-       Layout: panel izquierdo + mapa
-       ═══════════════════════════════════════════════════════════════════════ -->
   <section class="flex flex-col h-full lg:flex-row lg:gap-5">
-    <!-- ── Panel izquierdo (bottom sheet en mobile, columna fija en desktop) ── -->
     <rt-bottom-sheet
       #sheet
       [initialSnap]="'peek'"
       (snapChange)="onSheetSnapChange($event)"
       class="lg:flex lg:flex-col lg:gap-4 lg:w-80 xl:w-96 lg:shrink-0 lg:h-full lg:min-h-0"
     >
-      <!-- Header de la ejecución -->
-      <div class="px-4 pt-4">
-        <div class="flex items-start gap-rt-sm">
-          <rt-button variant="ghost" size="sm" type="button" class="mt-1">
-            <a
-              [routerLink]="['/route/search-route']"
-              routerLinkActive="router-link-active"
-              class="rt-button rt-button-primary flex items-center gap-2"
-            >
-              <lucide-angular [img]="ArrowLeft" [size]="14" />
-            </a>
-          </rt-button>
-          <div>
-            <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
-              {{ store.session()?.templateName ?? 'Ruta en ejecución' }}
-            </p>
-            <p class="rt-text-muted text-xs mb-3">
-              {{ store.completedCount() }} de {{ store.totalStops() }} completadas
-            </p>
-          </div>
-        </div>
+      <app-route-header
+        [templateName]="store.session()?.templateName"
+        [completedCount]="store.completedCount()"
+        [totalStops]="store.totalStops()"
+        [loadedFromCache]="store.loadedFromCache()"
+        [isOnline]="store.isOnline()"
+        [queuePendingCount]="store.queuePendingCount()"
+        [progressPercent]="store.progressPercent()"
+        (reload)="reloadRoute()"
+      />
 
-        <!-- ── (2) Banner de datos locales (cache warning) ──────────────── -->
-        @if (store.loadedFromCache()) {
-          <div
-            class="mb-3 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
-          >
-            <lucide-angular
-              [img]="TriangleAlert"
-              [size]="14"
-              class="text-rt-accent-400 shrink-0 mt-0.5"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-rt-accent-300 font-medium leading-snug">
-                Cargado sin conexión — los datos pueden no estar actualizados
-              </p>
-              @if (store.isOnline()) {
-                <button
-                  (click)="reloadRoute()"
-                  class="mt-1 inline-flex items-center gap-1 text-rt-accent-400 hover:text-rt-accent-300 font-semibold transition-colors"
-                >
-                  <lucide-angular [img]="RefreshCw" [size]="12" />
-                  Actualizar
-                </button>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Barra de progreso -->
-        <div class="bg-(--rt-bg-surface-hover) rounded-full h-1.5">
-          <div
-            class="bg-rt-accent-400 h-1.5 rounded-full transition-all duration-500"
-            [style.width.%]="store.progressPercent()"
-          ></div>
-        </div>
-
-        <!-- ── (1) Barra de conectividad + cola ──────────────────────────── -->
-        @if (!store.isOnline() || store.queuePendingCount() > 0) {
-          <div
-            class="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium"
-            [class]="
-              !store.isOnline()
-                ? 'bg-rt-danger-950 border border-rt-danger-400/40 text-rt-danger-300'
-                : 'bg-rt-accent-950 border border-rt-accent-400/40 text-rt-accent-300'
-            "
-          >
-            @if (!store.isOnline()) {
-              <span class="w-2 h-2 rounded-full bg-rt-danger-400 shrink-0"></span>
-              @if (store.queuePendingCount() > 0) {
-                <span>
-                  Offline · {{ store.queuePendingCount() }}
-                  {{ store.queuePendingCount() === 1 ? 'visita' : 'visitas' }} por sincronizar
-                </span>
-              } @else {
-                <span>Offline</span>
-              }
-            } @else {
-              <lucide-angular
-                [img]="RefreshCw"
-                [size]="12"
-                class="text-rt-accent-400 animate-spin shrink-0"
-              />
-              <span>
-                Sincronizando {{ store.queuePendingCount() }}
-                {{ store.queuePendingCount() === 1 ? 'visita' : 'visitas' }}…
-              </span>
-            }
-          </div>
-        }
-      </div>
-
-      <!-- ── Parada activa (solo en active/finishing) ──────────────────── -->
       @if (showActiveStopPanel()) {
-        <div
-          class="mx-4 bg-(--rt-bg-surface-secondary) rounded-xl p-3 border border-rt-accent-400/30"
-        >
-          <div class="flex items-start gap-3">
-            <div
-              class="w-7 h-7 rounded-full bg-rt-accent-950 border border-rt-accent-400 flex items-center justify-center shrink-0 mt-0.5"
-            >
-              <span class="text-rt-accent-300 font-bold text-xs">
-                {{ store.activeStop()!.stopOrder }}
-              </span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="rt-text-primary font-semibold text-sm line-clamp-2 mb-0.5 wrap-break-words">
-                {{ store.activeStop()!.name }}
-              </p>
-              <p class="rt-text-muted text-xs line-clamp-2 wrap-break-words">
-                {{ store.activeStop()!.address }}
-              </p>
-              @if (store.activeStop()!.zone) {
-                <p class="rt-text-muted text-xs opacity-70 line-clamp-1 wrap-break-words">
-                  {{ store.activeStop()!.zone }}
-                </p>
-              }
-            </div>
-          </div>
-
-          <!-- Indicador de distancia -->
-          <div class="flex items-center gap-2 mt-3 pt-3 border-t border-(--rt-border-default)">
-            <lucide-angular
-              [img]="Crosshair"
-              [size]="14"
-              [class]="store.isWithinRadius() ? 'text-rt-success-400' : 'rt-text-muted'"
-            />
-            <span
-              class="text-xs font-mono font-semibold transition-colors duration-300"
-              [class]="store.isWithinRadius() ? 'text-rt-success-400' : 'rt-text-muted'"
-            >
-              {{ distanceLabel() }}
-            </span>
-            @if (store.isWithinRadius()) {
-              <span class="text-xs text-rt-success-400 font-medium ml-auto flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-rt-success-400 animate-pulse"></span>
-                Dentro del radio
-              </span>
-            } @else {
-              <span class="text-xs rt-text-muted ml-auto">
-                Radio: {{ store.settings()?.validationRadiusMeters ?? 100 }} m
-              </span>
-            }
-          </div>
-
-          <!-- Indicador de fase: arrived -->
-          @if (isArrived()) {
-            <div class="flex items-center gap-2 mt-2 bg-rt-danger-950 rounded-lg px-3 py-1.5">
-              <span class="w-2 h-2 rounded-full bg-rt-danger-400 animate-pulse shrink-0"></span>
-              <p class="text-rt-danger-300 text-xs font-medium">
-                Llegada registrada — registra la salida cuando termines
-              </p>
-            </div>
-          }
-
-          @if (showSelectorPanel()) {
-            <div class="mt-3 pt-3 border-t border-(--rt-border-default) flex flex-col gap-2">
-              @if (isArrived() && isAutomatic() && store.statusSelectorState() === 'hidden') {
-                <button
-                  (click)="store.showStatusSelector()"
-                  class="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:rt-text-secondary transition-colors"
-                >
-                  <lucide-angular [img]="CircleAlert" [size]="13" />
-                  ¿No se pudo realizar? Marcar estado
-                </button>
-              }
-              @if (store.statusSelectorState() === 'visible') {
-                <p class="text-xs rt-text-muted text-center mb-1">¿Qué ocurrió en esta parada?</p>
-                <div class="flex flex-col gap-2">
-                  <button
-                    (click)="confirmStatus('completed')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rt-success-950 border border-rt-success-700 text-rt-success-300 text-xs font-medium hover:bg-rt-success-900 transition-colors"
-                  >
-                    <lucide-angular [img]="CircleCheckBig" [size]="14" />
-                    Visita completada
-                  </button>
-                  <button
-                    (click)="confirmStatus('failed_closed')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
-                  >
-                    <lucide-angular [img]="DoorClosed" [size]="14" />
-                    Local cerrado
-                  </button>
-                  <button
-                    (click)="confirmStatus('failed_other')"
-                    class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
-                  >
-                    <lucide-angular [img]="CircleAlert" [size]="14" />
-                    Otro motivo
-                  </button>
-                  <button
-                    (click)="dismissSelector()"
-                    class="text-xs rt-text-muted text-center py-1 hover:rt-text-secondary transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              }
-
-              @if (store.statusSelectorState() === 'failed_other_input') {
-                <p class="text-xs rt-text-muted text-center mb-1">Describe el motivo (opcional)</p>
-                <textarea
-                  #failedOtherTextarea
-                  class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-primary resize-none focus:outline-none focus:border-rt-secondary-500"
-                  rows="2"
-                  placeholder="Ej: no había nadie, dirección incorrecta…"
-                  [value]="store.failureReasonDraft()"
-                  (input)="updateFailureReason($any($event.target).value)"
-                ></textarea>
-                <div class="flex gap-2">
-                  <button
-                    (click)="confirmFailedOther()"
-                    class="flex-1 px-3 py-2 rounded-lg bg-rt-secondary-950 border border-rt-secondary-700 text-rt-secondary-300 text-xs font-medium hover:bg-rt-secondary-900 transition-colors"
-                  >
-                    Confirmar
-                  </button>
-                  <button
-                    (click)="dismissSelector()"
-                    class="px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:bg-(--rt-bg-surface-secondary) transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
+        <app-active-stop-panel
+          [stop]="store.activeStop()!"
+          [isWithinRadius]="store.isWithinRadius()"
+          [distanceLabel]="distanceLabel()"
+          [validationRadiusMeters]="store.settings()?.validationRadiusMeters ?? 100"
+          [isArrived]="isArrived()"
+          [isAutomatic]="isAutomatic()"
+          [departureReady]="store.departureReady()"
+          [showSelectorPanel]="showSelectorPanel()"
+          [statusSelectorState]="store.statusSelectorState()"
+          [failureReasonDraft]="store.failureReasonDraft()"
+          (showStatusSelector)="store.showStatusSelector()"
+          (confirmStatus)="confirmStatus($event)"
+          (confirmFailedOther)="confirmFailedOther()"
+          (dismissSelector)="dismissSelector()"
+          (failureReasonChange)="updateFailureReason($event)"
+        />
       }
 
-      <!-- ── Botón principal ────────────────────────────────────────────── -->
-      <div class="flex flex-col items-center px-4 gap-3">
-        <!-- Botón circular -->
-        <button
-          (click)="handlePrimaryAction()"
-          [disabled]="primaryBtnDisabled()"
-          class="relative w-32 h-32 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 focus:outline-none disabled:cursor-not-allowed"
-          [class]="primaryBtnClasses()"
-          [attr.aria-label]="primaryBtnAriaLabel()"
-        >
-          <!-- Anillo giratorio — starting -->
-          @if (store.uiState() === 'starting') {
-            <span
-              class="absolute inset-0 rounded-full border-2 border-transparent border-t-rt-secondary-400 animate-spin"
-            ></span>
-          }
+      <app-primary-action-panel
+        [action]="primaryBtnAction()"
+        [disabled]="primaryBtnDisabled()"
+        [ariaLabel]="primaryBtnAriaLabel()"
+        [btnClasses]="primaryBtnClasses()"
+        [isStarting]="isStarting()"
+        [showPulse]="showButtonPulse()"
+        [countdownLabel]="store.countdownLabel()"
+        [isAutomatic]="isAutomatic()"
+        [isMoving]="isMoving()"
+        [validationRadiusMeters]="store.settings()?.validationRadiusMeters ?? 100"
+        [showBottomStatus]="showBottomStatus()"
+        [showCountdownStatus]="showCountdownStatus()"
+        [hasGps]="hasGps()"
+        [socketConnected]="socketConnected()"
+        (primaryAction)="handlePrimaryAction()"
+        (skip)="skipCurrentStop()"
+      />
 
-          <!-- Pulso — active / finishing -->
-          @if (showButtonPulse()) {
-            <span
-              class="absolute inset-[-4px] rounded-full border border-rt-accent-500/30 animate-[ping_2s_ease-in-out_infinite]"
-            ></span>
-          }
-
-          <!-- Contenido del botón -->
-          <span class="relative flex flex-col items-center gap-1">
-            @switch (primaryBtnAction()) {
-              @case ('start') {
-                <lucide-angular
-                  [img]="Play"
-                  [size]="28"
-                  class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.7)]"
-                />
-                <span class="text-rt-secondary-300 font-bold text-[10px] tracking-[0.2em]"
-                  >INICIAR</span
-                >
-              }
-
-              @case ('starting') {
-                <lucide-angular
-                  [img]="LoaderCircle"
-                  [size]="28"
-                  class="text-rt-secondary-400 animate-spin"
-                />
-                <span class="text-rt-secondary-400 font-medium text-[10px] tracking-[0.15em]"
-                  >INICIANDO</span
-                >
-              }
-
-              @case ('arrival-disabled') {
-                <lucide-angular [img]="Navigation" [size]="26" class="rt-text-muted" />
-                <span
-                  class="rt-text-muted font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
-                  >LLEGADA</span
-                >
-              }
-
-              @case ('arrival-enabled') {
-                <lucide-angular
-                  [img]="MapPin"
-                  [size]="26"
-                  class="text-rt-success-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.6)]"
-                />
-                <span
-                  class="text-rt-success-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
-                  >LLEGADA</span
-                >
-              }
-
-              @case ('departure-waiting') {
-                <lucide-angular
-                  [img]="LoaderCircle"
-                  [size]="22"
-                  class="rt-text-muted animate-spin"
-                />
-                <span
-                  class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight"
-                >
-                  {{ store.countdownLabel() }}
-                </span>
-              }
-
-              @case ('departure') {
-                <lucide-angular
-                  [img]="LogOut"
-                  [size]="26"
-                  class="text-rt-danger-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.8)]"
-                />
-                <span
-                  class="text-rt-danger-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
-                  >SALIDA</span
-                >
-              }
-
-              @case ('finish') {
-                <lucide-angular
-                  [img]="Flag"
-                  [size]="26"
-                  class="text-rt-accent-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.7)]"
-                />
-                <span
-                  class="text-rt-accent-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
-                  >FINALIZAR</span
-                >
-              }
-
-              @case ('arrival-auto') {
-                <lucide-angular
-                  [img]="Navigation"
-                  [size]="26"
-                  class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.6)]"
-                />
-                <span
-                  class="text-rt-secondary-300 font-bold text-[9px] tracking-[0.12em] text-center leading-tight"
-                >
-                  DETECTANDO
-                </span>
-              }
-
-              @case ('departure-auto') {
-                <lucide-angular [img]="LogOut" [size]="24" class="text-rt-accent-400" />
-                <span
-                  class="text-rt-accent-300 font-bold text-[8px] tracking-[0.1em] text-center leading-tight"
-                >
-                  ALÉJATE PARA<br />REGISTRAR
-                </span>
-              }
-            }
-          </span>
-        </button>
-        @if (isAutomatic() && isMoving()) {
-          <p class="text-xs rt-text-muted text-center px-4">
-            Detección automática — la llegada se registra al entrar al radio
-          </p>
-        }
-        <!-- Omitir parada (solo en active + moving) -->
-        @if (isMoving()) {
-          <button
-            (click)="skipCurrentStop()"
-            class="flex items-center gap-1.5 rt-text-muted text-xs hover:text-rt-secondary-400 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
-          >
-            <lucide-angular [img]="SkipForward" [size]="13" />
-            Omitir parada
-          </button>
-          @if (primaryBtnAction() === 'arrival-disabled') {
-            <p class="text-xs rt-text-muted text-center px-4">
-              Acércate a {{ store.settings()?.validationRadiusMeters ?? 100 }} m para registrar
-              llegada
-            </p>
-          }
-        }
-
-        <!-- ── (5) Línea de estado inferior consolidada ──────────────────── -->
-        <!-- Prioridad: countdown > GPS > WS. Solo una a la vez. -->
-        @if (store.uiState() === 'active') {
-          @if (isArrived() && !store.departureReady()) {
-            <div class="flex items-center gap-1.5 text-xs">
-              <lucide-angular
-                [img]="LoaderCircle"
-                [size]="12"
-                class="text-rt-accent-300 animate-spin"
-              />
-              <span class="font-mono font-semibold text-rt-accent-300">
-                {{ store.countdownLabel() }}
-              </span>
-              <span class="rt-text-muted">— tiempo mínimo de visita</span>
-            </div>
-          } @else if (!store.currentPosition()) {
-            <div class="flex items-center gap-1.5 text-xs">
-              <lucide-angular [img]="Crosshair" [size]="12" class="rt-text-muted animate-pulse" />
-              <span class="rt-text-muted">Obteniendo GPS…</span>
-            </div>
-          } @else if (store.socketStatus() === 'connected') {
-            <div class="flex items-center gap-1.5 text-xs">
-              <lucide-angular [img]="Wifi" [size]="12" class="text-rt-success-400" />
-              <span class="text-rt-success-400">En vivo</span>
-            </div>
-          } @else {
-            <div class="flex items-center gap-1.5 text-xs">
-              <lucide-angular [img]="WifiOff" [size]="12" class="rt-text-muted" />
-              <span class="rt-text-muted">Sin conexión WS</span>
-            </div>
-          }
-        }
-      </div>
-
-      <!-- ── Lista de paradas (única, responsive por CSS) ───────────────── -->
       @defer (on viewport) {
         @if (store.session()?.stops?.length) {
           <div class="flex flex-col gap-2 px-3 pb-5">
@@ -489,62 +108,16 @@
       }
     </rt-bottom-sheet>
 
-    <!-- ── Mapa (capa de fondo en mobile, columna en desktop) ──────────────── -->
-    <article class="relative flex flex-col flex-1 min-h-0 h-full">
-      <!-- Panel turn-by-turn (solo si OSRM activo y hay steps) -->
-      <!-- @if (osrm.useOsrm() && osrm.activeStep()) {
-        <div
-          class="shrink-0 mt-2 bg-(--rt-bg-surface) rounded-lg px-3 py-2 border border-(--rt-border-default)"
-        >
-          <div class="flex items-start gap-2">
-            <div class="flex-1 min-w-0">
-              <p class="text-xs font-medium rt-text-primary line-clamp-2">
-                {{ osrm.activeStep()!.instruction }}
-              </p>
-              <p class="text-xs rt-text-muted mt-0.5">
-                {{ formatDistance(osrm.activeStep()!.distance) }} ·
-                {{ formatDuration(osrm.activeStep()!.duration) }}
-              </p>
-            </div>
-          </div>
-        </div>
-      } -->
-
-      <!-- ── Botón toggle OSRM (pastilla flotante en mobile, fila en desktop) ── -->
-      <button
-        (click)="osrm.toggle()"
-        class="absolute top-3 right-3 z-(--z-index-rt-sticky) flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-full bg-(--rt-bg-surface)/90 backdrop-blur border border-(--rt-border-default) shadow-rt-md lg:static lg:top-auto lg:right-auto lg:z-auto lg:shrink-0 lg:rounded-lg lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:shadow-none"
-        [class]="
-          osrm.useOsrm()
-            ? 'text-rt-secondary-400 hover:text-rt-secondary-300 hover:bg-(--rt-bg-surface-secondary)'
-            : 'rt-text-muted hover:text-rt-secondary-400 hover:bg-(--rt-bg-surface-secondary)'
-        "
-      >
-        @if (osrm.isLoading()) {
-          <lucide-angular [img]="LoaderCircle" [size]="13" class="animate-spin" />
-        }
-        {{ osrm.useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
-        @if (osrm.failed()) {
-          <span class="text-rt-danger-400 ml-1">· Error OSRM</span>
-        }
-      </button>
-
-      <div id="route-map" class="flex-1 min-h-0 rounded-rt-xl relative z-0">
-        @defer (on viewport; prefetch on idle) {
-          <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
-            <app-route-map
-              [stops]="mapStops()"
-              [geometry]="osrm.routeGeometry()"
-              [currentPosition]="store.currentPosition()"
-              [completedStopIds]="store.completedStopIds()"
-            />
-          </div>
-        } @placeholder {
-          <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
-        } @error {
-          <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
-        }
-      </div>
-    </article>
+    <app-execution-map-panel
+      [stops]="mapStops()"
+      [geometry]="osrm.routeGeometry()"
+      [currentPosition]="store.currentPosition()"
+      [completedStopIds]="store.completedStopIds()"
+      [focusStopId]="focusStopId()"
+      [useOsrm]="osrm.useOsrm()"
+      [isLoading]="osrm.isLoading()"
+      [failed]="osrm.failed()"
+      (toggleOsrm)="osrm.toggle()"
+    />
   </section>
 }

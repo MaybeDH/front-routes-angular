@@ -1,7 +1,9 @@
 // route-execution-today.interface.ts
 
+import { Waypoint } from "../../../../../../models/waypoint/waypoint.model";
+
 export type RouteExecutionStatus = 'planned' | 'in_progress' | 'completed' | 'cancelled';
-export type StopStatus = 'pending' | 'completed' | 'alert' | 'skipped';
+export type StopStatus = 'pending' | 'visited' | 'skipped'|'completed'|'alert';
 
 export interface RouteExecutionToday {
   id: string;
@@ -22,13 +24,14 @@ export interface Progress {
 
 export interface RouteStop {
   id: string;
-  order: number;
-  status: StopStatus; // era string genérico
-  estimatedArrival: number | null;
-  notes: string | null;
-  deliveryWindowStart: string | null;
-  deliveryWindowEnd: string | null;
-  visit: VisitSummary | null;
+  routeId: string;
+  waypointId: string;
+  stopOrder: number;
+  status: StopStatus;
+  estimatedArrival?: string | null;
+  distanceFromPrevious?: number | null;
+  arrivedAt?: string | null;
+  notes?: string | null;
   waypoint: Waypoint;
 }
 
@@ -39,12 +42,3 @@ export interface VisitSummary {
   arrivalTimestamp: string;
 }
 
-export interface Waypoint {
-  id: string;
-  name: string;
-  address: string | null;
-  zone: string | null;
-  contactName: string | null;
-  contactPhone: string | null;
-  location: { lat: number; lng: number } | null;
-}

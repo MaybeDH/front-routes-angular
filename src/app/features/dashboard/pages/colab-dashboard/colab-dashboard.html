@@ -125,12 +125,8 @@
                     @case ('completed') {
                       <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
                     }
-                    @case ('alert') {
-                      <!-- Fue pero con problema -->
-                      <lucide-angular [img]="AlertTriangle" [size]="14" class="text-red-500" />
-                    }
                     @default {
-                      {{ stop.order }}
+                      {{ stop.stopOrder }}
                     }
                   }
                 </div>
@@ -141,16 +137,17 @@
                   <p class="text-xs rt-text-muted truncate">{{ stop.waypoint.address }}</p>
 
                   <!-- Ventana de entrega programada, si existe -->
-                  @if (stop.deliveryWindowStart && stop.deliveryWindowEnd) {
+                  @if (stop.waypoint.defaultDeliveryWindowStart && stop.waypoint.defaultDeliveryWindowEnd) {
                     <p class="text-xs rt-text-muted truncate">
-                      Entrega: {{ stop.deliveryWindowStart }}–{{ stop.deliveryWindowEnd }}
+                      Entrega: {{ stop.waypoint.defaultDeliveryWindowStart }}–{{ stop.waypoint.defaultDeliveryWindowEnd }}
                     </p>
                   }
 
+                  <!-- TODO entender de donde viene esto y correguirlo si es funcional -->
                   <!-- Razón de fallo si existe -->
-                  @if (stop.status === 'alert' && stop.visit?.failureReason) {
+                  <!-- @if (stop.status === 'alert' && stop.?.failureReason) {
                     <p class="text-xs text-red-500 truncate">{{ stop.visit?.failureReason }}</p>
-                  }
+                  } -->
                 </div>
 
                 @if (stop.status === 'pending') {

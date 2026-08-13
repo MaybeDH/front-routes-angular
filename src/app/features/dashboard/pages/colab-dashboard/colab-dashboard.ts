@@ -19,8 +19,9 @@ import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { DashboarService } from '../../services/dashboard.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { VisitQueueService } from '../../../../core/services/visit-queue.service';
+import type { RouteStop as MapRouteStop } from '../../../../models/route/route.model';
 
-import { RouteStop as RouteMapStop } from '../../../../models/route/route.model';
+// import { RouteStop as RouteStop } from '../../../../models/route/route.model';
 
 @Component({
   selector: 'app-colab-dashboard',
@@ -66,7 +67,7 @@ export class ColabDashboard {
   protected readonly selectedStopId = signal<string | null>(null);
 
   // Adaptador: convierte stops de routeToday al formato que espera RouteMap
-  protected readonly adaptedStops = computed<RouteMapStop[]>(() => {
+  protected readonly adaptedStops = computed<MapRouteStop[]>(() => {
     const route = this.routeToday();
     if (!route) return [];
 
@@ -74,11 +75,13 @@ export class ColabDashboard {
       id: s.id,
       routeId: route.id,
       waypointId: s.waypoint.id,
-      stopOrder: s.order, // order → stopOrder
+      stopOrder: s.stopOrder,
       status:
-        s.status === 'completed' // completed → visited
+        s.status === 'completed' || s.status === 'visited'
           ? 'visited'
-          : (s.status as 'pending' | 'skipped'),
+          : s.status === 'skipped'
+          ? 'skipped'
+          : 'pending',
       estimatedArrival: s.estimatedArrival != null ? String(s.estimatedArrival) : null,
       distanceFromPrevious: null,
       arrivedAt: null,
@@ -101,7 +104,7 @@ export class ColabDashboard {
         location: {
           type: 'Point',
           coordinates: s.waypoint.location
-            ? [s.waypoint.location.lng, s.waypoint.location.lat]
+            ? [s.waypoint.location.coordinates[0], s.waypoint.location.coordinates[1]]
             : [0, 0],
         },
       },

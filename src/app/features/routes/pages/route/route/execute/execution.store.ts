@@ -24,12 +24,6 @@ import { ToastService } from '../../../../../../core/services/toast.service';
 import { RouteCacheService } from '../../../../../../core/services/route-cache.service';
 import { TenantVisitSettings } from '../../../../../tenant/models/tenant-visit-settings.model';
 
-// ── Tipos públicos ─────────────────────────────────────────────────────────────
-
-// export type VisitStatus = 'completed' | 'failed_closed' | 'failed_other';
-
-// ── Store ──────────────────────────────────────────────────────────────────────
-
 @Injectable()
 export class ExecutionStore implements OnDestroy {
   // ── Dependencias ──────────────────────────────────────────────────────────
@@ -278,7 +272,9 @@ export class ExecutionStore implements OnDestroy {
     if (phase === 'moving') {
       if (!this.isWithinRadius() && !auto) return; // manual necesita estar en el radio
       this.statusSelectorState.set('visible');
-    } else if (phase === 'arrived' && auto) {
+    } else if (phase === 'arrived') {
+      // Mostrar el selector en arrived SOLO si ya se cumplió el tiempo mínimo
+      if (!this.departureReady()) return;
       this.statusSelectorState.set('visible');
     }
   }
@@ -328,6 +324,40 @@ export class ExecutionStore implements OnDestroy {
     }
   }
 
+  // ── Helpers de construcción de DTO ──────────────────────────────────────────
+
+  private toArrivalLocation(pos: ReturnType<GeolocationService['currentPosition']>) {
+    return pos ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) } : undefined;
+  }
+
+  /**
+   * Arma un CreateVisitDto a partir de la parada/sesión activas.
+   * localId y arrivalTimestamp son opcionales porque _resolveArrival ya los
+   * tiene precalculados (localId generado antes, timestamp posiblemente diferido
+   * desde _pendingArrivalTs); el resto de los flujos deja que se generen aquí.
+   */
+  private buildVisitDto(params: {
+    stop: ExecuteSessionStop;
+    session: ExecuteSession;
+    status: VisitStatus | 'skipped';
+    source: ArrivalSource;
+    localId?: string;
+    arrivalTimestamp?: string;
+    failureReason?: string;
+  }): CreateVisitDto {
+    return {
+      localId: params.localId ?? crypto.randomUUID(),
+      status: params.status,
+      arrivalTimestamp: params.arrivalTimestamp ?? new Date().toISOString(),
+      arrivalLocation: this.toArrivalLocation(this.currentPosition()),
+      waypointId: params.stop.waypointId,
+      executionId: params.session.id,
+      executionStopId: params.stop.id,
+      createdOffline: !navigator.onLine,
+      failureReason: params.failureReason,
+      source: params.source,
+    };
+  }
   skipStop(): void {
     if (this.uiState() !== 'active') return;
     const stop = this.activeStop();
@@ -335,22 +365,13 @@ export class ExecutionStore implements OnDestroy {
     const pos = this.currentPosition();
     if (!stop || !s) return;
 
-    const dto: CreateVisitDto = {
-      localId: crypto.randomUUID(),
+    const dto = this.buildVisitDto({
+      stop,
+      session: s,
       status: 'skipped',
-      arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: pos
-        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-        : undefined,
-      waypointId: stop.waypointId,
-      executionId: s.id,
-      executionStopId: stop.id,
-      createdOffline: !navigator.onLine,
       source: 'manual',
-    };
-
+    });
     this.skippedStopIds.update((set) => new Set(set).add(stop.id));
-
 
     this.statusSelectorState.set('hidden');
     this.failureReasonDraft.set('');
@@ -361,7 +382,7 @@ export class ExecutionStore implements OnDestroy {
     // this._pendingArrivalTs = null;
     // this._persistArrival(dto, () => this._finalizeCurrentVisit());
     this.advanceStop();
-    this._persistArrival(dto, () =>{});
+    this._persistArrival(dto, () => {});
   }
 
   /**
@@ -431,20 +452,15 @@ export class ExecutionStore implements OnDestroy {
     const localId = crypto.randomUUID();
     const arrivalTs = this._pendingArrivalTs ?? new Date().toISOString();
 
-    const dto: CreateVisitDto = {
-      localId,
+    const dto = this.buildVisitDto({
+      stop,
+      session: s,
       status,
-      arrivalTimestamp: arrivalTs,
-      arrivalLocation: pos
-        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-        : undefined,
-      waypointId: stop.waypointId,
-      executionId: s.id,
-      executionStopId: stop.id,
-      createdOffline: !navigator.onLine,
-      failureReason,
       source,
-    };
+      failureReason,
+      localId,
+      arrivalTimestamp: arrivalTs,
+    });
 
     this.currentVisitLocalId.set(localId);
     this.statusSelectorState.set('hidden');
@@ -479,20 +495,7 @@ export class ExecutionStore implements OnDestroy {
     const pos = this.currentPosition();
     if (!stop || !s) return;
 
-    const dto: CreateVisitDto = {
-      localId: crypto.randomUUID(),
-      status,
-      arrivalTimestamp: new Date().toISOString(),
-      arrivalLocation: pos
-        ? { latitude: Number(pos.latitude), longitude: Number(pos.longitude) }
-        : undefined,
-      waypointId: stop.waypointId,
-      executionId: s.id,
-      executionStopId: stop.id,
-      createdOffline: !navigator.onLine,
-      failureReason,
-      source,
-    };
+    const dto = this.buildVisitDto({ stop, session: s, status, source, failureReason });
 
     this.currentVisitLocalId.set(dto.localId);
     this.stopPhase.set('arrived');
@@ -572,10 +575,7 @@ export class ExecutionStore implements OnDestroy {
     // Parada con llegada registrada pero salida pendiente (solo ocurre en manual;
     // en automático create+departure van juntos, no queda visita a medias).
     const inProgressIdx = session.stops.findIndex(
-      (s) =>
-        s.visit != null &&
-        s.visit.departureTimestamp == null &&
-        s.visit.status !== 'skipped',
+      (s) => s.visit != null && s.visit.departureTimestamp == null && s.visit.status !== 'skipped',
     );
     const firstUnvisitedIdx = session.stops.findIndex((s) => s.visit == null);
 
