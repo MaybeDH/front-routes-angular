@@ -18,13 +18,7 @@
       <lucide-angular [img]="circleCheckIcon" [size]="14" />
       Visita completada
     </button>
-    <button
-      (click)="confirm.emit('failed_closed')"
-      class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
-    >
-      <lucide-angular [img]="doorClosedIcon" [size]="14" />
-      Local cerrado
-    </button>
+
     <button
       (click)="confirm.emit('failed_other')"
       class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"

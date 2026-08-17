@@ -12,9 +12,6 @@
       <lucide-angular [img]="loaderIcon" [size]="13" class="animate-spin" />
     }
     {{ useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
-    @if (failed()) {
-      <span class="text-rt-danger-400 ml-1">· Error OSRM</span>
-    }
   </button>
 
   <div id="route-map" class="flex-1 min-h-0 rounded-rt-xl relative z-0">

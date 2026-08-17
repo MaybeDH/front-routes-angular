@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { Crosshair, LucideAngularModule } from 'lucide-angular';
+import { Crosshair, DoorClosedLocked, LucideAngularModule, SkipBackIcon } from 'lucide-angular';
 import { StatusSelector } from '../status-selector/status-selector';
 import { ExecuteSessionStop } from '../../../../../models/route-execution/dtos/response/execute-session';
 import { StatusSelectorState } from '../../../../../models/route-execution/enums/route-status.enum';
 import { VisitStatus } from '../../../../../models/visit/visit.model';
+import { PrimaryBtnAction } from '../../../../../models/route-execution/execute.types';
 
 @Component({
   selector: 'app-active-stop-panel',
@@ -13,7 +14,10 @@ import { VisitStatus } from '../../../../../models/visit/visit.model';
 })
 export class ActiveStopPanel {
   protected readonly crosshairIcon = Crosshair;
+  protected readonly skipIcon = SkipBackIcon;
+  protected readonly doorClosedLocked = DoorClosedLocked;
 
+  readonly action = input.required<PrimaryBtnAction>();
   readonly stop = input.required<ExecuteSessionStop>();
   readonly isWithinRadius = input.required<boolean>();
   readonly distanceLabel = input.required<string>();
@@ -30,4 +34,7 @@ export class ActiveStopPanel {
   readonly confirmFailedOther = output<void>();
   readonly dismissSelector = output<void>();
   readonly failureReasonChange = output<string>();
+  readonly skip = output<void>();
+  readonly confirm = output<VisitStatus>();
+
 }

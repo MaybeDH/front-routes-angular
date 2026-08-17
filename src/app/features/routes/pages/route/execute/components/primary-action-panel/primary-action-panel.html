@@ -29,12 +29,21 @@
           <span class="text-rt-secondary-300 font-bold text-[10px] tracking-[0.2em]">INICIAR</span>
         }
         @case ('starting') {
-          <lucide-angular [img]="loaderIcon" [size]="28" class="text-rt-secondary-400 animate-spin" />
-          <span class="text-rt-secondary-400 font-medium text-[10px] tracking-[0.15em]">INICIANDO</span>
+          <lucide-angular
+            [img]="loaderIcon"
+            [size]="28"
+            class="text-rt-secondary-400 animate-spin"
+          />
+          <span class="text-rt-secondary-400 font-medium text-[10px] tracking-[0.15em]"
+            >INICIANDO</span
+          >
         }
         @case ('arrival-disabled') {
           <lucide-angular [img]="navigationIcon" [size]="26" class="rt-text-muted" />
-          <span class="rt-text-muted font-bold text-[9px] tracking-[0.15em] text-center leading-tight">LLEGADA</span>
+          <span
+            class="rt-text-muted font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >LLEGADA</span
+          >
         }
         @case ('arrival-enabled') {
           <lucide-angular
@@ -42,11 +51,16 @@
             [size]="26"
             class="text-rt-success-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.6)]"
           />
-          <span class="text-rt-success-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight">LLEGADA</span>
+          <span
+            class="text-rt-success-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >LLEGADA</span
+          >
         }
         @case ('departure-waiting') {
           <lucide-angular [img]="loaderIcon" [size]="22" class="rt-text-muted animate-spin" />
-          <span class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight">
+          <span
+            class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight"
+          >
             {{ countdownLabel() }}
           </span>
         }
@@ -56,7 +70,10 @@
             [size]="26"
             class="text-rt-danger-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.8)]"
           />
-          <span class="text-rt-danger-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight">SALIDA</span>
+          <span
+            class="text-rt-danger-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >SALIDA</span
+          >
         }
         @case ('finish') {
           <lucide-angular
@@ -64,7 +81,10 @@
             [size]="26"
             class="text-rt-accent-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.7)]"
           />
-          <span class="text-rt-accent-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight">FINALIZAR</span>
+          <span
+            class="text-rt-accent-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >FINALIZAR</span
+          >
         }
         @case ('arrival-auto') {
           <lucide-angular
@@ -72,13 +92,17 @@
             [size]="26"
             class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.6)]"
           />
-          <span class="text-rt-secondary-300 font-bold text-[9px] tracking-[0.12em] text-center leading-tight">
+          <span
+            class="text-rt-secondary-300 font-bold text-[9px] tracking-[0.12em] text-center leading-tight"
+          >
             DETECTANDO
           </span>
         }
         @case ('departure-auto') {
           <lucide-angular [img]="logOutIcon" [size]="24" class="text-rt-accent-400" />
-          <span class="text-rt-accent-300 font-bold text-[8px] tracking-[0.1em] text-center leading-tight">
+          <span
+            class="text-rt-accent-300 font-bold text-[8px] tracking-[0.1em] text-center leading-tight"
+          >
             ALÉJATE PARA<br />REGISTRAR
           </span>
         }
@@ -93,13 +117,6 @@
   }
 
   @if (isMoving()) {
-    <button
-      (click)="skip.emit()"
-      class="flex items-center gap-1.5 rt-text-muted text-xs hover:text-rt-secondary-400 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
-    >
-      <lucide-angular [img]="skipIcon" [size]="13" />
-      Omitir parada
-    </button>
     @if (action() === 'arrival-disabled') {
       <p class="text-xs rt-text-muted text-center px-4">
         Acércate a {{ validationRadiusMeters() }} m para registrar llegada

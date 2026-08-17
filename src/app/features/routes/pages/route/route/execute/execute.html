@@ -11,7 +11,9 @@
   </div>
 } @else if (store.uiState() === 'done') {
   <div class="flex flex-col flex-1 items-center justify-center gap-6 p-8 text-center">
-    <div class="w-20 h-20 rounded-full border-2 border-rt-success-500 bg-rt-success-950 flex items-center justify-center">
+    <div
+      class="w-20 h-20 rounded-full border-2 border-rt-success-500 bg-rt-success-950 flex items-center justify-center"
+    >
       <lucide-angular [img]="circleCheckIcon" [size]="40" class="text-rt-success-400" />
     </div>
     <div>
@@ -50,6 +52,7 @@
 
       @if (showActiveStopPanel()) {
         <app-active-stop-panel
+          [action]="primaryBtnAction()"
           [stop]="store.activeStop()!"
           [isWithinRadius]="store.isWithinRadius()"
           [distanceLabel]="distanceLabel()"
@@ -65,6 +68,8 @@
           (confirmFailedOther)="confirmFailedOther()"
           (dismissSelector)="dismissSelector()"
           (failureReasonChange)="updateFailureReason($event)"
+          (skip)="skipCurrentStop()"
+          (comfirm)="skipCurrentStop()"
         />
       }
 
@@ -84,7 +89,6 @@
         [hasGps]="hasGps()"
         [socketConnected]="socketConnected()"
         (primaryAction)="handlePrimaryAction()"
-        (skip)="skipCurrentStop()"
       />
 
       @defer (on viewport) {
@@ -118,6 +122,7 @@
       [isLoading]="osrm.isLoading()"
       [failed]="osrm.failed()"
       (toggleOsrm)="osrm.toggle()"
+      class="absolute inset-0 lg:static lg:flex-1"
     />
   </section>
 }

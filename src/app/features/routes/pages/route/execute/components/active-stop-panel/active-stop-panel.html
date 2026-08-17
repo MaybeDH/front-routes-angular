@@ -16,6 +16,26 @@
         </p>
       }
     </div>
+    <div>
+      @if (action() === 'arrival-enabled') {
+        <button
+          (click)="confirmStatus.emit('failed_closed')"
+          class="flex items-center gap-1.5 rt-text-muted text-xs text-red-500 hover:text-yellow-500 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
+        >
+          <lucide-angular [img]="doorClosedLocked" [size]="13" />
+          Local cerrado
+        </button>
+      }
+      @if (action() === 'arrival-disabled') {
+        <button
+          (click)="skip.emit()"
+          class="flex items-center gap-1.5 rt-text-muted text-xs hover:text-rt-secondary-400 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
+        >
+          <lucide-angular [img]="skipIcon" [size]="13" />
+          Omitir parada
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Indicador de distancia -->

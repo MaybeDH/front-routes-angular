@@ -50,5 +50,4 @@ export class PrimaryActionPanel {
   readonly socketConnected = input.required<boolean>();
 
   readonly primaryAction = output<void>();
-  readonly skip = output<void>();
 }
