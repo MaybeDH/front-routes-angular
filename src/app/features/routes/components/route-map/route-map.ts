@@ -262,9 +262,9 @@ export class RouteMap {
       border = '#16A34A';
       color = '#065F46';
     } else if (status === 'skipped') {
-      bg = '#F3F4F6';
-      border = '#D1D5DB';
-      color = '#6B7280';
+      bg = '#FFEDD5';
+      border = '#FB923C';
+      color = '#92400E';
     }
 
     return L.divIcon({

@@ -87,6 +87,7 @@ export default class Execute implements OnInit {
   // Si VisitQueueService aún no lo expone, hay que añadirlo ahí (ver nota abajo).
   @ViewChild('sheet') sheetRef?: RtBottomSheet;
   protected readonly sheetSnap = signal<RtSheetSnap>('peek');
+  protected readonly hideCompletedStops = signal(false);
 
   protected onSheetSnapChange(snap: RtSheetSnap): void {
     this.sheetSnap.set(snap);
@@ -179,9 +180,21 @@ export default class Execute implements OnInit {
     const session = this.store.session();
     if (!session) return [];
     const completed = this.store.completedStopIds();
-    return session.stops.map((s) =>
-      sessionStopToRouteStop(s, completed.has(s.id) ? 'visited' : 'pending'),
-    );
+    const skipped = this.store.skippedStopIds();
+    return session.stops.map((s) => {
+      if (skipped.has(s.id)) {
+        return sessionStopToRouteStop(s, 'skipped');
+      }
+      return sessionStopToRouteStop(s, completed.has(s.id) ? 'visited' : 'pending');
+    });
+  });
+
+  protected readonly filteredStops = computed(() => {
+    const session = this.store.session();
+    if (!session) return [];
+    if (!this.hideCompletedStops()) return session.stops;
+    const completed = this.store.completedStopIds();
+    return session.stops.filter((s) => !completed.has(s.id));
   });
   /** ID de parada a la que el mapa debe enfocar (parada activa) */
   protected readonly focusStopId = computed<string | null>(() => {
@@ -260,11 +273,15 @@ export default class Execute implements OnInit {
     this.store.failureReasonDraft.set(value);
   }
 
+  protected toggleHideCompleted(): void {
+    this.hideCompletedStops.update((v: boolean) => !v);
+  }
+
   /** Estado visual de una parada en la lista lateral */
-  protected stopStatus(stopId: string, index: number): StopDisplayState {
+  protected stopStatus(stopId: string): StopDisplayState {
     if (this.store.skippedStopIds().has(stopId)) return 'skipped';
     if (this.store.completedStopIds().has(stopId)) return 'completed';
-    if (index === this.store.activeStopIndex() && this.store.uiState() === 'active')
+    if (this.store.activeStop()?.id === stopId && this.store.uiState() === 'active')
       return 'active';
     return 'pending';
   }
