@@ -45,3 +45,6 @@ __screenshots__/
 Thumbs.db
 
 .angular
+
+# Índice local de CodeGraph
+/.codegraph/

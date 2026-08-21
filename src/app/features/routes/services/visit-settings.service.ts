@@ -11,9 +11,9 @@ const baseUrl = `${environment.baseUrl}/tenant-settings`;
 
 const DEFAULT_SETTINGS: TenantVisitSettings = {
   validationRadiusMeters: 100,
-  detectionMode:DetectionMode.MANUAL,
+  detectionMode: DetectionMode.MANUAL,
   gpsThrottleSeconds: 10,
-  minimumVisitMinutes: 2,
+  minimumVisitDurationSeconds: 120,
 };
 
 @Injectable({ providedIn: 'root' })

@@ -15,7 +15,9 @@ export class TenantSettingsService {
     return this.http.get<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`);
   }
 
-  public upateSettings(body: TenantVisitSettings): Observable<ApiSuccessResponse<TenantVisitSettings>> {
+  public updateSettings(
+    body: TenantVisitSettings,
+  ): Observable<ApiSuccessResponse<TenantVisitSettings>> {
     return this.http.patch<ApiSuccessResponse<TenantVisitSettings>>(`${baseUrl}/visit`, body);
   }
 }
