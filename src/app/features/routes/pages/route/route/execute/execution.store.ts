@@ -418,8 +418,7 @@ export class ExecutionStore implements OnDestroy {
     this._pendingArrivalTs = new Date().toISOString();
     this.stopPhase.set('arrived');
     this.currentVisitLocalId.set(null); // se creará al resolver
-    const minutes = this.settings()?.minimumVisitMinutes ?? 2;
-    this._startCountdown(minutes * 60);
+    this._startCountdown(this.settings()?.minimumVisitDurationSeconds ?? 120);
   }
 
   /** Countdown cumplido + salió del radio → resolver como completada. */
@@ -504,8 +503,7 @@ export class ExecutionStore implements OnDestroy {
 
     const continueFlow = () => {
       if (status === 'completed') {
-        const minutes = this.settings()?.minimumVisitMinutes ?? 2;
-        this._startCountdown(minutes * 60);
+        this._startCountdown(this.settings()?.minimumVisitDurationSeconds ?? 120);
       } else {
         this.departureReady.set(true);
         this.countdownSecondsLeft.set(0);
@@ -612,9 +610,9 @@ export class ExecutionStore implements OnDestroy {
       return;
     }
 
-    const minutes = this.settings()?.minimumVisitMinutes ?? 2;
+    const minimumDurationMs = (this.settings()?.minimumVisitDurationSeconds ?? 120) * 1000;
     const elapsed = Date.now() - new Date(visit.arrivalTimestamp!).getTime();
-    const remaining = Math.ceil((minutes * 60 * 1000 - elapsed) / 1000);
+    const remaining = Math.ceil((minimumDurationMs - elapsed) / 1000);
 
     if (remaining > 0) {
       this._startCountdown(remaining);

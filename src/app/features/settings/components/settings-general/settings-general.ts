@@ -4,6 +4,8 @@ import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { TenantSettingsService } from '../../service/tenant-settings.service';
 import { DetectionMode } from '../../../tenant/models/detection-mode.enum';
 import { TenantVisitSettings } from '../../../tenant/models/tenant-visit-settings.model';
+import { VisitSettingsService } from '../../../routes/services/visit-settings.service';
+import { ApiSuccessResponse } from '../../../../models/api-response.model';
 
 @Component({
   selector: 'app-settings-general',
@@ -12,8 +14,12 @@ import { TenantVisitSettings } from '../../../tenant/models/tenant-visit-setting
 })
 export class SettingsGeneral {
   private readonly tenantSettingsService = inject(TenantSettingsService);
+  private readonly visitSettingsService = inject(VisitSettingsService);
 
-  private readonly visitSettingsResource = rxResource<any, void>({
+  private readonly visitSettingsResource = rxResource<
+    ApiSuccessResponse<TenantVisitSettings>,
+    void
+  >({
     stream: () => this.tenantSettingsService.getVisitSettings(),
   });
 
@@ -31,6 +37,30 @@ export class SettingsGeneral {
   loadError = this.visitSettingsResource.error;
 
   radiusLabel = computed(() => `${this.settings()?.validationRadiusMeters ?? '—'}m`);
+
+  readonly visitMinutes = computed(() =>
+    Math.floor((this.settings()?.minimumVisitDurationSeconds ?? 0) / 60),
+  );
+
+  readonly visitSeconds = computed(
+    () => (this.settings()?.minimumVisitDurationSeconds ?? 0) % 60,
+  );
+
+  readonly minimumVisitDurationLabel = computed(() => {
+    const totalSeconds = this.settings()?.minimumVisitDurationSeconds;
+    if (!totalSeconds) return '—';
+
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const parts: string[] = [];
+
+    if (hours > 0) parts.push(`${hours} ${hours === 1 ? 'hora' : 'horas'}`);
+    if (minutes > 0) parts.push(`${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`);
+    if (seconds > 0) parts.push(`${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`);
+
+    return parts.join(', ');
+  });
 
   updateRadius(value: number): void {
     this.settings.update((s) => (s ? { ...s, validationRadiusMeters: value } : s));
@@ -54,9 +84,9 @@ export class SettingsGeneral {
     this.isSaving.set(true);
     this.errorMessage.set(null);
 
-    this.tenantSettingsService.upateSettings(body).subscribe({
-      // ← typo en tu servicio, cámbialo allá (updateSettings)
+    this.tenantSettingsService.updateSettings(body).subscribe({
       next: () => {
+        this.visitSettingsService.clearCache();
         this.isDirty.set(false);
         this.isSaving.set(false);
       },
@@ -77,19 +107,43 @@ export class SettingsGeneral {
     const r = this.settings()?.validationRadiusMeters ?? 50;
     return 40 + ((r - 10) / 190) * 100;
   }
-  readonly visitMinutePresets = [1, 3, 5, 10, 15, 30];
+  readonly visitMinutePresets = [2, 3, 5];
 
   updateMinimumVisitMinutes(value: number): void {
-    const clamped = Math.max(1, Math.min(60, value || 1));
-    this.settings.update((s) => (s ? { ...s, minimumVisitMinutes: clamped } : s));
-    this.isDirty.set(true);
+    const minutes = Math.max(0, Math.trunc(value || 0));
+    this.updateMinimumVisitDuration(minutes * 60 + this.visitSeconds());
+  }
+
+  applyMinimumVisitPreset(minutes: number): void {
+    this.updateMinimumVisitDuration(minutes * 60);
   }
 
   incrementMinutes(): void {
-    this.updateMinimumVisitMinutes((this.settings()?.minimumVisitMinutes ?? 0) + 1);
+    this.updateMinimumVisitMinutes(this.visitMinutes() + 1);
   }
 
   decrementMinutes(): void {
-    this.updateMinimumVisitMinutes((this.settings()?.minimumVisitMinutes ?? 2) - 1);
+    this.updateMinimumVisitMinutes(this.visitMinutes() - 1);
+  }
+
+  updateMinimumVisitSeconds(value: number): void {
+    const seconds = Math.max(0, Math.min(59, Math.trunc(value || 0)));
+    this.updateMinimumVisitDuration(this.visitMinutes() * 60 + seconds);
+  }
+
+  incrementSeconds(): void {
+    this.updateMinimumVisitSeconds(this.visitSeconds() + 1);
+  }
+
+  decrementSeconds(): void {
+    this.updateMinimumVisitSeconds(this.visitSeconds() - 1);
+  }
+
+  private updateMinimumVisitDuration(totalSeconds: number): void {
+    const duration = Math.max(1, Math.trunc(totalSeconds));
+    this.settings.update((s) =>
+      s ? { ...s, minimumVisitDurationSeconds: duration } : s,
+    );
+    this.isDirty.set(true);
   }
 }

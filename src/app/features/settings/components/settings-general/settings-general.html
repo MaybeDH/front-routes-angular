@@ -89,64 +89,126 @@
     </div>
 
     <!-- Tiempo mínimo de visita -->
-    <div class="mt-6">
-      <label class="block text-sm font-medium rt-text-secondary mb-1">
-        Tiempo Mínimo de Visita
-      </label>
-      <p class="text-xs rt-text-muted mb-3">
-        Permanencia mínima en el punto para considerar la visita como válida.
-      </p>
+    <section
+      class="mt-6 border-t border-(--rt-border-light) pt-6"
+      aria-labelledby="minimum-visit-duration-title"
+    >
+      <div>
+        <h3 id="minimum-visit-duration-title" class="text-base font-semibold rt-text-primary">
+          Tiempo de visita
+        </h3>
+        <p class="mt-1 text-sm rt-text-muted">Permanencia mínima antes de confirmar la visita.</p>
+      </div>
 
-      <div class="flex flex-wrap items-center gap-4">
-        <!-- Stepper -->
-        <div
-          class="inline-flex items-center rounded-lg border border-gray-300 rt-bg-surface-secondary overflow-hidden"
-        >
-          <button
-            type="button"
-            (click)="decrementMinutes()"
-            [disabled]="(settings()?.minimumVisitMinutes ?? 1) <= 1"
-            class="px-3 py-2 text-lg rt-text-secondary hover:rt-bg-surface transition disabled:opacity-30 disabled:cursor-not-allowed"
-            aria-label="Disminuir minutos"
-          >
-            −
-          </button>
-          <div class="px-4 py-2 min-w-[4.5rem] text-center border-x border-gray-300">
-            <span class="text-base font-semibold rt-text-primary">
-              {{ settings()?.minimumVisitMinutes ?? '—' }}
-            </span>
-            <span class="text-xs rt-text-muted ml-1">min</span>
+      <div class="mt-5 grid gap-4 xl:grid-cols-2">
+        <div class="rounded-rt-xl rt-bg-surface-secondary p-4">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold rt-text-primary">Minutos</p>
+              <p class="mt-1 text-xs rt-text-muted">
+                Este valor se guarda al confirmar los cambios.
+              </p>
+            </div>
+            <div
+              class="flex w-full shrink-0 items-center justify-between rounded-rt-full border border-(--rt-border-light) rt-bg-surface p-1 sm:w-auto sm:min-w-[13rem]"
+              role="group"
+              aria-label="Tiempo mínimo de visita en minutos"
+            >
+              <button
+                type="button"
+                (click)="decrementMinutes()"
+                [disabled]="visitMinutes() <= 0"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Disminuir minutos"
+              >
+                &minus;
+              </button>
+              <div class="min-w-[5.5rem] text-center" aria-live="polite">
+                <strong class="text-2xl font-semibold rt-text-primary">{{
+                  visitMinutes()
+                }}</strong>
+                <span class="ml-1 text-sm rt-text-muted">min</span>
+              </div>
+              <button
+                type="button"
+                (click)="incrementMinutes()"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Aumentar minutos"
+              >
+                +
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            (click)="incrementMinutes()"
-            [disabled]="(settings()?.minimumVisitMinutes ?? 60) >= 60"
-            class="px-3 py-2 text-lg rt-text-secondary hover:rt-bg-surface transition disabled:opacity-30 disabled:cursor-not-allowed"
-            aria-label="Aumentar minutos"
-          >
-            +
-          </button>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Atajos de minutos">
+            <span class="mr-1 text-xs rt-text-muted">Atajos:</span>
+            @for (preset of visitMinutePresets; track preset) {
+              <button
+                type="button"
+                (click)="applyMinimumVisitPreset(preset)"
+                [class]="
+                  settings()?.minimumVisitDurationSeconds === preset * 60
+                    ? 'bg-rt-accent-400 text-rt-accent-950 hover:bg-rt-accent-500'
+                    : 'rt-bg-surface rt-text-primary hover:rt-bg-surface-hover'
+                "
+                class="rounded-rt-full border border-(--rt-border-light) px-3 py-1.5 text-sm font-medium transition focus-visible:shadow-[var(--rt-ring-focus-accent)] focus-visible:outline-none"
+              >
+                {{ preset }} min
+              </button>
+            }
+          </div>
         </div>
 
-        <!-- Presets rápidos -->
-        <div class="flex flex-wrap gap-2">
-          @for (preset of visitMinutePresets; track preset) {
-            <button
-              type="button"
-              (click)="updateMinimumVisitMinutes(preset)"
-              [class.bg-rt-accent-500]="settings()?.minimumVisitMinutes === preset"
-              [class.text-white]="settings()?.minimumVisitMinutes === preset"
-              [class.border-rt-accent-500]="settings()?.minimumVisitMinutes === preset"
-              [class.rt-text-secondary]="settings()?.minimumVisitMinutes !== preset"
-              [class.border-gray-300]="settings()?.minimumVisitMinutes !== preset"
-              class="px-3 py-1.5 text-sm font-medium rounded-full border transition-colors duration-150 hover:rt-bg-surface-secondary"
+        <div class="rounded-rt-xl rt-bg-surface-secondary p-4">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold rt-text-primary">Segundos</p>
+              <p class="mt-1 text-xs rt-text-muted">
+                Ajusta los segundos adicionales de permanencia.
+              </p>
+            </div>
+            <div
+              class="flex w-full shrink-0 items-center justify-between rounded-rt-full border border-(--rt-border-light) rt-bg-surface p-1 sm:w-auto sm:min-w-[13rem]"
+              role="group"
+              aria-label="Tiempo mínimo de visita en segundos"
             >
-              {{ preset }} min
-            </button>
-          }
+              <button
+                type="button"
+                (click)="decrementSeconds()"
+                [disabled]="
+                  visitSeconds() <= 0 ||
+                  (settings()?.minimumVisitDurationSeconds ?? 0) <= 1
+                "
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Disminuir segundos"
+              >
+                &minus;
+              </button>
+              <div class="min-w-[5.5rem] text-center" aria-live="polite">
+                <strong class="text-2xl font-semibold rt-text-primary">{{
+                  visitSeconds().toString().padStart(2, '0')
+                }}</strong>
+                <span class="ml-1 text-sm rt-text-muted">seg</span>
+              </div>
+              <button
+                type="button"
+                (click)="incrementSeconds()"
+                [disabled]="visitSeconds() >= 59"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Aumentar segundos"
+              >
+                +
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <p class="mt-4 text-sm rt-text-secondary" aria-live="polite">
+        Duración configurada:
+        <strong class="font-semibold rt-text-primary">{{ minimumVisitDurationLabel() }}</strong>
+      </p>
+    </section>
 
     <!-- Modo de detección -->
     <div class="mt-6">
