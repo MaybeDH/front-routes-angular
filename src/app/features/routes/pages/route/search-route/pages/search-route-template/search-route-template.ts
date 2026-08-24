@@ -24,7 +24,6 @@ import {
   Sparkle,
 } from 'lucide-angular';
 import { SearchRouteTemplateService } from '../../services/search-route-template.service';
-import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
 import { RtBadge } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtCard } from '../../../../../../../shared/components/rt-card/rt-card';
@@ -52,20 +51,17 @@ import { VisitFrequencyPipe } from "./visit-frecuency";
     RtCard,
     RtSkeleton,
     RtBadge,
-    SearchRouteTab,
     RouteMap,
     VisitFrequencyPipe
 ],
   templateUrl: './search-route-template.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
   providers: [SearchRouteTemplateService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchRouteTemplate {
+export default class SearchRouteTemplate {
   //#region SERVICES
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

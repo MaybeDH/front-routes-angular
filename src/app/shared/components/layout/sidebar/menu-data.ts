@@ -1,14 +1,16 @@
 import {
   House,
-  MapPin,
-  Route,
   MapPinCheck,
-  MessageSquareWarning,
   ChartNoAxesCombined,
-  Palette,
   Settings,
-  ShieldCheck,
   MapPinHouse,
+  FileBox,
+  TruckElectric,
+  Hammer,
+  DraftingCompass,
+  LocateFixed,
+  SquareDashedKanban,
+  MapPinned,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 import { TenantRole } from '../../../../models/user.model';
@@ -22,8 +24,10 @@ export interface MenuItem {
 
 export const MENU_ITEMS: MenuItem[] = [
   { label: 'Dashboard', icon: House, route: 'dashboard' },
-  { label: 'Rutas', icon: Route, route: 'route/search-route' },
+  { label: 'Ejecucion rutas', icon: TruckElectric, route: 'route/search-route-execution' },
+  { label: 'Planificacion rutas', icon: DraftingCompass, route: 'route/search-route-template' },
   { label: 'Puntos de venta', icon:MapPinHouse, route: 'waypoint/search-waypoint' },
+  { label: 'Directorio geografico', icon:MapPinned, route: 'waypoint/geography-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
   { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
   // { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },

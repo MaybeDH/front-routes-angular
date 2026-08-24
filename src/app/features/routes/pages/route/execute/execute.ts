@@ -206,6 +206,6 @@ export default class Execute {
   //#endregion Private methods
   
   public goBack() {
-    this.router.navigate(['/route/search-route'], { relativeTo: this.route });
+    this.router.navigate(['/route/search-route-execution'], { relativeTo: this.route });
   }
 }

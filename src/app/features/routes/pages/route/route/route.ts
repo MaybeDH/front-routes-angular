@@ -128,7 +128,7 @@ export default class Route {
   }
 
   public goBack() {
-    this.router.navigate(['/route/search-route'], { relativeTo: this.route });
+    this.router.navigate(['/route/search-route-template'], { relativeTo: this.route });
   }
 
   public onSubmit(event: SubmitEvent): void {

@@ -4,7 +4,6 @@ import { AuthStore } from '../../../../../../../store/auth.store';
 import { SearchRouteExecutionService } from '../../services/search-route-execution.service';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SearchRouteTab } from '../../components/search-route-tab/search-route-tab';
 import { RtBadge, RtBadgeVariant } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtPaginator } from '../../../../../../../shared/components/rt-paginator/rt-paginator';
@@ -21,17 +20,15 @@ import { PageChangeEvent } from '../../../../../../../shared/components/rt-pagin
 
 @Component({
   selector: 'search-route-execution',
-  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, SearchRouteTab, RtInput],
+  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput],
   templateUrl: './search-route-execution.html',
-  styles: `
-    :host {
-      display: block;
-    }
-  `,
+  host: {
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+  },
   providers: [SearchRouteExecutionService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SearchRouteExecution {
+export default class SearchRouteExecution {
   //#region SERVICES
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

@@ -6,6 +6,10 @@ export const waypointsRoutes: Routes = [
     loadComponent: () => import('./pages/waypoint/search-waypoint'),
   },
   {
+    path: 'geography-waypoint',
+    loadComponent: () => import('./pages/waypoint/geography-waypoints/geography-waypoints'),
+  },
+  {
     path: ':waypointId',
     loadComponent: () => import('./pages/waypoint/waypoint'),
   },

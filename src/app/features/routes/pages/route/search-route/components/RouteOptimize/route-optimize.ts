@@ -210,7 +210,7 @@ export class RouteOptimize {
   }
 
   protected goBack(): void {
-    this.router.navigate(['/route/search-route'], { relativeTo: this.route });
+    this.router.navigate(['/route/search-route-template'], { relativeTo: this.route });
   }
 
   protected discard(): void {

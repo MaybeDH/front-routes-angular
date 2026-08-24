@@ -1,4 +1,4 @@
 export const environment = {
-  baseUrl: 'https://backend-routes-l9au.onrender.com/api',
-  wsUrl: 'https://backend-routes-l9au.onrender.com',
+  baseUrl: 'http://localhost:5000/api',
+  wsUrl: 'http://localhost:5000',
 };

@@ -3,8 +3,12 @@ import { adminGuard } from '../../core/guards/role.guard';
 
 export const routesRoutes: Routes = [
   {
-    path: 'search-route',
-    loadComponent: () => import('./pages/route/search-route/search-route'),
+    path: 'search-route-template',
+    loadComponent: () => import('./pages/route/search-route/pages/search-route-template/search-route-template'),
+  },
+  {
+    path: 'search-route-execution',
+    loadComponent: () => import('./pages/route/search-route/pages/search-route-execution/search-route-execution'),
   },
   {
     path: 'execute/:routeExecutionId',
