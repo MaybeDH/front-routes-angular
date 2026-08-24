@@ -114,49 +114,11 @@
   <!-- KPI Cards -->
   @if (kpisResource.hasValue() && kpis(); as k) {
     <app-kpi-cards [kpi]="kpisResource.value()" />
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <rt-card class="block">
-        <div class="flex flex-col gap-1 px-4 py-4">
-          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400"
-            >Rutas Completadas</span
-          >
-          <span class="text-2xl font-bold">{{ k.routesCompleted }}</span>
-          <span class="text-xs text-neutral-400">este período</span>
-        </div>
-      </rt-card>
 
-      <rt-card class="block">
-        <div class="flex flex-col gap-1 px-4 py-4">
-          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400"
-            >Rutas Canceladas</span
-          >
-          <span class="text-2xl font-bold text-rose-500">{{ k.routesCancelled }}</span>
-          <span class="text-xs text-neutral-400">este período</span>
-        </div>
-      </rt-card>
+    <hr class="my-4 border-t border-neutral-200 dark:border-neutral-700" />
 
-      <rt-card class="block">
-        <div class="flex flex-col gap-1 px-4 py-4">
-          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400"
-            >Visitas Exitosas</span
-          >
-          <span class="text-2xl font-bold text-sky-600">{{ k.visitsCompleted }}</span>
-          <span class="text-xs text-neutral-400">de {{ k.totalVisits }} totales</span>
-        </div>
-      </rt-card>
-
-      <rt-card class="block">
-        <div class="flex flex-col gap-1 px-4 py-4">
-          <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400"
-            >Tasa de Éxito</span
-          >
-          <span class="text-2xl font-bold text-emerald-500">{{ k.successRate }}%</span>
-          <span class="text-xs text-neutral-400">efectividad visitas</span>
-        </div>
-      </rt-card>
-    </div>
     @if (kpisResource.hasValue()) {
-      <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div class="grid lg:grid-cols-3 gap-3">
         <!-- Barras SVG -->
         <rt-card class="block lg:col-span-2">
           <div class="px-4 pt-4 pb-4">
