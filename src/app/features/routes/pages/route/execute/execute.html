@@ -18,14 +18,33 @@
     </div>
   </div>
 
+  @if (isInitialLoading()) {
+    <div
+      class="mb-4 flex items-center gap-3 rounded-lg border border-(--rt-border-subtle) bg-(--rt-bg-surface-secondary) px-4 py-3 text-sm text-(--rt-text-muted) motion-safe:animate-pulse"
+      role="status"
+      aria-live="polite"
+    >
+      <lucide-angular [img]="LoaderCircle" [size]="18" class="animate-spin text-(--rt-text-primary)" />
+      <div>
+        <p class="font-medium text-(--rt-text-primary)">Preparando la ejecución</p>
+        <p>Estamos obteniendo la información necesaria. Esto puede tardar unos segundos.</p>
+      </div>
+    </div>
+  }
+
   <!-- Formulario -->
-  <form (submit)="onSubmit($event)" class="flex-1 grid grid-rows-[auto_auto_1fr_auto] gap-4">
+  <form
+    (submit)="onSubmit($event)"
+    class="flex-1 grid grid-rows-[auto_auto_1fr_auto] gap-4 transition-opacity duration-200"
+    [class.opacity-70]="isInitialLoading()"
+    [attr.aria-busy]="isLoading()"
+  >
     <div class="flex flex-col">
       <label class="text-sm mb-1">Seleccionar Ruta</label>
       @if (isLoading()) {
-        <div class="flex items-center justify-center gap-2 text-(--rt-text-muted)">
+        <div class="flex min-h-10 items-center gap-2 rounded-md bg-(--rt-bg-surface-secondary) px-3 text-(--rt-text-muted)" role="status">
           <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
-          Cargando rutas...
+          Cargando rutas disponibles...
         </div>
       } @else {
         <rt-select
@@ -52,15 +71,20 @@
     <!-- Botón -->
     <div class="flex items-end">
       <rt-button type="submit" [disabled]="isLoading()">
-        @if (isLoading()) {
-          <div class="flex items-center justify-center gap-2 text-(--rt-text-muted)">
+        @if (isSubmitting()) {
+          <div class="flex items-center justify-center gap-2" aria-live="polite">
             <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
-            Creando ...
+            {{ submitLabel() }}
           </div>
         } @else {
-          Guardar
+          {{ submitLabel() }}
         }
       </rt-button>
+      @if (isSubmitting()) {
+        <p class="ml-3 text-sm text-(--rt-text-muted)" role="status" aria-live="polite">
+          No cierres esta pantalla mientras confirmamos la operación.
+        </p>
+      }
     </div>
   </form>
 </div>

@@ -9,6 +9,7 @@ import { RouteTemplateService } from '../../../services/route-template.service';
 import { RtTextarea } from '../../../../../shared/components/rt-textarea/rt-textarea';
 import { RouteExecutionService } from '../../../services/route-execution.service';
 import { DialogService } from '../../../../../shared/dialog/dialog.service';
+import { ToastService } from '../../../../../core/services/toast.service';
 import { AddCollaboratorsDialogData } from './components/add-collaborators-dialog/interfaces/add-collaborators.interface';
 import { AddCollaboratorsDialog } from './components/add-collaborators-dialog/add-collaborators-dialog';
 import { RtButton } from '../../../../../shared/components/rt-button/rt-button';
@@ -31,13 +32,18 @@ export default class Execute {
   //#region Inputs
   readonly routeExecutionId = input.required<string>();
   readonly minDate = signal<Date>(new Date(new Date().setDate(new Date().getDate() - 1)));
-  readonly _isLoading = signal(false);
-  readonly isLoading = computed(
-    () =>
-      this._isLoading() ||
-      this.routeExecutionResource.isLoading() ||
-      this.routeTemplatesResource.isLoading(),
+  readonly isSubmitting = signal(false);
+  readonly isInitialLoading = computed(
+    () => this.routeExecutionResource.isLoading() || this.routeTemplatesResource.isLoading(),
   );
+  readonly isLoading = computed(
+    () => this.isSubmitting() || this.isInitialLoading(),
+  );
+  readonly isEditing = computed(() => this.routeExecutionId() !== 'new');
+  readonly submitLabel = computed(() => {
+    if (!this.isSubmitting()) return this.isEditing() ? 'Guardar cambios' : 'Crear ejecución';
+    return this.isEditing() ? 'Guardando cambios…' : 'Creando ejecución…';
+  });
   readonly LoaderCircle = LoaderCircle;
   //#endregion Inputs
 
@@ -47,6 +53,7 @@ export default class Execute {
   private readonly routeTemplateService = inject(RouteTemplateService);
   private readonly routeExecutionService = inject(RouteExecutionService);
   private readonly dialogService = inject(DialogService);
+  private readonly toastService = inject(ToastService);
   //#endregion Servicios
 
   protected model = signal({
@@ -124,7 +131,7 @@ export default class Execute {
       return;
     }
 
-    this._isLoading.set(true);
+    this.isSubmitting.set(true);
 
     if (this.routeExecutionId() === 'new') {
       this.save();
@@ -166,12 +173,13 @@ export default class Execute {
       .pipe(map((res) => res.data))
       .subscribe({
         next: (res) => {
+          this.toastService.success('Ejecución creada', 'Ahora podés asignar colaboradores.');
           this.openDialog(res.routeExecutionId);
-          this._isLoading.set(false);
+          this.isSubmitting.set(false);
         },
         error: (err) => {
           console.error('Error al crear la ejecución de la ruta:', err);
-          this._isLoading.set(false);
+          this.isSubmitting.set(false);
         },
       });
   }
@@ -182,15 +190,16 @@ export default class Execute {
       .pipe(map((res) => res.data))
       .subscribe({
         next: (res) => {
+          this.toastService.success('Cambios guardados');
           this.router.navigate(['search-route'], {
             relativeTo: this.route.parent,
             queryParams: { source: 'route-execution' },
           });
-          this._isLoading.set(false);
+          this.isSubmitting.set(false);
         },
         error: (err) => {
           console.error('Error al crear la ejecución de la ruta:', err);
-          this._isLoading.set(false);
+          this.isSubmitting.set(false);
         },
       });
   }

@@ -20,6 +20,7 @@
       @if (action() === 'arrival-enabled') {
         <button
           (click)="confirmStatus.emit('failed_closed')"
+          [disabled]="isProcessing()"
           class="flex items-center gap-1.5 rt-text-muted text-xs text-red-500 hover:text-yellow-500 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
         >
           <lucide-angular [img]="doorClosedLocked" [size]="13" />
@@ -29,6 +30,7 @@
       @if (action() === 'arrival-disabled') {
         <button
           (click)="skip.emit()"
+          [disabled]="isProcessing()"
           class="flex items-center gap-1.5 rt-text-muted text-xs hover:text-rt-secondary-400 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
         >
           <lucide-angular [img]="skipIcon" [size]="13" />
@@ -71,6 +73,13 @@
     </div>
   }
 
+  @if (isProcessing()) {
+    <div class="mt-2 flex items-center gap-2 rounded-lg bg-(--rt-bg-surface) px-3 py-2 text-xs rt-text-muted" role="status" aria-live="polite">
+      <lucide-angular [img]="loaderIcon" [size]="14" class="animate-spin text-rt-secondary-400" />
+      {{ operationLabel() }} No cierres la pantalla.
+    </div>
+  }
+
   @if (showSelectorPanel()) {
     <div class="mt-3 pt-3 border-t border-(--rt-border-default) flex flex-col gap-2">
       <app-status-selector
@@ -79,6 +88,7 @@
         [isArrived]="isArrived()"
         [departureReady]="departureReady()"
         [failureReasonDraft]="failureReasonDraft()"
+        [isProcessing]="isProcessing()"
         (show)="showStatusSelector.emit()"
         (confirm)="confirmStatus.emit($event)"
         (confirmOther)="confirmFailedOther.emit()"

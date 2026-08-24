@@ -32,6 +32,7 @@ export class StatusSelector {
   readonly isArrived = input.required<boolean>();
   readonly departureReady = input.required<boolean>();
   readonly failureReasonDraft = input.required<string>();
+  readonly isProcessing = input.required<boolean>();
 
   readonly show = output<void>();
   readonly confirm = output<VisitStatus>();

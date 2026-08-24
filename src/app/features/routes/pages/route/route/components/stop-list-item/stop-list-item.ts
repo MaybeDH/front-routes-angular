@@ -89,6 +89,7 @@ export class StopListItem {
   readonly status = input.required<StopDisplayState>();
   /** Si la parada omitida puede reintentarse (ver punto 2) */
   readonly revisitable = input<boolean>(false);
+  readonly disabled = input<boolean>(false);
 
   readonly visual = computed(() => STOP_VISUALS[this.status()]);
 
@@ -98,7 +99,7 @@ export class StopListItem {
   /** Emite cuando el usuario toca una parada pendiente para saltar el orden y activarla. */
   readonly jumpTo = output<string>();
 
-  protected readonly canJumpTo = computed(() => this.status() === 'pending');
+  protected readonly canJumpTo = computed(() => !this.disabled() && this.status() === 'pending');
   protected readonly clickable = computed(() => this.revisitable() || this.canJumpTo());
 
   protected onItemClick(): void {

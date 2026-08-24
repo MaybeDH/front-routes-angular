@@ -1,13 +1,17 @@
 @if (store.uiState() === 'loading') {
-  <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8">
+  <div class="flex flex-col flex-1 items-center justify-center gap-3 p-8 text-center" role="status" aria-live="polite">
     <lucide-angular [img]="loaderIcon" [size]="36" class="text-rt-secondary-400 animate-spin" />
-    <p class="rt-text-muted text-sm">Cargando ruta…</p>
+    <p class="rt-text-primary font-semibold">Preparando tu ruta</p>
+    <p class="rt-text-muted text-sm">Estamos recuperando las paradas y la configuración de visita.</p>
   </div>
 } @else if (store.uiState() === 'error') {
   <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8 text-center">
     <lucide-angular [img]="circleAlertIcon" [size]="36" class="text-rt-danger-400" />
     <p class="rt-text-secondary font-semibold">No se pudo cargar la ejecución</p>
     <p class="rt-text-muted text-sm">{{ store.errorMessage() }}</p>
+    <button type="button" (click)="reloadRoute()" class="rt-button rt-button-primary">
+      Reintentar carga
+    </button>
   </div>
 } @else if (store.uiState() === 'done') {
   <div class="flex flex-col flex-1 items-center justify-center gap-6 p-8 text-center">
@@ -50,6 +54,13 @@
         (reload)="reloadRoute()"
       />
 
+      @if (isActionPending()) {
+        <div class="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-rt-secondary-400/30 bg-rt-secondary-950/30 px-3 py-2 text-xs text-rt-secondary-300" role="status" aria-live="polite">
+          <lucide-angular [img]="loaderIcon" [size]="14" class="animate-spin" />
+          {{ store.operationLabel() }} La ruta se actualizará al terminar.
+        </div>
+      }
+
       @if (showActiveStopPanel()) {
         <app-active-stop-panel
           [action]="primaryBtnAction()"
@@ -61,8 +72,10 @@
           [isAutomatic]="isAutomatic()"
           [departureReady]="store.departureReady()"
           [showSelectorPanel]="showSelectorPanel()"
-          [statusSelectorState]="store.statusSelectorState()"
-          [failureReasonDraft]="store.failureReasonDraft()"
+        [statusSelectorState]="store.statusSelectorState()"
+        [failureReasonDraft]="store.failureReasonDraft()"
+        [isProcessing]="isActionPending()"
+        [operationLabel]="store.operationLabel()"
           (showStatusSelector)="store.showStatusSelector()"
           (confirmStatus)="confirmStatus($event)"
           (confirmFailedOther)="confirmFailedOther()"
@@ -88,6 +101,8 @@
         [showCountdownStatus]="showCountdownStatus()"
         [hasGps]="hasGps()"
         [socketConnected]="socketConnected()"
+        [isProcessing]="isActionPending()"
+        [operationLabel]="store.operationLabel()"
         (primaryAction)="handlePrimaryAction()"
       />
 
@@ -112,6 +127,7 @@
               <app-stop-list-item
                 [stop]="stop"
                 [status]="stopStatus(stop.id)"
+                [disabled]="isActionPending()"
                 (jumpTo)="jumpToStop($event)"
               />
             }

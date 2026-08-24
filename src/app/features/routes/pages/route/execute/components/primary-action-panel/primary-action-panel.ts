@@ -48,6 +48,8 @@ export class PrimaryActionPanel {
   readonly showCountdownStatus = input.required<boolean>();
   readonly hasGps = input.required<boolean>();
   readonly socketConnected = input.required<boolean>();
+  readonly isProcessing = input.required<boolean>();
+  readonly operationLabel = input.required<string>();
 
   readonly primaryAction = output<void>();
 }

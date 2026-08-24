@@ -18,6 +18,14 @@
       ></span>
     }
 
+    @if (isProcessing()) {
+      <span class="relative flex flex-col items-center gap-2" role="status" aria-live="polite">
+        <lucide-angular [img]="loaderIcon" [size]="28" class="text-rt-secondary-400 animate-spin" />
+        <span class="text-rt-secondary-300 font-medium text-[9px] tracking-[0.12em] text-center leading-tight">
+          {{ operationLabel() }}
+        </span>
+      </span>
+    } @else {
     <span class="relative flex flex-col items-center gap-1">
       @switch (action()) {
         @case ('start') {
@@ -108,6 +116,7 @@
         }
       }
     </span>
+    }
   </button>
 
   @if (isAutomatic() && isMoving()) {

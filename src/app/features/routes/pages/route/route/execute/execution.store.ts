@@ -24,6 +24,8 @@ import { ToastService } from '../../../../../../core/services/toast.service';
 import { RouteCacheService } from '../../../../../../core/services/route-cache.service';
 import { TenantVisitSettings } from '../../../../../tenant/models/tenant-visit-settings.model';
 
+type ExecutionOperation = 'idle' | 'saving-arrival' | 'saving-departure' | 'skipping';
+
 @Injectable()
 export class ExecutionStore implements OnDestroy {
   // ── Dependencias ──────────────────────────────────────────────────────────
@@ -50,6 +52,7 @@ export class ExecutionStore implements OnDestroy {
   readonly skippedStopIds = signal<ReadonlySet<string>>(new Set());
   readonly errorMessage = signal<string | null>(null);
   readonly loadedFromCache = signal(false);
+  readonly operation = signal<ExecutionOperation>('idle');
 
   readonly statusSelectorState = signal<StatusSelectorState>('hidden');
   readonly failureReasonDraft = signal<string>('');
@@ -84,6 +87,24 @@ export class ExecutionStore implements OnDestroy {
   });
 
   readonly detectionMode = computed(() => this.settings()?.detectionMode ?? 'manual');
+  readonly isProcessing = computed(
+    () => this.operation() !== 'idle' || this.uiState() === 'starting' || this.uiState() === 'finishing',
+  );
+  readonly operationLabel = computed(() => {
+    if (this.uiState() === 'starting') return 'Iniciando ruta…';
+    if (this.uiState() === 'finishing') return 'Finalizando ruta…';
+
+    switch (this.operation()) {
+      case 'saving-arrival':
+        return 'Registrando llegada…';
+      case 'saving-departure':
+        return 'Registrando salida…';
+      case 'skipping':
+        return 'Omitiendo parada…';
+      default:
+        return '';
+    }
+  });
 
   readonly countdownLabel = computed(() => {
     const s = this.countdownSecondsLeft();
@@ -165,6 +186,7 @@ export class ExecutionStore implements OnDestroy {
     this.executionId = executionId;
     this.uiState.set('loading');
     this.loadedFromCache.set(false);
+    this.operation.set('idle');
 
     forkJoin({
       session: this.executionService.getExecuteSession(executionId),
@@ -210,7 +232,7 @@ export class ExecutionStore implements OnDestroy {
   // ── API pública: control de ruta ────────────────────────────────────────────
 
   start(): void {
-    if (this.uiState() !== 'ready') return;
+    if (this.uiState() !== 'ready' || this.isProcessing()) return;
     const s = this.session();
     if (!s) return;
 
@@ -232,6 +254,7 @@ export class ExecutionStore implements OnDestroy {
 
   complete(): void {
     if (this.uiState() !== 'active' && this.uiState() !== 'finishing') return;
+    if (this.operation() !== 'idle') return;
     const s = this.session();
     if (!s) return;
 
@@ -264,7 +287,7 @@ export class ExecutionStore implements OnDestroy {
    *    existe, así que se puede resolver como fallida sin tocar backend).
    */
   showStatusSelector(): void {
-    if (this.uiState() !== 'active') return;
+    if (this.uiState() !== 'active' || this.isProcessing()) return;
     if (this.statusSelectorState() !== 'hidden') return;
     const auto = this.detectionMode() === 'automatic';
     const phase = this.stopPhase();
@@ -285,6 +308,7 @@ export class ExecutionStore implements OnDestroy {
   }
 
   confirmArrivalStatus(status: VisitStatus): void {
+    if (this.isProcessing()) return;
     if (status === 'failed_other') {
       this.statusSelectorState.set('failed_other_input');
       return;
@@ -293,6 +317,7 @@ export class ExecutionStore implements OnDestroy {
   }
 
   confirmFailedOther(): void {
+    if (this.isProcessing()) return;
     const reason = this.failureReasonDraft().trim() || undefined;
     this._applyChosenStatus('failed_other', reason);
   }
@@ -312,6 +337,7 @@ export class ExecutionStore implements OnDestroy {
 
   /** Salida provocada por el usuario (botón). Enruta según modo. */
   confirmDeparture(notes?: string): void {
+    if (this.isProcessing()) return;
     if (!this.departureReady()) {
       console.warn('[ExecutionStore] confirmDeparture con countdown activo — ignorado');
       return;
@@ -359,7 +385,7 @@ export class ExecutionStore implements OnDestroy {
     };
   }
   skipStop(): void {
-    if (this.uiState() !== 'active') return;
+    if (this.uiState() !== 'active' || this.isProcessing()) return;
     const stop = this.activeStop();
     const s = this.session();
     const pos = this.currentPosition();
@@ -371,6 +397,7 @@ export class ExecutionStore implements OnDestroy {
       status: 'skipped',
       source: 'manual',
     });
+    this.operation.set('skipping');
     this.skippedStopIds.update((set) => new Set(set).add(stop.id));
 
     this.statusSelectorState.set('hidden');
@@ -382,7 +409,7 @@ export class ExecutionStore implements OnDestroy {
     // this._pendingArrivalTs = null;
     // this._persistArrival(dto, () => this._finalizeCurrentVisit());
     this.advanceStop();
-    this._persistArrival(dto, () => {});
+    this._persistArrival(dto, () => this.operation.set('idle'));
   }
 
   /**
@@ -391,7 +418,7 @@ export class ExecutionStore implements OnDestroy {
    * actual) para no dejar una llegada a medio resolver al cambiar de objetivo.
    */
   jumpToStop(stopId: string): void {
-    if (this.uiState() !== 'active') return;
+    if (this.uiState() !== 'active' || this.isProcessing()) return;
     if (this.stopPhase() !== 'moving') return;
     const s = this.session();
     if (!s) return;
@@ -446,6 +473,7 @@ export class ExecutionStore implements OnDestroy {
     const s = this.session();
     if (!stop || !s) return;
     this._resolving = true;
+    this.operation.set('saving-arrival');
 
     const pos = this.currentPosition();
     const localId = crypto.randomUUID();
@@ -494,6 +522,8 @@ export class ExecutionStore implements OnDestroy {
     const pos = this.currentPosition();
     if (!stop || !s) return;
 
+    this.operation.set('saving-arrival');
+
     const dto = this.buildVisitDto({ stop, session: s, status, source, failureReason });
 
     this.currentVisitLocalId.set(dto.localId);
@@ -502,6 +532,7 @@ export class ExecutionStore implements OnDestroy {
     this.failureReasonDraft.set('');
 
     const continueFlow = () => {
+      this.operation.set('idle');
       if (status === 'completed') {
         this._startCountdown(this.settings()?.minimumVisitDurationSeconds ?? 120);
       } else {
@@ -647,6 +678,7 @@ export class ExecutionStore implements OnDestroy {
     const stop = this.activeStop();
     if (!localId || !stop) return;
     this._finalizing = true;
+    this.operation.set('saving-departure');
 
     const pos = this.currentPosition();
     const dto: RegisterDepartureDto = {
@@ -679,6 +711,7 @@ export class ExecutionStore implements OnDestroy {
       this.stopPhase.set('moving');
       this._finalizing = false;
       this.advanceStop();
+      this.operation.set('idle');
     };
 
     if (navigator.onLine) {

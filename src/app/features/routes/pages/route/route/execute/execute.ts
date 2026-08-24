@@ -128,10 +128,13 @@ export default class Execute implements OnInit {
     () => PRIMARY_BTN_CLASSES[this.primaryBtnAction()],
   );
   protected readonly isStarting = computed(() => this.store.uiState() === 'starting');
+  protected readonly isActionPending = computed(
+    () => this.store.operation() !== 'idle' || this.store.uiState() === 'starting',
+  );
 
   protected readonly primaryBtnDisabled = computed(() => {
     const state = this.store.uiState();
-    if (state === 'loading' || state === 'starting') return true;
+    if (this.isActionPending() || state === 'loading') return true;
     if (state !== 'active') return false;
 
     const phase = this.store.stopPhase();

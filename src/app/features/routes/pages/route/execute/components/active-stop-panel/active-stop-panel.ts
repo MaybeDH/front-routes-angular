@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { Crosshair, DoorClosedLocked, LucideAngularModule, SkipBackIcon } from 'lucide-angular';
+import { Crosshair, DoorClosedLocked, LoaderCircle, LucideAngularModule, SkipBackIcon } from 'lucide-angular';
 import { StatusSelector } from '../status-selector/status-selector';
 import { ExecuteSessionStop } from '../../../../../models/route-execution/dtos/response/execute-session';
 import { StatusSelectorState } from '../../../../../models/route-execution/enums/route-status.enum';
@@ -16,6 +16,7 @@ export class ActiveStopPanel {
   protected readonly crosshairIcon = Crosshair;
   protected readonly skipIcon = SkipBackIcon;
   protected readonly doorClosedLocked = DoorClosedLocked;
+  protected readonly loaderIcon = LoaderCircle;
 
   readonly action = input.required<PrimaryBtnAction>();
   readonly stop = input.required<ExecuteSessionStop>();
@@ -28,6 +29,8 @@ export class ActiveStopPanel {
   readonly departureReady = input.required<boolean>();
   readonly statusSelectorState = input.required<StatusSelectorState>();
   readonly failureReasonDraft = input.required<string>();
+  readonly isProcessing = input.required<boolean>();
+  readonly operationLabel = input.required<string>();
 
   readonly showStatusSelector = output<void>();
   readonly confirmStatus = output<VisitStatus>();

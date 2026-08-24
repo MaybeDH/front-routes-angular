@@ -1,6 +1,7 @@
 <article class="relative flex flex-col flex-1 min-h-0 h-full">
   <button
     (click)="toggleOsrm.emit()"
+    [attr.aria-busy]="isLoading()"
     class="absolute top-3 right-3 z-(--z-index-rt-sticky) flex items-center gap-1.5 text-xs transition-colors px-3 py-1.5 rounded-full bg-(--rt-bg-surface)/90 backdrop-blur border border-(--rt-border-default) shadow-rt-md lg:static lg:top-auto lg:right-auto lg:z-auto lg:shrink-0 lg:rounded-lg lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:shadow-none"
     [class]="
       useOsrm()
@@ -10,6 +11,7 @@
   >
     @if (isLoading()) {
       <lucide-angular [img]="loaderIcon" [size]="13" class="animate-spin" />
+      <span class="sr-only">Actualizando trazado</span>
     }
     {{ useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
   </button>
