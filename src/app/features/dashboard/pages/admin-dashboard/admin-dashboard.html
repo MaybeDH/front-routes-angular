@@ -11,14 +11,17 @@
       </p>
     </div>
 
-    <button
-      type="button"
-      (click)="onRefreshMap()"
-      class="flex items-center gap-2 text-xs font-medium rt-text-muted hover:text-amber-500 border border-neutral-500/20 rounded-lg px-3 py-2 transition-colors"
-    >
-      <lucide-angular [img]="RotateCw" [size]="14" [class.animate-spin]="mapRefreshing()" />
-      Actualizar
-    </button>
+    <div class="flex items-center gap-2">
+      <span class="text-xs rt-text-muted">Actualizado: {{ lastUpdatedLabel() }}</span>
+      <button
+        type="button"
+        (click)="onRefreshMap()"
+        class="flex items-center gap-2 text-xs font-medium rt-text-muted hover:text-amber-500 border border-neutral-500/20 rounded-lg px-3 py-2 transition-colors"
+      >
+        <lucide-angular [img]="RotateCw" [size]="14" [class.animate-spin]="mapRefreshing()" />
+        Actualizar
+      </button>
+    </div>
   </header>
 
   <!-- ── KPIs ────────────────────────────────────────────────────────────── -->
@@ -35,8 +38,14 @@
       <div class="p-3">
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-1">
-            <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Rutas Activas</p>
-            <span [title]="activeRoutesTooltip" class="cursor-help" (click)="$event.stopPropagation()">
+            <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+              Rutas Activas
+            </p>
+            <span
+              [title]="activeRoutesTooltip"
+              class="cursor-help"
+              (click)="$event.stopPropagation()"
+            >
               <lucide-angular [img]="Info" [size]="12" class="rt-text-muted" />
             </span>
           </div>
@@ -68,7 +77,11 @@
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-1">
             <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Efectividad</p>
-            <span [title]="effectivenessTooltip" class="cursor-help" (click)="$event.stopPropagation()">
+            <span
+              [title]="effectivenessTooltip"
+              class="cursor-help"
+              (click)="$event.stopPropagation()"
+            >
               <lucide-angular [img]="Info" [size]="12" class="rt-text-muted" />
             </span>
           </div>
@@ -94,7 +107,7 @@
     <rt-card
       role="button"
       tabindex="0"
-      class=" border-l-4 border-red-500/60 h-full overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 rounded-xl"
+      class="border-l-4 border-red-500/60 h-full overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 rounded-xl"
       (click)="onKpiClick('alerts')"
       (keydown.enter)="onKpiClick('alerts')"
       (keydown.space)="onKpiClick('alerts')"
@@ -103,7 +116,11 @@
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-1">
             <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Alertas</p>
-            <span [title]="outOfRadiusTooltip" class="cursor-help" (click)="$event.stopPropagation()">
+            <span
+              [title]="outOfRadiusTooltip"
+              class="cursor-help"
+              (click)="$event.stopPropagation()"
+            >
               <lucide-angular [img]="Info" [size]="12" class="rt-text-muted" />
             </span>
           </div>
@@ -139,8 +156,14 @@
       <div class="p-3">
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-1">
-            <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">Colaboradores</p>
-            <span [title]="collaboratorsTooltip" class="cursor-help" (click)="$event.stopPropagation()">
+            <p class="text-xs font-semibold uppercase tracking-widest rt-text-muted">
+              Colaboradores
+            </p>
+            <span
+              [title]="collaboratorsTooltip"
+              class="cursor-help"
+              (click)="$event.stopPropagation()"
+            >
               <lucide-angular [img]="Info" [size]="12" class="rt-text-muted" />
             </span>
           </div>
@@ -163,7 +186,9 @@
   <!-- Actividad reciente y mapa: mismo espacio (50/50) -->
   <div class="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-320px)] lg:min-h-[400px]">
     <!-- ── Feed actividad ────────────────────────────────────────────────── -->
-    <rt-card class="border-l-4 border-amber-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0">
+    <rt-card
+      class="border-l-4 border-amber-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0"
+    >
       <div class="p-2 border-b border-neutral-500/10 shrink-0">
         <div class="flex items-center gap-2">
           <lucide-angular [img]="Clock" [size]="16" class="text-amber-500" />
@@ -228,7 +253,7 @@
 
     <!-- ── Mapa ──────────────────────────────────────────────────────────── -->
     <rt-card
-      class=" border-l-4 border-blue-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0 [&>.rt-card]:flex-1 [&>.rt-card]:flex [&>.rt-card]:flex-col [&>.rt-card]:min-h-0 [&_.rt-card\_\_body]:flex-1 [&_.rt-card\_\_body]:flex [&_.rt-card\_\_body]:flex-col [&_.rt-card\_\_body]:min-h-0"
+      class="border-l-4 border-blue-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0 [&>.rt-card]:flex-1 [&>.rt-card]:flex [&>.rt-card]:flex-col [&>.rt-card]:min-h-0 [&_.rt-card\_\_body]:flex-1 [&_.rt-card\_\_body]:flex [&_.rt-card\_\_body]:flex-col [&_.rt-card\_\_body]:min-h-0"
     >
       <div class="p-2 border-b border-neutral-500/10 shrink-0">
         <div class="flex items-center justify-between">
@@ -261,10 +286,10 @@
                 }
               </span>
             </rt-badge>
-            </div>
           </div>
-          </div>
-          
+        </div>
+      </div>
+
       <!-- Mapa ocupa el espacio restante de la card -->
       <div class="relative overflow-hidden rounded-b-xl h-[400px] lg:h-auto lg:flex-1 lg:min-h-0">
         @if (collaboratorsError()) {
@@ -316,36 +341,36 @@
       </div>
     </rt-card>
 
-  <!-- ── Modal de detalle KPI ────────────────────────────────────────────── -->
-  @if (kpiModalContent(); as modal) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      (click)="closeKpiModal()"
-    >
+    <!-- ── Modal de detalle KPI ────────────────────────────────────────────── -->
+    @if (kpiModalContent(); as modal) {
       <div
-        role="dialog"
-        aria-modal="true"
-        class="bg-white rounded-xl shadow-lg w-full max-w-sm p-5"
-        (click)="$event.stopPropagation()"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+        (click)="closeKpiModal()"
       >
-        <div class="flex items-start justify-between mb-4">
-          <p class="text-sm font-semibold rt-text-muted uppercase tracking-widest">
-            {{ modal.title }}
-          </p>
-          <button
-            type="button"
-            (click)="closeKpiModal()"
-            class="p-1 rounded-lg hover:bg-neutral-500/10 transition-colors"
-            aria-label="Cerrar"
-          >
-            <lucide-angular [img]="X" [size]="16" class="rt-text-muted" />
-          </button>
-        </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          class="bg-white rounded-xl shadow-lg w-full max-w-sm p-5"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="flex items-start justify-between mb-4">
+            <p class="text-sm font-semibold rt-text-muted uppercase tracking-widest">
+              {{ modal.title }}
+            </p>
+            <button
+              type="button"
+              (click)="closeKpiModal()"
+              class="p-1 rounded-lg hover:bg-neutral-500/10 transition-colors"
+              aria-label="Cerrar"
+            >
+              <lucide-angular [img]="X" [size]="16" class="rt-text-muted" />
+            </button>
+          </div>
 
-        <p class="text-4xl font-bold tracking-tight mb-3">{{ modal.value }}</p>
-        <p class="text-sm rt-text-muted leading-relaxed">{{ modal.description }}</p>
+          <p class="text-4xl font-bold tracking-tight mb-3">{{ modal.value }}</p>
+          <p class="text-sm rt-text-muted leading-relaxed">{{ modal.description }}</p>
 
-        <!-- @if (!modal.hasDetail) {
+          <!-- @if (!modal.hasDetail) {
           <div class="mt-4 pt-4 border-t border-neutral-500/10">
             <p class="text-xs rt-text-muted italic">
               El detalle por colaborador o punto de venta no está disponible todavía; requiere un
@@ -353,7 +378,8 @@
             </p>
           </div>
         } -->
+        </div>
       </div>
-    </div>
-  }
+    }
+  </div>
 </div>

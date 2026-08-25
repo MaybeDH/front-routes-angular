@@ -1,0 +1,58 @@
+<section aria-labelledby="waypoints-title">
+  <div>
+    <h2 id="waypoints-title" class="text-xl font-bold">Análisis por punto de venta</h2>
+    <p class="mt-1 text-sm text-neutral-500">
+      Elegí un punto de venta en los filtros para ver sólo sus resultados.
+    </p>
+  </div>
+  @if (!store.waypointId()) {
+    <rt-card class="mt-5">
+      <p class="font-semibold">Elegí un punto de venta para comenzar</p>
+      <p class="mt-1 text-sm text-neutral-500">
+        Así las métricas representan a ese punto y no a todas las rutas que lo visitaron.
+      </p>
+    </rt-card>
+  } @else {
+    <div class="mt-5">
+      <p class="text-sm text-neutral-500">Punto seleccionado</p>
+      <h3 class="text-lg font-bold">{{ selectedWaypoint() }}</h3>
+    </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <rt-card>
+        <p class="text-sm font-semibold">Cumplimiento operativo</p>
+        <p class="mt-3 text-3xl font-bold">
+          {{ store.metricValue(store.data()!.metrics.operationalCompliance) }}
+        </p>
+        <p class="mt-2 text-xs text-neutral-500">Cuántas paradas de este punto se completaron.</p>
+      </rt-card>
+      <rt-card
+        ><p class="text-sm font-semibold">Tasa de éxito</p>
+        <p class="mt-3 text-3xl font-bold">
+          {{ store.metricValue(store.data()!.metrics.successRate) }}
+        </p>
+        <p class="mt-2 text-xs text-neutral-500">Cuántos intentos terminaron correctamente.</p>
+      </rt-card>
+      <rt-card>
+        <p class="text-sm font-semibold">Puntualidad</p>
+        <p class="mt-3 text-3xl font-bold">
+          {{ store.metricValue(store.data()!.metrics.punctuality) }}
+        </p>
+        <p class="mt-2 text-xs text-neutral-500">Llegadas dentro del horario de atención.</p>
+      </rt-card>
+      <rt-card>
+        <p class="text-sm font-semibold">Cumplimiento GPS</p>
+        <p class="mt-3 text-3xl font-bold">
+          {{ store.metricValue(store.data()!.metrics.gpsCompliance) }}
+        </p>
+        <p class="mt-2 text-xs text-neutral-500">Visitas dentro del radio permitido.</p>
+      </rt-card>
+    </div>
+    <rt-card class="mt-4">
+      <h3 class="font-bold">Qué no se muestra aquí</h3>
+      <p class="mt-1 text-sm text-neutral-500">
+        La duración y productividad pertenecen a una ruta completa. Repartirlas entre puntos sería
+        una estimación artificial, por eso no las mostramos.
+      </p>
+    </rt-card>
+  }
+</section>

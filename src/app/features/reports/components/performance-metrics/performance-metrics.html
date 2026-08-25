@@ -1,266 +1,143 @@
-<section class="flex flex-col gap-4 p-4 sm:p-6 rt-bg-page min-h-screen">
-  <!-- Encabezado -->
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-    <div>
-      <h1 class="text-lg font-bold">Métricas de Rendimiento</h1>
-      <p class="text-xs text-neutral-500 mt-0.5">
-        Análisis detallado de operaciones y eficiencia de rutas.
-      </p>
-    </div>
-    <div class="flex gap-2 shrink-0">
-      <rt-button
-        variant="ghost"
-        size="sm"
-        [disabled]="isExporting() || isLoading()"
-        (click)="exportPdf()"
-      >
-        <lucide-angular [img]="FileText" [size]="16" />
-        <span class="hidden sm:inline">
-          {{ isExporting() ? 'Generando...' : 'Exportar PDF' }}
-        </span>
-      </rt-button>
-    </div>
+﻿<section class="space-y-5" aria-labelledby="performance-title">
+  <div>
+    <h2 id="performance-title" class="text-xl font-bold">Desempeño de la operación</h2>
+    <p class="mt-1 text-sm text-neutral-500">
+      Primero las señales principales; después, el detalle para investigar.
+    </p>
   </div>
-
-  <!-- Filtros -->
-  <rt-card>
-    <div class="flex flex-wrap items-end gap-4">
-      <div class="flex flex-col gap-1 basis-56 grow">
-        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
-          Colaborador
-        </label>
-        <rt-select
-          [options]="collaborators()"
-          [value]="selectedCollaborator()"
-          [loading]="collaboratorsResource.isLoading()"
-          optionLabel="fullName"
-          placeholder="Todos"
-          [clearable]="true"
-          [searchable]="true"
-          size="sm"
-          (selectionChange)="selectCollaborator($event.value)"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1 basis-40 grow">
-        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Desde</label>
-        <input
-          type="date"
-          class="rt-input-base text-sm"
-          [value]="startDate() ?? ''"
-          (change)="setStartDate($event)"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1 basis-40 grow">
-        <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Hasta</label>
-        <input
-          type="date"
-          class="rt-input-base text-sm"
-          [value]="endDate() ?? ''"
-          (change)="setEndDate($event)"
-        />
-      </div>
-
-      <rt-button variant="ghost" size="sm" class="ml-auto" (click)="clearFilters()">
-        Limpiar
-      </rt-button>
+  <section aria-labelledby="essential-title">
+    <div class="mb-3">
+      <h3 id="essential-title" class="text-lg font-bold">Lo esencial del período</h3>
+      <p class="text-sm text-neutral-500">{{ store.startDate() }} a {{ store.endDate() }}</p>
     </div>
-  </rt-card>
-
-  <!-- Loading / Error -->
-  @if (isLoading()) {
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      @for (_ of [1, 2, 3, 4]; track $index) {
-        <rt-card class="block">
-          <div class="flex flex-col gap-2 px-4 py-4">
-            <rt-skeleton class="h-3 w-2/3" />
-            <rt-skeleton class="h-8 w-1/2" />
-            <rt-skeleton class="h-3 w-1/3" />
-          </div>
-        </rt-card>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      @for (item of metrics().slice(0, 4); track item.key) {
+        <rt-card
+          ><div class="flex min-h-40 flex-col">
+            <p class="text-sm font-semibold">{{ item.title }}</p>
+            @if (item.unavailable) {
+              <p class="mt-3 text-2xl font-bold">No aplica</p>
+              <p class="mt-2 text-xs text-neutral-500">
+                Una ruta no se puede repartir de forma confiable entre puntos de venta.
+              </p>
+            } @else {
+              <p class="mt-3 text-3xl font-bold tabular-nums">
+                {{ store.metricValue(item.metric) }}
+              </p>
+              <p class="mt-1 text-xs text-neutral-500">{{ item.description }}</p>
+              <p
+                class="mt-auto border-t border-neutral-200 pt-3 text-xs font-medium text-neutral-600 dark:border-neutral-800"
+              >
+                {{ store.comparison(item.metric) }}
+              </p>
+            }
+          </div></rt-card
+        >
       }
     </div>
-
-    <!-- Loading — Gráfico + Distribución skeleton -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <rt-card class="block lg:col-span-2">
-        <div class="flex flex-col gap-3 px-4 py-4">
-          <rt-skeleton class="h-4 w-1/4" />
-          <rt-skeleton class="h-3 w-1/3" />
-          <rt-skeleton class="h-40 w-full" />
+  </section>
+  @if (store.trendResource.value(); as trend) {
+    <app-performance-trend [days]="trend.days" />
+  } @else if (store.trendResource.error()) {
+    <rt-card><p class="py-4 text-sm text-red-700 dark:text-red-300" role="alert">No se pudo cargar la evolución diaria. Actualizá los resultados para reintentar.</p></rt-card>
+  } @else {
+    <rt-card><p class="py-4 text-sm text-neutral-500" aria-live="polite">Preparando la evolución diaria…</p></rt-card>
+  }
+  <section class="grid gap-4 lg:grid-cols-5" aria-label="Contexto de resultados">
+    <rt-card class="lg:col-span-3"
+      ><h3 class="font-bold">Qué pasó con las visitas</h3>
+      <p class="mt-1 text-sm text-neutral-500">
+        Este desglose explica el resultado sin repetir los porcentajes de arriba.
+      </p>
+      <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800">
+          <dt class="text-sm">Completadas</dt>
+          <dd class="mt-1 text-2xl font-bold tabular-nums">{{ store.data()!.visits.completed }}</dd>
+          <p class="mt-1 text-xs text-neutral-500">Terminaron correctamente.</p>
         </div>
-      </rt-card>
-
-      <rt-card class="block">
-        <div class="flex flex-col gap-4 px-4 py-4">
-          <rt-skeleton class="h-4 w-1/2" />
-          <rt-skeleton class="h-12 w-1/3 mx-auto" />
-          @for (_ of [1, 2, 3]; track $index) {
-            <div class="flex flex-col gap-1">
-              <rt-skeleton class="h-3 w-full" />
-              <rt-skeleton class="h-2 w-full" />
-            </div>
-          }
+        <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800">
+          <dt class="text-sm">No atendidas</dt>
+          <dd class="mt-1 text-2xl font-bold tabular-nums">
+            {{ store.data()!.visits.failedClosed }}
+          </dd>
+          <p class="mt-1 text-xs text-neutral-500">El punto estaba cerrado.</p>
         </div>
-      </rt-card>
+        <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800">
+          <dt class="text-sm">Fallidas por otro motivo</dt>
+          <dd class="mt-1 text-2xl font-bold tabular-nums">
+            {{ store.data()!.visits.failedOther }}
+          </dd>
+          <p class="mt-1 text-xs text-neutral-500">Necesitan revisar el motivo registrado.</p>
+        </div>
+        <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800">
+          <dt class="text-sm">Omitidas</dt>
+          <dd class="mt-1 text-2xl font-bold tabular-nums">{{ store.data()!.visits.skipped }}</dd>
+          <p class="mt-1 text-xs text-neutral-500">No cuentan como visitas intentadas.</p>
+        </div>
+      </dl></rt-card
+    ><rt-card class="lg:col-span-2"
+      ><h3 class="font-bold">Volumen de operación</h3>
+      <p class="mt-1 text-sm text-neutral-500">Contexto para interpretar los porcentajes.</p>
+      <dl class="mt-4 space-y-3">
+        <div class="flex justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <dt>Paradas planificadas</dt>
+          <dd class="font-bold">{{ store.data()!.visits.plannedStops }}</dd>
+        </div>
+        <div class="flex justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <dt>Visitas intentadas</dt>
+          <dd class="font-bold">{{ store.data()!.visits.attempted }}</dd>
+        </div>
+        <div class="flex justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <dt>Rutas completadas</dt>
+          <dd class="font-bold">{{ store.data()!.routes.completed }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt>Rutas canceladas</dt>
+          <dd class="font-bold">{{ store.data()!.routes.cancelled }}</dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-xs text-neutral-500">
+        Las rutas canceladas se muestran como contexto y no alteran cumplimiento ni productividad.
+      </p></rt-card
+    >
+  </section>
+  <section aria-labelledby="detail-title">
+    <div class="mb-3">
+      <h3 id="detail-title" class="text-lg font-bold">Detalle para investigar</h3>
+      <p class="text-sm text-neutral-500">Abrí “Cómo se calcula” antes de tomar una decisión.</p>
     </div>
-  }
-
-  @if (!isLoading() && kpisResource.error()) {
-    <rt-alert variant="danger">Error al cargar los KPIs. Intenta nuevamente.</rt-alert>
-  }
-
-  <!-- KPI Cards -->
-  @if (kpisResource.hasValue() && kpis(); as k) {
-    <app-kpi-cards [kpi]="kpisResource.value()" />
-
-    <hr class="my-4 border-t border-neutral-200 dark:border-neutral-700" />
-
-    @if (kpisResource.hasValue()) {
-      <div class="grid lg:grid-cols-3 gap-3">
-        <!-- Barras SVG -->
-        <rt-card class="block lg:col-span-2">
-          <div class="px-4 pt-4 pb-4">
-            <p class="text-sm font-semibold">Distribución de Visitas</p>
-            <p class="text-xs text-neutral-400 mb-4">
-              Desglose por estado del período seleccionado
-            </p>
-
-            @if (showEmptyChart()) {
-              <div class="flex items-center justify-center h-40 text-xs text-neutral-400">
-                Sin visitas en el período seleccionado
-              </div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      @for (item of metrics().slice(4); track item.key) {
+        <rt-card
+          ><div class="flex min-h-44 flex-col gap-2">
+            <p class="text-sm font-semibold">{{ item.title }}</p>
+            @if (item.unavailable) {
+              <p class="text-2xl font-bold">No aplica</p>
+              <p class="text-xs text-neutral-500">
+                Una ruta no se puede repartir de forma confiable entre puntos de venta.
+              </p>
             } @else {
-              <div class="w-full h-48" #chartContainer>
-                <svg
-                  [attr.viewBox]="'0 0 ' + svgWidth() + ' ' + (svgHeight + 36)"
-                  preserveAspectRatio="xMidYMid meet"
-                  class="w-full h-full"
-                  aria-label="Gráfico de distribución de visitas"
-                >
-                  @for (rect of chartRects(); track rect.label) {
-                    <rect
-                      [attr.x]="rect.x"
-                      [attr.y]="rect.y"
-                      [attr.width]="rect.barWidth"
-                      [attr.height]="rect.barHeight"
-                      [attr.class]="rect.value === 0 ? 'fill-neutral-700' : rect.colorClass"
-                      rx="3"
-                    />
-                    <text
-                      [attr.x]="rect.x + rect.barWidth / 2"
-                      [attr.y]="rect.y - 4"
-                      text-anchor="middle"
-                      font-size="10"
-                      class="fill-neutral-500 font-semibold"
-                    >
-                      {{ rect.value }}
-                    </text>
-                    <text
-                      [attr.x]="rect.x + rect.barWidth / 2"
-                      [attr.y]="svgHeight + 16"
-                      text-anchor="middle"
-                      class="fill-neutral-400"
-                      font-size="10"
-                    >
-                      {{ rect.label }}
-                    </text>
-                  }
-                </svg>
-              </div>
+              <p class="text-2xl font-bold tabular-nums">{{ store.metricValue(item.metric) }}</p>
+              <p class="text-xs text-neutral-500">{{ item.description }}</p>
+              <p class="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                {{ store.comparison(item.metric) }}
+              </p>
             }
-          </div>
-        </rt-card>
-
-        <!-- Distribución de fallos -->
-        <rt-card class="block">
-          <div class="px-4 pt-4 pb-4 flex flex-col gap-4">
-            <div>
-              <p class="text-sm font-semibold">Distribución de Fallos</p>
-              <p class="text-xs text-neutral-400">Clasificación de visitas no exitosas</p>
-            </div>
-            @if (kpis(); as k) {
-              <div class="flex flex-col items-center py-2">
-                <span class="text-4xl font-bold">{{ k.totalFailed }}</span>
-                <span class="text-xs text-neutral-400 mt-0.5">Total fallos</span>
-              </div>
-            }
-
-            @if (incidences().length === 0) {
-              <p class="text-xs text-neutral-400 text-center py-4">Sin fallos en el período 🎉</p>
-            } @else {
-              <div class="flex flex-col gap-3">
-                @for (inc of incidences(); track inc.label) {
-                  <div class="flex flex-col gap-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0" [class]="inc.bg"></span>
-                        <div class="min-w-0">
-                          <p class="text-xs font-semibold leading-tight truncate">
-                            {{ inc.label }}
-                          </p>
-                          <p class="text-xs text-neutral-400 leading-tight truncate">
-                            {{ inc.sublabel }}
-                          </p>
-                        </div>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <p class="text-xs font-bold">{{ inc.percent }}%</p>
-                        <p class="text-xs text-neutral-400">{{ inc.cases }} casos</p>
-                      </div>
-                    </div>
-                    <rt-progress [value]="inc.percent" [variant]="inc.progressVariant" size="sm" />
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </rt-card>
-      </div>
-    }
-    <!-- Gráfico de barras + Distribución de fallos -->
-  }
-  <div class="flex flex-col gap-3">
-    <!-- Barra de búsqueda de frecuencia -->
-    <div class="flex items-center gap-2">
-      <input
-        type="text"
-        class="rt-input-base text-sm flex-1"
-        placeholder="Buscar punto de venta..."
-        (input)="onFreqSearch($event)"
-      />
-    </div>
-
-    <app-visit-frecuency-table [items]="frequency()" />
-
-    <!-- Paginación -->
-    @if (freqMeta().totalPages > 1) {
-      <div class="flex items-center justify-between text-xs text-neutral-400">
-        <span
-          >{{ freqMeta().total }} puntos · página {{ freqMeta().page }} de
-          {{ freqMeta().totalPages }}</span
+            <details
+              class="mt-auto border-t border-neutral-200 pt-2 text-xs text-neutral-500 dark:border-neutral-800"
+            >
+              <summary class="cursor-pointer font-medium text-neutral-700 dark:text-neutral-200">
+                Cómo se calcula
+              </summary>
+              <p class="mt-2">Fórmula: {{ item.formula }}.</p>
+              <p class="mt-1">
+                Usa el período y filtros elegidos; se compara con el período anterior de igual
+                duración.
+              </p>
+            </details>
+          </div></rt-card
         >
-        <div class="flex gap-2">
-          <rt-button
-            variant="ghost"
-            size="sm"
-            [disabled]="freqMeta().page <= 1"
-            (click)="prevFreqPage()"
-          >
-            Anterior
-          </rt-button>
-          <rt-button
-            variant="ghost"
-            size="sm"
-            [disabled]="freqMeta().page >= freqMeta().totalPages"
-            (click)="nextFreqPage()"
-          >
-            Siguiente
-          </rt-button>
-        </div>
-      </div>
-    }
-  </div>
-  <app-visit-proofs-table />
+      }
+    </div>
+  </section>
 </section>

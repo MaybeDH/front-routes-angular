@@ -1,0 +1,105 @@
+﻿<section aria-labelledby="overview-title">
+  <div>
+    <h2 id="overview-title" class="text-xl font-bold">Resumen de reportes</h2>
+    <p class="mt-1 max-w-2xl text-sm text-neutral-500">
+      Una lectura rápida para orientar la revisión. Después, profundizá sólo en la sección que
+      necesitás.
+    </p>
+  </div>
+  @if (store.data(); as data) {
+    <section class="mt-5" aria-labelledby="quick-read-title">
+      <div class="mb-3">
+        <h3 id="quick-read-title" class="text-lg font-bold">Lectura rápida</h3>
+        <p class="text-sm text-neutral-500">
+          Las tres señales que mejor resumen el período elegido.
+        </p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <rt-card
+          ><p class="text-sm font-semibold">Cumplimiento operativo</p>
+          <p class="mt-3 text-3xl font-bold tabular-nums">
+            {{ store.metricValue(data.metrics.operationalCompliance) }}
+          </p>
+          <p class="mt-2 text-xs text-neutral-500">Paradas planificadas que se completaron.</p>
+          <p
+            class="mt-3 border-t border-neutral-200 pt-3 text-xs font-medium text-neutral-600 dark:border-neutral-800"
+          >
+            {{ store.comparison(data.metrics.operationalCompliance) }}
+          </p></rt-card
+        ><rt-card
+          ><p class="text-sm font-semibold">Tasa de éxito</p>
+          <p class="mt-3 text-3xl font-bold tabular-nums">
+            {{ store.metricValue(data.metrics.successRate) }}
+          </p>
+          <p class="mt-2 text-xs text-neutral-500">
+            Visitas intentadas que terminaron correctamente.
+          </p>
+          <p
+            class="mt-3 border-t border-neutral-200 pt-3 text-xs font-medium text-neutral-600 dark:border-neutral-800"
+          >
+            {{ store.comparison(data.metrics.successRate) }}
+          </p></rt-card
+        ><rt-card
+          ><p class="text-sm font-semibold">Puntualidad</p>
+          <p class="mt-3 text-3xl font-bold tabular-nums">
+            {{ store.metricValue(data.metrics.punctuality) }}
+          </p>
+          <p class="mt-2 text-xs text-neutral-500">Visitas dentro del horario del punto.</p>
+          <p
+            class="mt-3 border-t border-neutral-200 pt-3 text-xs font-medium text-neutral-600 dark:border-neutral-800"
+          >
+            {{ store.comparison(data.metrics.punctuality) }}
+          </p></rt-card
+        >
+      </div>
+    </section>
+  }
+  <div class="mt-5 grid gap-4 lg:grid-cols-3">
+    <a
+      routerLink="./performance"
+      class="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+    >
+      <rt-card>
+        <lucide-angular [img]="BarChart3" [size]="22" />
+        <h3 class="mt-3 font-bold">Desempeño</h3>
+        <p class="mt-1 text-sm text-neutral-500">
+          KPIs, comparación con el período anterior y causas de visitas no completadas.
+        </p>
+        <span class="mt-4 block text-sm font-medium">Ver desempeño →</span>
+      </rt-card>
+    </a>
+    <a
+      routerLink="./activity"
+      class="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+    >
+      <rt-card>
+        <lucide-angular [img]="Activity" [size]="22" />
+        <h3 class="mt-3 font-bold">Actividad</h3>
+        <p class="mt-1 text-sm text-neutral-500">
+          Calendario de registros para ver cuándo hubo más movimiento en el sistema.
+        </p>
+        <span class="mt-4 block text-sm font-medium">Ver actividad →</span>
+      </rt-card>
+    </a>
+    <a
+      routerLink="./waypoints"
+      class="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+      ><rt-card
+        ><lucide-angular [img]="MapPin" [size]="22" />
+        <h3 class="mt-3 font-bold">Puntos de venta</h3>
+        <p class="mt-1 text-sm text-neutral-500">
+          Analizá un punto específico sin inventar duración ni productividad.
+        </p>
+        <span class="mt-4 block text-sm font-medium">Analizar puntos →</span></rt-card
+      ></a
+    >
+  </div>
+  <rt-card class="mt-5"
+    ><h3 class="font-bold">Reglas de lectura</h3>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-neutral-600 dark:text-neutral-300">
+      <li>El reporte usa sólo rutas completadas; las canceladas aparecen como contexto.</li>
+      <li>Los días, períodos y comparaciones usan la zona horaria America/La_Paz.</li>
+      <li>Las paradas omitidas cuentan como incumplidas.</li>
+    </ul></rt-card
+  >
+</section>

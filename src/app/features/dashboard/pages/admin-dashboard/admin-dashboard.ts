@@ -207,10 +207,15 @@ export class AdminDashboard {
   });
 
   protected readonly mapRefreshing = signal(false);
+  protected readonly lastUpdated = signal(new Date());
+  protected readonly lastUpdatedLabel = computed(() => new Intl.DateTimeFormat('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/La_Paz' }).format(this.lastUpdated()));
 
   protected onRefreshMap(): void {
     this.mapRefreshing.set(true);
+    this.#dashboardService.dashboardSummaryResource.reload();
     this.#dashboardService.collaboratorsLiveResource.reload();
+    this.#dashboardService.activityFeedResource.reload();
+    this.lastUpdated.set(new Date());
     setTimeout(() => this.mapRefreshing.set(false), 1000);
   }
 
