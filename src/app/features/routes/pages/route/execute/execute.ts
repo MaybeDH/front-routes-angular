@@ -154,7 +154,7 @@ export default class Execute {
 
     ref.onClose((hasChanges) => {
       if (hasChanges) {
-        this.router.navigate(['search-route'], {
+        this.router.navigate(['search-route-execution'], {
           relativeTo: this.route.parent,
           queryParams: { source: 'route-execution' },
         });
@@ -191,7 +191,7 @@ export default class Execute {
       .subscribe({
         next: (res) => {
           this.toastService.success('Cambios guardados');
-          this.router.navigate(['search-route'], {
+          this.router.navigate(['search-route-execution'], {
             relativeTo: this.route.parent,
             queryParams: { source: 'route-execution' },
           });
