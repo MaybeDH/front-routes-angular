@@ -11,6 +11,7 @@ import {
   ChevronRight,
   CircleCheck,
   AlertTriangle,
+  RouteOff,
 } from 'lucide-angular';
 import { RouteMap } from '../../../routes/components/route-map/route-map';
 import { RtSkeleton } from '../../../../shared/components/rt-skeleton/rt-skeleton';
@@ -46,6 +47,8 @@ export class ColabDashboard {
   protected readonly ChevronRight = ChevronRight;
   protected readonly CircleCheck = CircleCheck;
   protected readonly AlertTriangle = AlertTriangle;
+  protected readonly RouteOff = RouteOff;
+
   //#endregion Icons
 
   // ── Ruta de hoy ───────────────────────────────────────────────────────────
@@ -62,6 +65,12 @@ export class ColabDashboard {
   collaboratorView = signal<'list' | 'map'>('list');
   isOnline = signal(navigator.onLine);
   pendingSync = signal(0);
+  hasRoutesToday = computed(() => {
+    const route = this.routeToday();
+    return (
+      !!route && typeof route.id === 'string' && route.id.length > 0 && Array.isArray(route.stops)
+    );
+  });
 
   // Stop seleccionado para foco en mapa
   protected readonly selectedStopId = signal<string | null>(null);
@@ -80,8 +89,8 @@ export class ColabDashboard {
         s.status === 'completed' || s.status === 'visited'
           ? 'visited'
           : s.status === 'skipped'
-          ? 'skipped'
-          : 'pending',
+            ? 'skipped'
+            : 'pending',
       estimatedArrival: s.estimatedArrival != null ? String(s.estimatedArrival) : null,
       distanceFromPrevious: null,
       arrivedAt: null,
@@ -190,5 +199,9 @@ export class ColabDashboard {
     }
 
     this.router.navigate(['/route', route.id, 'execute']);
+  }
+
+  onReloadRoute() {
+    this.routeResource.reload();
   }
 }
