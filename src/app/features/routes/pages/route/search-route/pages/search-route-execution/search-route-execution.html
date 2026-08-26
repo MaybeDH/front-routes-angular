@@ -1,291 +1,295 @@
-<div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
-  <div>
-    <h1 class="text-xl font-bold text-(--rt-text-primary)">Ejecución de Rutas</h1>
-    <p class="text-sm text-(--rt-text-muted)">Asigna y controla las rutas</p>
+<section class="w-full h-full flex flex-col px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">Ejecución de Rutas</h1>
+      <p class="text-sm text-(--rt-text-muted)">Asigna y controla las rutas</p>
+    </div>
+
+    <div class="flex flex-col gap-2 md:flex-row md:items-center">
+      <rt-button variant="primary" (click)="navigateToRoute()" class="w-full md:w-auto shrink-0">
+        <lucide-angular [img]="Plus" [size]="16" />
+        Nueva ejecución
+      </rt-button>
+    </div>
   </div>
 
-  <div class="flex flex-col gap-2 md:flex-row md:items-center">
-
-    <rt-button variant="primary" (click)="navigateToRoute()" class="w-full md:w-auto shrink-0">
-      <lucide-angular [img]="Plus" [size]="16" />
-      Nueva ejecución
-    </rt-button>
-  </div>
-</div>
-<!-- Filters -->
-<div class="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-5">
-  <div class="flex-1">
-    <rt-input
-      type="text"
-      placeholder="Buscar por nombre"
-      class="w-full"
-      (input)="onSearchChange($any($event.target).value)"
-    />
-  </div>
-  <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
-    <div class="relative flex-1 sm:flex-auto">
-      <select
-        class="w-full appearance-none bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl pl-4 pr-9 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) focus:[box-shadow:--rt-ring-focus] transition cursor-pointer"
-        (change)="onStatusChange($any($event.target).value)"
-      >
-        <option>Todos los estados</option>
-        <option value="planned">Planificada</option>
-        <option value="in_progress">En progreso</option>
-        <option value="completed">Completada</option>
-        <option value="cancelled">Cancelada</option>
-      </select>
-      <lucide-angular
-        [img]="ChevronDown"
-        [size]="16"
-        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
+  <!-- Filters -->
+  <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-5">
+    <div class="flex-1">
+      <rt-input
+        type="text"
+        placeholder="Buscar por nombre"
+        class="w-full"
+        (input)="onSearchChange($any($event.target).value)"
       />
     </div>
-    <div class="relative flex-1 sm:flex-auto">
-      <!-- Fecha programada -->
+    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
       <div class="relative flex-1 sm:flex-auto">
-        <input
-          type="date"
-          (change)="onDateChange($any($event.target).value)"
-          class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition cursor-pointer"
+        <select
+          class="w-full appearance-none bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl pl-4 pr-9 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) focus:[box-shadow:--rt-ring-focus] transition cursor-pointer"
+          (change)="onStatusChange($any($event.target).value)"
+        >
+          <option>Todos los estados</option>
+          <option value="planned">Planificada</option>
+          <option value="in_progress">En progreso</option>
+          <option value="completed">Completada</option>
+          <option value="cancelled">Cancelada</option>
+        </select>
+        <lucide-angular
+          [img]="ChevronDown"
+          [size]="16"
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
         />
       </div>
-      <lucide-angular
-        [img]="ChevronDown"
-        [size]="16"
-        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
-      />
-    </div>
-    <button
-      (click)="onFilter()"
-      class="w-full sm:w-auto bg-(--rt-bg-surface) border border-(--rt-border-default) hover:bg-(--rt-bg-surface-hover) text-(--rt-text-primary) text-[length:--font-size-rt-base] font-[number:--font-weight-rt-semibold] px-5 py-2.5 rounded-rt-xl transition"
-    >
-      Filtrar
-    </button>
-  </div>
-</div>
-
-<!-- Mobile View (Cards) -->
-<div class="block sm:hidden space-y-3">
-  @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
-    <div
-      class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex-1 min-w-0">
-          <h3
-            class="font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) truncate text-sm"
-          >
-            {{ item.templateName }}
-          </h3>
-          <div class="mt-1.5">
-            <rt-badge [variant]="statusVariant(item.status)">
-              {{ RouteStatusLabels[item.status] }}
-            </rt-badge>
-          </div>
+      <div class="relative flex-1 sm:flex-auto">
+        <!-- Fecha programada -->
+        <div class="relative flex-1 sm:flex-auto">
+          <input
+            type="date"
+            (change)="onDateChange($any($event.target).value)"
+            class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition cursor-pointer"
+          />
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            (click)="navigateToRoute(item.id)"
-            class="w-7 h-7 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-rt-accent-600 transition"
-          >
-            <lucide-angular [img]="Pencil" [size]="13" />
-          </button>
-          <button
-            class="w-7 h-7 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-(--rt-text-muted) transition"
-          >
-            <lucide-angular [img]="Pause" [size]="13" />
-          </button>
-        </div>
+        <lucide-angular
+          [img]="ChevronDown"
+          [size]="16"
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
+        />
       </div>
-
-      <div class="space-y-2">
-        <div>
-          <p
-            class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
-          >
-            Asignado a
-          </p>
-          @if (assignedCollaborators(item.collaborators).length) {
-            <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
-              {{ assignedCollaborators(item.collaborators) }}
-            </p>
-          } @else {
-            <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
-              Asignar
-            </rt-button>
-          }
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <p
-              class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
-            >
-              Paradas
-            </p>
-            <p
-              class="text-[length:--font-size-rt-base] text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
-            >
-              {{ item.stopsCount }}
-            </p>
-          </div>
-          <div>
-            <p
-              class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
-            >
-              Programada
-            </p>
-            <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
-              {{ item.scheduledDate | date: 'dd/MM' }}
-            </p>
-          </div>
-        </div>
-      </div>
-
       <button
-        (click)="routeControlNavigate(item.id)"
-        class="w-full flex items-center justify-center gap-1.5 bg-rt-accent-400 hover:bg-rt-accent-500 text-rt-accent-950 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+        (click)="onFilter()"
+        class="w-full sm:w-auto bg-(--rt-bg-surface) border border-(--rt-border-default) hover:bg-(--rt-bg-surface-hover) text-(--rt-text-primary) text-[length:--font-size-rt-base] font-[number:--font-weight-rt-semibold] px-5 py-2.5 rounded-rt-xl transition"
       >
-        Control de ruta
+        Filtrar
       </button>
+    </div>
+  </div>
 
-      @if (canWatch() && item.status === 'in_progress') {
-        <button
-          (click)="navigateToWatch(item.id)"
-          class="w-full flex items-center justify-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+  <div class="flex-1">
+    <!-- Mobile View (Cards) -->
+    <div class="block sm:hidden space-y-3">
+      @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
+        <div
+          class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
         >
-          <lucide-angular [img]="Eye" [size]="13" />
-          Observar
-        </button>
-      }
-    </div>
-  } @empty {
-    <div class="text-center py-8 text-(--rt-text-muted)">
-      No se encontraron rutas. Intenta ajustar tus filtros.
-    </div>
-  }
-</div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <h3
+                class="font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) truncate text-sm"
+              >
+                {{ item.templateName }}
+              </h3>
+              <div class="mt-1.5">
+                <rt-badge [variant]="statusVariant(item.status)">
+                  {{ RouteStatusLabels[item.status] }}
+                </rt-badge>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                (click)="navigateToRoute(item.id)"
+                class="w-7 h-7 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-rt-accent-600 transition"
+              >
+                <lucide-angular [img]="Pencil" [size]="13" />
+              </button>
+              <button
+                class="w-7 h-7 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-(--rt-text-muted) transition"
+              >
+                <lucide-angular [img]="Pause" [size]="13" />
+              </button>
+            </div>
+          </div>
 
-<!-- Desktop View (Table) -->
-<div
-  class="hidden sm:block bg-(--rt-bg-surface) rounded-rt-2xl border border-(--rt-border-light) shadow-rt-sm overflow-hidden"
->
-  <div class="overflow-x-auto">
-    <table class="w-full text-[length:--font-size-rt-base]">
-      <thead>
-        <tr class="border-b border-(--rt-border-light) bg-(--rt-bg-surface-secondary)">
-          <th
-            class="text-left px-5 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Nombre de la ruta
-          </th>
-          <th
-            class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Estado
-          </th>
-          <th
-            class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Asignado a:
-          </th>
-          <th
-            class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Paradas
-          </th>
-          <th
-            class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Fecha programada:
-          </th>
-          <th
-            class="text-right px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
-          >
-            Acciones
-          </th>
-        </tr>
-      </thead>
-
-      <tbody class="divide-y divide-(--rt-border-light)">
-        @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
-          <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
-            <td
-              class="px-5 py-4 font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) whitespace-nowrap"
-            >
-              {{ item.templateName }}
-            </td>
-            <td class="px-4 py-4">
-              <rt-badge [variant]="statusVariant(item.status)">
-                {{ RouteStatusLabels[item.status] }}
-              </rt-badge>
-            </td>
-            <td class="px-4 py-4 text-(--rt-text-secondary)">
+          <div class="space-y-2">
+            <div>
+              <p
+                class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+              >
+                Asignado a
+              </p>
               @if (assignedCollaborators(item.collaborators).length) {
-                {{ assignedCollaborators(item.collaborators) }}
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  {{ assignedCollaborators(item.collaborators) }}
+                </p>
               } @else {
                 <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
                   Asignar
                 </rt-button>
               }
-            </td>
-            <td
-              class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
-            >
-              {{ item.stopsCount }}
-            </td>
-            <td
-              class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
-            >
-              {{ item.scheduledDate | date: 'dd/MM/yyyy' }}
-            </td>
-            <td class="px-4 py-4">
-              <div class="flex items-center justify-end gap-2">
-                <button
-                  (click)="routeControlNavigate(item.id)"
-                  class="flex items-center gap-1.5 bg-rt-accent-400 hover:bg-rt-accent-500 text-rt-accent-950 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-1.5 rounded-rt-md transition whitespace-nowrap"
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
                 >
-                  Control de ruta
-                </button>
+                  Paradas
+                </p>
+                <p
+                  class="text-[length:--font-size-rt-base] text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.stopsCount }}
+                </p>
+              </div>
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Programada
+                </p>
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  {{ item.scheduledDate | date: 'dd/MM' }}
+                </p>
+              </div>
+            </div>
+          </div>
 
-                @if (canWatch() && item.status === 'in_progress') {
-                  <button
-                    (click)="navigateToWatch(item.id)"
-                    title="Observar en vivo"
-                    class="flex items-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-1.5 rounded-rt-md transition whitespace-nowrap"
-                  >
-                    <lucide-angular [img]="Eye" [size]="13" />
-                    Observar
-                  </button>
-                }
+          <button
+            (click)="routeControlNavigate(item.id)"
+            class="w-full flex items-center justify-center gap-1.5 bg-rt-accent-400 hover:bg-rt-accent-500 text-rt-accent-950 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+          >
+            Ejecutar ruta
+          </button>
 
-                <!-- <button
+          @if (canWatch() && item.status === 'in_progress') {
+            <button
+              (click)="navigateToWatch(item.id)"
+              class="w-full flex items-center justify-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+            >
+              <lucide-angular [img]="Eye" [size]="13" />
+              Observar
+            </button>
+          }
+        </div>
+      } @empty {
+        <div class="text-center py-8 text-(--rt-text-muted)">
+          No se encontraron rutas. Intenta ajustar tus filtros.
+        </div>
+      }
+    </div>
+
+    <!-- Desktop View (Table) -->
+    <div
+      class="hidden sm:block bg-(--rt-bg-surface) rounded-rt-2xl border border-(--rt-border-light) shadow-rt-sm overflow-hidden"
+    >
+      <div class="overflow-x-auto">
+        <table class="w-full text-[length:--font-size-rt-base]">
+          <thead>
+            <tr class="border-b border-(--rt-border-light) bg-(--rt-bg-surface-secondary)">
+              <th
+                class="text-left px-5 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Nombre de la ruta
+              </th>
+              <th
+                class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Estado
+              </th>
+              <th
+                class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Asignado a:
+              </th>
+              <th
+                class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Paradas
+              </th>
+              <th
+                class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Fecha programada:
+              </th>
+              <th
+                class="text-right px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-(--rt-border-light)">
+            @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
+              <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
+                <td
+                  class="px-5 py-4 font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) whitespace-nowrap"
+                >
+                  {{ item.templateName }}
+                </td>
+                <td class="px-4 py-4">
+                  <rt-badge [variant]="statusVariant(item.status)">
+                    {{ RouteStatusLabels[item.status] }}
+                  </rt-badge>
+                </td>
+                <td class="px-4 py-4 text-(--rt-text-secondary)">
+                  @if (assignedCollaborators(item.collaborators).length) {
+                    {{ assignedCollaborators(item.collaborators) }}
+                  } @else {
+                    <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
+                      Asignar
+                    </rt-button>
+                  }
+                </td>
+                <td
+                  class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.stopsCount }}
+                </td>
+                <td
+                  class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.scheduledDate | date: 'dd/MM/yyyy' }}
+                </td>
+                <td class="px-4 py-4">
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      (click)="routeControlNavigate(item.id)"
+                      class="flex items-center gap-1.5 bg-rt-accent-400 hover:bg-rt-accent-500 text-rt-accent-950 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-1.5 rounded-rt-md transition whitespace-nowrap"
+                    >
+                      Ejecutar ruta
+                    </button>
+
+                    @if (canWatch() && item.status === 'in_progress') {
+                      <button
+                        (click)="navigateToWatch(item.id)"
+                        title="Observar en vivo"
+                        class="flex items-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-1.5 rounded-rt-md transition whitespace-nowrap"
+                      >
+                        <lucide-angular [img]="Eye" [size]="13" />
+                        Observar
+                      </button>
+                    }
+
+                    <!-- <button
                   (click)="navigateToRoute(item.id)"
                   class="w-8 h-8 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-rt-accent-600 transition shrink-0"
                 >
                   <lucide-angular [img]="Pencil" [size]="14" />
                 </button> -->
 
-                <!-- <button
+                    <!-- <button
                   class="w-8 h-8 rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-(--rt-text-muted) transition shrink-0"
                 >
                   <lucide-angular [img]="Pause" [size]="14" />
                 </button> -->
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
-              No se encontraron rutas. Intenta ajustar tus filtros.
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
+                  No se encontraron rutas. Intenta ajustar tus filtros.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
-</div>
 
-<rt-paginator
-  [pagination]="searchRouteExecutionService.routeExecutionResource.value()"
-  (pageChange)="onPageChange($event)"
-/>
+  <rt-paginator
+    [pagination]="searchRouteExecutionService.routeExecutionResource.value()"
+    (pageChange)="onPageChange($event)"
+  />
+</section>

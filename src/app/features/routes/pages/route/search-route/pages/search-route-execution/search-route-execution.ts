@@ -23,7 +23,7 @@ import { PageChangeEvent } from '../../../../../../../shared/components/rt-pagin
   imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput],
   templateUrl: './search-route-execution.html',
   host: {
-    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto px-rt-md sm:px-rt-lg lg:px-rt-xl pt-rt-md',
+    class: 'flex flex-col flex-1 min-h-0 overflow-y-auto mt-6',
   },
   providers: [SearchRouteExecutionService],
   changeDetection: ChangeDetectionStrategy.OnPush,
