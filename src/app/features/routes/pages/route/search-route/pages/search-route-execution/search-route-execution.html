@@ -65,9 +65,78 @@
     </div>
   </div>
 
-  <div class="flex-1">
+  <div class="flex-1 mb-5">
+    @let isLoading = searchRouteExecutionService.routeExecutionResource.isLoading();
+
     <!-- Mobile View (Cards) -->
     <div class="block sm:hidden space-y-3">
+      @if (isLoading) {
+        <div
+          class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <h3
+                class="font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) truncate text-sm"
+              >
+                <rt-skeleton width="75%" height="1rem" />
+              </h3>
+              <div class="mt-1.5">
+                <rt-skeleton width="25%" height="1rem" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <rt-skeleton width="2rem" height="2rem" />
+              <rt-skeleton width="2rem" height="2rem" />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <p
+                class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+              >
+                Asignado a
+              </p>
+              <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                <rt-skeleton width="50%" height="1rem" />
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Paradas
+                </p>
+                <p
+                  class="text-[length:--font-size-rt-base] text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  <rt-skeleton width="25%" height="1rem" />
+                </p>
+              </div>
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Programada
+                </p>
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  <rt-skeleton width="25%" height="1rem" />
+                </p>
+              </div>
+            </div>
+            "
+            <div class="w-full">
+              <rt-skeleton width="100%" height="2.5rem" />
+            </div>
+          </div>
+          <div class="w-full">
+            <rt-skeleton width="100%" height="2.5rem" />
+          </div>
+        </div>
+      }
+
       @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
         <div
           class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
@@ -161,9 +230,18 @@
           }
         </div>
       } @empty {
-        <div class="text-center py-8 text-(--rt-text-muted)">
-          No se encontraron rutas. Intenta ajustar tus filtros.
-        </div>
+        @if (isLoading) {
+          <tr>
+            <td colspan="6" class="px-5 py-4 text-(--rt-text-muted)">Cargando rutas...</td>
+          </tr>
+        }
+
+        @if (!isLoading && searchRouteExecutionService.filteredItems().length === 0) {
+          <div class="text-center py-8 text-(--rt-text-muted)">
+            No se encontraron rutas. Intenta ajustar tus filtros. O bien, crea una nueva ejecución
+            de ruta.
+          </div>
+        }
       }
     </div>
 
@@ -209,6 +287,19 @@
           </thead>
 
           <tbody class="divide-y divide-(--rt-border-light)">
+            @if (isLoading) {
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <tr>
+                  <td class="px-5 py-4"><rt-skeleton width="75%" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="5rem" height="1.5rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="65%" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="2rem" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="5rem" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="7rem" height="2rem" /></td>
+                </tr>
+              }
+            }
+
             @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
               <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
                 <td
@@ -276,11 +367,22 @@
                 </td>
               </tr>
             } @empty {
-              <tr>
-                <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
-                  No se encontraron rutas. Intenta ajustar tus filtros.
-                </td>
-              </tr>
+              @if (isLoading) {
+                <tr>
+                  <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
+                    Cargando rutas...
+                  </td>
+                </tr>
+              }
+
+              @if (!isLoading && searchRouteExecutionService.filteredItems().length === 0) {
+                <tr>
+                  <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
+                    No se encontraron rutas. Intenta ajustar tus filtros. O bien, crea una nueva
+                    ejecución de ruta.
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

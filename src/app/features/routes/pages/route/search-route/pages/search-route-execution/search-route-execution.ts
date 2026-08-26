@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { RtBadge, RtBadgeVariant } from '../../../../../../../shared/components/rt-badge/rt-badge';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtPaginator } from '../../../../../../../shared/components/rt-paginator/rt-paginator';
+import { RtSkeleton } from '../../../../../../../shared/components/rt-skeleton/rt-skeleton';
 import {
   RouteStatusLabels,
   RouteStatus,
@@ -20,7 +21,7 @@ import { PageChangeEvent } from '../../../../../../../shared/components/rt-pagin
 
 @Component({
   selector: 'search-route-execution',
-  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput],
+  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput, RtSkeleton],
   templateUrl: './search-route-execution.html',
   host: {
     class: 'flex flex-col flex-1 min-h-0 overflow-y-auto mt-6',
