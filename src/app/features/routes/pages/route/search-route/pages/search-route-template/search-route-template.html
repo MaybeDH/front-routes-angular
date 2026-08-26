@@ -182,11 +182,13 @@
             </span>
             <rt-button
               variant="secondary"
-              size="sm"
+              size="md"
               (click)="openAddStopDialog(searchRouteService.selectedRouteTemplate()?.id || '')"
             >
               <lucide-angular [img]="Plus" [size]="16" />
-              <span class="hidden sm:block"> Agregar </span>
+              <span class="block">
+                Agregar parada
+              </span>
             </rt-button>
           </div>
 
