@@ -55,7 +55,7 @@
       <button
         class="flex items-center gap-2 px-4 py-2 rounded-t border border-(--rt-border-light) text-sm whitespace-nowrap transition-all text-(--rt-text-primary)"
         [ngClass]="{
-          'bg-white dark:bg-(--rt-bg-surface) font-semibold': isSelected,
+          'rt-bg-surface dark:bg-(--rt-bg-surface) font-semibold': isSelected,
           'bg-(--rt-bg-surface-secondary)': !isSelected,
         }"
         (click)="searchRouteService.onTemplateRouteSelected(routeTemplate)"

@@ -1,5 +1,5 @@
 <li
-  class="group flex items-start gap-3 p-3 rounded-lg transition hover:bg-gray-50 dark:hover:bg-gray-800"
+  class="group flex items-start gap-3 p-3 rounded-lg transition hover:rt-bg-surface-secondary dark:hover:bg-gray-800"
   [class.bg-blue-50]="isUnread()"
   [class.dark:bg-blue-950]="isUnread()"
 >
@@ -10,13 +10,13 @@
   ></div>
 
   <div class="flex-1 min-w-0">
-    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+    <p class="text-sm font-medium rt-text-primary dark:text-gray-100 truncate">
       {{ notification().title }}
     </p>
-    <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+    <p class="text-sm rt-text-secondary line-clamp-2">
       {{ notification().body }}
     </p>
-    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+    <p class="text-xs rt-text-muted mt-1">
       {{ relativeTime() }}
     </p>
   </div>

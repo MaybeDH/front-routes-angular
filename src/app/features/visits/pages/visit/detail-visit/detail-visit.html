@@ -2,7 +2,7 @@
   @if (isLoading()) {
     <div class="flex flex-col h-full">
       <!-- Header skeleton -->
-      <div class="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 shrink-0">
+      <div class="flex items-center gap-3 px-4 py-3 border-b rt-border-light shrink-0">
         <rt-skeleton width="2rem" height="2rem" />
         <div class="flex flex-col gap-1.5">
           <rt-skeleton variant="text" width="10rem" height="0.875rem" />
@@ -19,7 +19,7 @@
 
         <!-- Panel lateral skeleton -->
         <div
-          class="w-full lg:w-80 flex flex-col gap-0 divide-y divide-neutral-100 rt-bg-surface border-l border-neutral-100"
+          class="w-full lg:w-80 flex flex-col gap-0 divide-y divide-(--rt-border-light) rt-bg-surface border-l rt-border-light"
         >
           <!-- Waypoint -->
           <div class="p-4 flex items-start gap-3">
@@ -92,7 +92,7 @@
     </div>
 
     <!-- Body -->
-    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden border-t border-neutral-300">
+    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden border-t rt-border-default">
       <!-- Mapa -->
       <div class="order-first lg:order-last lg:flex-1 rounded-rt-xl h-140 lg:h-auto relative z-0">
         <!-- Mapa Leaflet -->
@@ -121,7 +121,7 @@
         <!-- Resultado de la validación -->
         @if (validationChecks().length > 0) {
           <div class="p-4">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3">
+            <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
               Resultado de la validación
             </p>
             <div class="flex flex-col gap-2">
@@ -150,7 +150,7 @@
 
         <!-- Timeline -->
         <div class="p-4">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3">
+          <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
             Horario
           </p>
           <div class="flex flex-col gap-2">
@@ -184,7 +184,7 @@
               @if (durationMinutes() !== null) {
                 <span class="text-xs font-semibold">{{ durationMinutes() }} min</span>
               } @else {
-                <span class="text-xs font-semibold text-neutral-400">En curso</span>
+                <span class="text-xs font-semibold rt-text-muted">En curso</span>
               }
             </div>
           </div>
@@ -192,19 +192,19 @@
 
         <!-- Geolocalización -->
         <div class="p-4">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3">
+          <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
             Geolocalización
           </p>
 
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
-              <p class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">
+              <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
                 Distancia
               </p>
               <p class="text-sm font-bold">{{ data.distanceCalculatedMeters | distance }}</p>
             </div>
             <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
-              <p class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">
+              <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
                 Radio válido
               </p>
               <p class="text-sm font-bold">{{ data.geoData.tenantValidationRadiusMeters }} m</p>
@@ -255,7 +255,7 @@
           <div class="p-4 flex-1">
             <div class="flex items-center gap-2 mb-2">
               <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
-              <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Motivo</p>
+              <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted">Motivo</p>
             </div>
             <p class="text-sm rt-text-muted leading-relaxed">
               {{ data.failureReason || 'Sin motivo registrado' }}
@@ -265,7 +265,7 @@
         <!-- <div class="p-4  flex-1">
           <div class="flex items-center gap-2 mb-2">
             <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
-            <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Notas</p>
+            <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted">Notas</p>
           </div>
           <p class="text-sm rt-text-muted leading-relaxed">
             {{ data.notes || 'Sin notas registradas.' }}

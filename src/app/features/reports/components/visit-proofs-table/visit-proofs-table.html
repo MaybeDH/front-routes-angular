@@ -1,15 +1,15 @@
 <rt-card class="block">
   <div class="flex flex-col gap-0">
     <!-- Encabezado + filtros -->
-    <div class="px-4 pt-4 pb-3 border-b border-neutral-100 flex flex-col gap-3">
+    <div class="px-4 pt-4 pb-3 border-b rt-border-light flex flex-col gap-3">
       <div>
         <p class="text-sm font-semibold">Evidencias de Visitas</p>
-        <p class="text-xs text-neutral-400">Registro cronológico de comprobantes generados</p>
+        <p class="text-xs rt-text-muted">Registro cronológico de comprobantes generados</p>
       </div>
 
       <div class="flex flex-wrap gap-2 items-end">
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+          <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider"
             >Estado</label
           >
           <select class="rt-input-base text-sm" (change)="setStatus($event)">
@@ -21,14 +21,14 @@
         </div>
 
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+          <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider"
             >Desde</label
           >
           <input type="date" class="rt-input-base text-sm" (change)="setDate('start', $event)" />
         </div>
 
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+          <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider"
             >Hasta</label
           >
           <input type="date" class="rt-input-base text-sm" (change)="setDate('end', $event)" />
@@ -58,7 +58,7 @@
     @if (proofsResource.hasValue()) {
       <!-- Empty state -->
       @if (proofs().length === 0) {
-        <div class="px-4 py-10 text-center text-xs text-neutral-400">
+        <div class="px-4 py-10 text-center text-xs rt-text-muted">
           No hay evidencias para los filtros seleccionados.
         </div>
       } @else {
@@ -66,29 +66,29 @@
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
-              <tr class="border-b border-neutral-100 text-left">
+              <tr class="border-b rt-border-light text-left">
                 <th
-                  class="px-4 py-2.5 text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+                  class="px-4 py-2.5 text-xs font-semibold rt-text-muted uppercase tracking-wider"
                 >
                   Nº Prueba
                 </th>
                 <th
-                  class="px-4 py-2.5 text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+                  class="px-4 py-2.5 text-xs font-semibold rt-text-muted uppercase tracking-wider"
                 >
                   Fecha
                 </th>
                 <th
-                  class="px-4 py-2.5 text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+                  class="px-4 py-2.5 text-xs font-semibold rt-text-muted uppercase tracking-wider"
                 >
                   Destinatario
                 </th>
                 <th
-                  class="px-4 py-2.5 text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+                  class="px-4 py-2.5 text-xs font-semibold rt-text-muted uppercase tracking-wider"
                 >
                   Estado
                 </th>
                 <th
-                  class="px-4 py-2.5 text-xs font-semibold text-neutral-400 uppercase tracking-wider"
+                  class="px-4 py-2.5 text-xs font-semibold rt-text-muted uppercase tracking-wider"
                 >
                   Acciones
                 </th>
@@ -96,14 +96,14 @@
             </thead>
             <tbody>
               @for (proof of proofs(); track proof.id) {
-                <tr class="border-b border-neutral-50 hover:bg-neutral-50 transition-colors">
+                <tr class="border-b rt-border-light hover:rt-bg-surface-secondary transition-colors">
                   <td class="px-4 py-3 font-mono text-xs font-semibold text-sky-600">
                     {{ proof.proofNumber }}
                   </td>
-                  <td class="px-4 py-3 text-xs text-neutral-600">
+                  <td class="px-4 py-3 text-xs rt-text-secondary">
                     {{ proof.createdAt | date: 'dd/MM/yyyy HH:mm' }}
                   </td>
-                  <td class="px-4 py-3 text-xs text-neutral-600">
+                  <td class="px-4 py-3 text-xs rt-text-secondary">
                     {{ proof.emailAddress }}
                   </td>
                   <td class="px-4 py-3">
@@ -123,8 +123,8 @@
           </table>
         </div>
         <!-- Paginación -->
-        <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-neutral-100">
-          <span class="text-xs text-neutral-400"> Página {{ page() }} de {{ totalPages() }} </span>
+        <div class="px-4 py-3 flex items-center justify-between gap-2 border-t rt-border-light">
+          <span class="text-xs rt-text-muted"> Página {{ page() }} de {{ totalPages() }} </span>
           <div class="flex gap-1">
             <rt-button variant="ghost" size="sm" [disabled]="page() <= 1" (click)="prevPage()">
               <lucide-angular [img]="ChevronLeft" [size]="14" />

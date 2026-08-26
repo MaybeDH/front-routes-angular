@@ -8,10 +8,10 @@
   <!-- Leyenda -->
   <div
     class="absolute bottom-3 left-3 z-1000 flex items-center gap-3 rounded-lg
-           border border-(--line) bg-(--surface) px-3 py-2 text-xs shadow-md"
+           border rt-border-light rt-bg-surface px-3 py-2 text-xs shadow-md"
   >
-    <span class="font-semibold text-(--fg-muted)">Leyenda</span>
-    <span class="h-3 w-px bg-(--line)"></span>
+    <span class="font-semibold rt-text-muted">Leyenda</span>
+    <span class="h-3 w-px bg-(--rt-border-light)"></span>
 
     @for (item of legend(); track item.label) {
       <span class="flex items-center gap-1.5">

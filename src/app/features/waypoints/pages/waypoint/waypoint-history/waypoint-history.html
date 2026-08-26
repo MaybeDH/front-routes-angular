@@ -1,11 +1,11 @@
-<div class="flex h-full w-full flex-col bg-[Canvas] text-(--fg)">
+<div class="flex h-full w-full flex-col rt-bg-page rt-text-primary">
   <!-- Header -->
-  <header class="flex shrink-0 items-center gap-3 border-b border-(--line) px-4 py-3">
+  <header class="flex shrink-0 items-center gap-3 border-b rt-border-light px-4 py-3">
     <button
       type="button"
       (click)="goBack()"
       aria-label="Volver"
-      class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-(--line) bg-(--surface) transition hover:bg-var(--surface-hover)"
+      class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border rt-border-light rt-bg-surface transition hover:bg-(--rt-bg-surface-hover)"
     >
       <lucide-icon [img]="ChevronLeft" [size]="18" [strokeWidth]="2.2" />
     </button>
@@ -15,13 +15,13 @@
         {{ data()?.waypoint?.name ?? 'Historial de visitas' }}
       </p>
       @if (data()?.waypoint?.address) {
-        <p class="truncate text-xs text-(--fg-muted)">{{ data()!.waypoint.address }}</p>
+        <p class="truncate text-xs rt-text-muted">{{ data()!.waypoint.address }}</p>
       }
     </div>
   </header>
 
   @if (history.isLoading()) {
-    <div class="flex flex-1 items-center justify-center text-sm text-(--fg-muted)">
+    <div class="flex flex-1 items-center justify-center text-sm rt-text-muted">
       Cargando historial…
     </div>
   } @else if (history.error()) {
@@ -29,7 +29,7 @@
       No se pudo cargar el historial. Intenta de nuevo.
     </div>
   } @else if (!data() || rows().length === 0) {
-    <div class="flex flex-1 items-center justify-center px-6 text-center text-sm text-(--fg-muted)">
+    <div class="flex flex-1 items-center justify-center px-6 text-center text-sm rt-text-muted">
       Este punto de venta aún no tiene visitas registradas.
     </div>
   } @else {
@@ -58,17 +58,17 @@
     <!-- Banner de la visita seleccionada -->
     @if (selectedRow(); as r) {
       <div
-        class="flex shrink-0 items-center justify-between gap-3 border-b border-(--line) bg-(--surface) px-4 py-3"
+        class="flex shrink-0 items-center justify-between gap-3 border-b rt-border-light rt-bg-surface px-4 py-3"
       >
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-(--fg-muted)">
+          <p class="text-[11px] font-semibold uppercase tracking-wider rt-text-muted">
             Distancia al punto
           </p>
           <p class="text-xl font-bold" [class]="r.inside ? 'text-emerald-600' : 'text-red-600'">
             {{ r.distanceLabel }}
           </p>
         </div>
-        <div class="text-right text-xs text-(--fg-muted)">
+        <div class="text-right text-xs rt-text-muted">
           {{ r.dateLabel }} · {{ r.timeLabel }}<br />
           {{ r.statusLabel }} · {{ r.proofs }} evidencia{{ r.proofs === 1 ? '' : 's' }}
         </div>
@@ -78,10 +78,10 @@
     <!-- Lista -->
     <div class="flex-1 overflow-y-auto px-4 pb-8 pt-2">
       <div class="flex items-center justify-between px-1.5 py-2">
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-(--fg-muted)"
+        <span class="text-[11px] font-semibold uppercase tracking-wider rt-text-muted"
           >Cronología</span
         >
-        <span class="text-xs text-(--fg-muted)">{{ dateRange() }}</span>
+        <span class="text-xs rt-text-muted">{{ dateRange() }}</span>
       </div>
 
       @for (r of rows(); track r.id) {
@@ -92,7 +92,7 @@
           [class]="
             r.id === selectedVisitId()
               ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/25'
-              : 'border-(--line) bg-(--surface) hover:bg-var(--surface-hover)'
+              : 'rt-border-light rt-bg-surface hover:bg-(--rt-bg-surface-hover)'
           "
         >
           <span
@@ -102,7 +102,7 @@
                 ? 'bg-emerald-500'
                 : r.status === 'skipped'
                   ? 'bg-amber-500'
-                  : 'bg-(--fg-muted)'
+                  : 'bg-(--rt-text-muted)'
             "
           ></span>
 
@@ -111,7 +111,7 @@
               <span class="text-sm font-semibold">
                 {{ r.dateLabel }}, {{ r.timeLabel }}
                 @if (r.duration) {
-                  <span class="text-xs font-normal text-(--fg-muted)"> · {{ r.duration }}</span>
+                  <span class="text-xs font-normal rt-text-muted"> · {{ r.duration }}</span>
                 }
               </span>
               <span
@@ -121,20 +121,20 @@
                     ? 'bg-emerald-500/15 text-emerald-600'
                     : r.status === 'skipped'
                       ? 'bg-amber-500/15 text-amber-600'
-                      : 'bg-(--surface-hover) text-(--fg-muted)'
+                      : 'bg-(--rt-bg-surface-hover) rt-text-muted'
                 "
                 >{{ r.statusLabel }}</span
               >
             </span>
 
-            <span class="mt-1.5 flex items-center gap-3 text-xs text-(--fg-muted)">
+            <span class="mt-1.5 flex items-center gap-3 text-xs rt-text-muted">
               <span class="inline-flex items-center gap-1" [class]="r.inside ? '' : 'text-red-500'">
                 <lucide-icon [img]="MapPin" [size]="13" />
-                <b [class]="r.inside ? 'text-(--fg)' : 'text-red-500'">{{ r.distanceLabel }}</b>
+                <b [class]="r.inside ? 'rt-text-primary' : 'text-red-500'">{{ r.distanceLabel }}</b>
               </span>
               <!-- <span class="inline-flex items-center gap-1">
                 <lucide-icon [img]="Camera" [size]="13" />
-                <b class="text-(--fg)">{{ r.proofs }}</b>
+                <b class="rt-text-primary">{{ r.proofs }}</b>
               </span> -->
               <span>{{ r.gpsValid ? 'GPS válido' : 'GPS inválido' }}</span>
             </span>
@@ -144,7 +144,7 @@
             [img]="ChevronRight"
             [size]="18"
             class="shrink-0 self-center"
-            [class]="r.id === selectedVisitId() ? 'text-emerald-500' : 'text-(--fg-muted)'"
+            [class]="r.id === selectedVisitId() ? 'text-emerald-500' : 'rt-text-muted'"
            (click)="visitDetail(r.id)"
           />
         </button>

@@ -8,9 +8,8 @@
       type="button"
       (click)="activeTab.set('admin')"
       class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
-      [class.bg-white]="activeTab() === 'admin'"
+      [class.rt-bg-surface]="activeTab() === 'admin'"
       [class.shadow-sm]="activeTab() === 'admin'"
-      [class.text-black]="activeTab() === 'admin'"
       [class.rt-text-muted]="activeTab() !== 'admin'"
     >
       Administrador
@@ -19,9 +18,8 @@
       type="button"
       (click)="activeTab.set('collaborator')"
       class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
-      [class.bg-white]="activeTab() === 'collaborator'"
+      [class.rt-bg-surface]="activeTab() === 'collaborator'"
       [class.shadow-sm]="activeTab() === 'collaborator'"
-      [class.text-black]="activeTab() === 'collaborator'"
       [class.rt-text-muted]="activeTab() !== 'collaborator'"
     >
       Colaborador

@@ -16,7 +16,7 @@
       <button
         type="button"
         (click)="onRefreshMap()"
-        class="flex items-center gap-2 text-xs font-medium rt-text-muted hover:text-amber-500 border border-neutral-500/20 rounded-lg px-3 py-2 transition-colors"
+        class="flex items-center gap-2 text-xs font-medium rt-text-muted hover:text-amber-500 border rt-border-light0/20 rounded-lg px-3 py-2 transition-colors"
       >
         <lucide-angular [img]="RotateCw" [size]="14" [class.animate-spin]="mapRefreshing()" />
         Actualizar
@@ -189,7 +189,7 @@
     <rt-card
       class="border-l-4 border-amber-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0"
     >
-      <div class="p-2 border-b border-neutral-500/10 shrink-0">
+      <div class="p-2 border-b rt-border-light0/10 shrink-0">
         <div class="flex items-center gap-2">
           <lucide-angular [img]="Clock" [size]="16" class="text-amber-500" />
           <p class="text-sm font-semibold">Actividad Reciente</p>
@@ -255,7 +255,7 @@
     <rt-card
       class="border-l-4 border-blue-500/60 h-full rounded-xl overflow-hidden w-full lg:w-1/2 flex flex-col min-h-0 [&>.rt-card]:flex-1 [&>.rt-card]:flex [&>.rt-card]:flex-col [&>.rt-card]:min-h-0 [&_.rt-card\_\_body]:flex-1 [&_.rt-card\_\_body]:flex [&_.rt-card\_\_body]:flex-col [&_.rt-card\_\_body]:min-h-0"
     >
-      <div class="p-2 border-b border-neutral-500/10 shrink-0">
+      <div class="p-2 border-b rt-border-light0/10 shrink-0">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <lucide-angular [img]="Map" [size]="16" class="text-amber-500" />
@@ -334,7 +334,7 @@
             />
           } @placeholder {
             <div class="h-full bg-neutral-800 flex items-center justify-center">
-              <p class="text-xs text-neutral-500">Cargando mapa...</p>
+              <p class="text-xs rt-text-muted">Cargando mapa...</p>
             </div>
           }
         }
@@ -350,7 +350,7 @@
         <div
           role="dialog"
           aria-modal="true"
-          class="bg-white rounded-xl shadow-lg w-full max-w-sm p-5"
+          class="rt-bg-surface rounded-xl shadow-lg w-full max-w-sm p-5"
           (click)="$event.stopPropagation()"
         >
           <div class="flex items-start justify-between mb-4">
@@ -371,7 +371,7 @@
           <p class="text-sm rt-text-muted leading-relaxed">{{ modal.description }}</p>
 
           <!-- @if (!modal.hasDetail) {
-          <div class="mt-4 pt-4 border-t border-neutral-500/10">
+          <div class="mt-4 pt-4 border-t rt-border-light0/10">
             <p class="text-xs rt-text-muted italic">
               El detalle por colaborador o punto de venta no está disponible todavía; requiere un
               endpoint adicional en el backend.

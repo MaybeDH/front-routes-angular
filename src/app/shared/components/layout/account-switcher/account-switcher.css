@@ -135,11 +135,11 @@
 }
 
 .rt-acct__item--danger {
-  color: var(--rt-text-danger, #dc2626);
+  color: var(--color-rt-danger-600);
 
   &:hover {
     background-color: color-mix(in srgb, #dc2626 12%, transparent);
-    color: var(--rt-text-danger, #dc2626);
+    color: var(--color-rt-danger-600);
   }
 }
 

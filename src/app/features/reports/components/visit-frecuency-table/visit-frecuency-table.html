@@ -5,13 +5,13 @@
   </div>
 
   @if (sortedItems().length === 0) {
-    <p class="py-6 text-center text-sm text-gray-400">
+    <p class="py-6 text-center text-sm rt-text-muted">
       No hay datos de frecuencia para el período seleccionado
     </p>
   } @else {
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-gray-200 text-left text-xs font-normal text-gray-500">
+        <tr class="border-b rt-border-light text-left text-xs font-normal rt-text-muted">
           <th class="rt-text-primary pb-2 font-bold">Punto de venta</th>
           <th class="rt-text-primary pb-2 text-right font-bold">Ruta(s)</th>
           <th class="rt-text-primary pb-2 text-center font-bold">Dias</th>
@@ -20,7 +20,7 @@
       </thead>
       <tbody>
         @for (item of sortedItems(); track item.waypointId) {
-          <tr class="border-b border-gray-100 last:border-0">
+          <tr class="border-b rt-border-light last:border-0">
             <td class="rt-text-primary py-2">{{ item.waypointName }}</td>
             <td class="rt-text-primary py-2 text-right tabular-nums">{{ templatesLabel(item) }}</td>
             <td class="rt-text-muted y-2 text-right tabular-nums">{{ daysLabel(item) }}</td>

@@ -13,7 +13,7 @@
 
     @if (hasUnread()) {
       <span
-        class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-(--rt-danger) rounded-full"
+        class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-(--color-rt-danger-600) rounded-full"
         aria-hidden="true"
       >
         {{ badgeLabel() }}
@@ -23,12 +23,12 @@
 
   @if (isOpen()) {
     <div
-      class="absolute right-0 top-full mt-2 w-96 max-h-[480px] flex flex-col bg-(--rt-bg-surface) border border-solid border-gray-300 dark:border-white/10 rounded-xl shadow-xl z-50"
+      class="absolute right-0 top-full mt-2 w-96 max-h-[480px] flex flex-col bg-(--rt-bg-surface) border border-solid rt-border-default  rounded-xl shadow-xl z-50"
       role="dialog"
       aria-label="Notificaciones"
     >
       <header
-        class="flex items-center justify-between p-3 border-b border-solid border-gray-300 dark:border-white/10"
+        class="flex items-center justify-between p-3 border-b border-solid rt-border-default "
       >
         <h3 class="text-sm font-semibold text-(--rt-text-primary)">Notificaciones</h3>
 
@@ -65,7 +65,7 @@
       </ul>
 
       <footer
-        class="p-2 border-t border-solid border-gray-300 dark:border-white/10 flex items-center justify-between"
+        class="p-2 border-t border-solid rt-border-default  flex items-center justify-between"
       >
         @if (hasMore()) {
           <button

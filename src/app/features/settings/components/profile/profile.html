@@ -9,14 +9,14 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+          <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
             Nombre Completo
           </p>
           <p class="text-sm font-medium">{{ profileResource.value()?.data?.fullName }}</p>
         </div>
 
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">Rol</p>
+          <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">Rol</p>
           <div class="flex items-center gap-1.5">
             <lucide-angular [img]="BadgeCheck" [size]="16" class="text-blue-400" />
             @if (profileResource.value()?.data?.tenantRole === 'admin') {
@@ -28,14 +28,14 @@
         </div>
 
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+          <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
             Correo Electrónico
           </p>
           <p class="text-sm break-all">{{ profileResource.value()?.data?.email }}</p>
         </div>
 
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">
+          <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
             Teléfono
           </p>
           <p class="text-sm">{{ profileResource.value()?.data?.phone }}</p>
@@ -72,7 +72,7 @@
         <!-- 2FA + Último acceso -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1.5">
               Autenticación de Dos Pasos (2FA)
             </p>
             <div class="flex items-center gap-2">
@@ -80,14 +80,14 @@
                 <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
                 <span class="text-sm font-medium text-green-600">Activada</span>
               } @else {
-                <lucide-angular [img]="CircleMinus" [size]="16" class="text-gray-400" />
-                <span class="text-sm font-medium text-gray-500">Desactivada</span>
+                <lucide-angular [img]="CircleMinus" [size]="16" class="rt-text-muted" />
+                <span class="text-sm font-medium rt-text-muted">Desactivada</span>
               }
             </div>
           </div>
 
           <div>
-            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1.5">
+            <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1.5">
               Último Acceso
             </p>
             <p class="text-sm">
@@ -96,7 +96,7 @@
           </div>
         </div>
 
-        <div class="border-t border-neutral-100"></div>
+        <div class="border-t rt-border-light"></div>
 
         <rt-button variant="secondary" (click)="onChangePassword()">
           <lucide-angular [img]="KeyRound" [size]="18" />

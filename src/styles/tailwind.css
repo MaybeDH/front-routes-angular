@@ -600,6 +600,8 @@
 
 @custom-variant sidebar (&:where([data-sidebar] *));
 @custom-variant loading (&:where([data-loading]));
+/* ThemeService sets .light/.dark on <html>; dark utilities follow that state. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 
 /* ==============================================

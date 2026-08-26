@@ -1,5 +1,5 @@
 <div
-  class="w-full h-full min-h-0 items-center justify-center space-y-3 md:p-4 text-sm text-neutral-500 dark:text-neutral-400"
+  class="w-full h-full min-h-0 items-center justify-center space-y-3 md:p-4 text-sm rt-text-muted"
   [class.min-h-0]="hasRoutesToday()"
 >
   @if (routeResource.isLoading()) {
@@ -83,7 +83,7 @@
         type="button"
         (click)="collaboratorView.set('list')"
         class="flex flex-1 items-center px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
-        [class.bg-white]="collaboratorView() === 'list'"
+        [class.rt-bg-surface]="collaboratorView() === 'list'"
         [class.shadow-sm]="collaboratorView() === 'list'"
         [class.text-black]="collaboratorView() === 'list'"
         [class.rt-text-muted]="collaboratorView() !== 'list'"
@@ -96,7 +96,7 @@
         type="button"
         (click)="collaboratorView.set('map')"
         class="flex flex-1 items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
-        [class.bg-white]="collaboratorView() === 'map'"
+        [class.rt-bg-surface]="collaboratorView() === 'map'"
         [class.shadow-sm]="collaboratorView() === 'map'"
         [class.text-black]="collaboratorView() === 'map'"
         [class.rt-text-muted]="collaboratorView() !== 'map'"
@@ -110,7 +110,7 @@
     <!-- Vista Lista -->
     @if (collaboratorView() === 'list') {
       <rt-card class="w-full">
-        <div class="divide-y divide-neutral-100">
+        <div class="divide-y divide-(--rt-border-light)">
           @if (routeResource.isLoading()) {
             @for (_ of [1, 2, 3, 4]; track $index) {
               <div class="px-4 py-3.5 flex items-center gap-3">
@@ -200,7 +200,7 @@
               />
             } @placeholder {
               <div class="h-full bg-neutral-800 flex items-center justify-center">
-                <p class="text-xs text-neutral-500">Cargando mapa...</p>
+                <p class="text-xs rt-text-muted">Cargando mapa...</p>
               </div>
             }
           }
@@ -209,7 +209,7 @@
     }
   } @else {
     <aside
-      class="w-full h-full flex flex-col items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-rt-accent-800 p-4 dark:border-neutral-800 dark:bg-neutral-900"
+      class="w-full h-full flex flex-col items-center justify-center gap-2 rounded-lg border rt-border-light bg-rt-accent-800 p-4  "
     >
       <lucide-angular [img]="RouteOff" [size]="32" class="text-amber-500" />
       <h3>Sin rutas hoy</h3>
@@ -218,7 +218,7 @@
 
       <button
         type="button"
-        class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors bg-white text-black shadow-sm hover:bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+        class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors rt-bg-surface rt-text-primary shadow-sm hover:bg-(--rt-bg-surface-hover) "
         (click)="onReloadRoute()"
       >
         <lucide-angular [img]="RotateCw" [size]="16" /> Reintentar

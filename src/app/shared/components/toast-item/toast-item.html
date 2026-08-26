@@ -1,6 +1,6 @@
 <div
   role="alert"
-  class="relative flex items-center gap-3 rounded-lg border-l-4 bg-white px-4 py-3 shadow-lg w-full max-w-sm transition-all duration-200"
+  class="relative flex items-center gap-3 rounded-lg border-l-4 rt-bg-surface px-4 py-3 shadow-lg w-full max-w-sm transition-all duration-200"
   [ngClass]="config().container"
   (click)="toggle()"
   [class.cursor-pointer]="isExpandable()"
@@ -15,31 +15,31 @@
 
   <!-- Contenido (desktop siempre visible, mobile solo cuando se expande) -->
   <div class="flex-1 min-w-0 hidden md:block">
-    <p class="text-sm font-semibold text-gray-800 leading-snug">
+    <p class="text-sm font-semibold rt-text-primary leading-snug">
       {{ toast().title }}
     </p>
 
     @if (showDescription()) {
-      <p class="mt-1 text-sm text-gray-600 leading-snug">
+      <p class="mt-1 text-sm rt-text-secondary leading-snug">
         {{ toast().description }}
       </p>
     }
   </div>
 
   <div class="flex-1 min-w-0 md:hidden" [class.hidden]="!expanded()">
-    <p class="text-sm font-semibold text-gray-800 leading-snug">
+    <p class="text-sm font-semibold rt-text-primary leading-snug">
       {{ toast().title }}
     </p>
 
     @if (showDescription()) {
-      <p class="mt-1 text-sm text-gray-600 leading-snug">
+      <p class="mt-1 text-sm rt-text-secondary leading-snug">
         {{ toast().description }}
       </p>
     }
   </div>
 
   @if (isExpandable() && !expanded()) {
-    <p class="mt-0.5 text-xs text-gray-400 hidden">Toca para ver más</p>
+    <p class="mt-0.5 text-xs rt-text-muted hidden">Toca para ver más</p>
   }
 
   <!-- Botón dismiss -->
@@ -49,6 +49,6 @@
     (click)="$event.stopPropagation(); dismiss()"
     aria-label="Cerrar notificación"
   >
-    <lucide-angular [img]="closeIcon" [size]="16" class="text-gray-500" />
+    <lucide-angular [img]="closeIcon" [size]="16" class="rt-text-muted" />
   </button>
 </div>
