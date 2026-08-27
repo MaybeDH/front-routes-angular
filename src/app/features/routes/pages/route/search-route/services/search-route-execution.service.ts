@@ -40,4 +40,15 @@ export class SearchRouteExecutionService {
     if (!term) return items;
     return items.filter((i) => i.templateName.toLowerCase().includes(term));
   });
+
+  public cancelRoute(routeExecutionId: string) {
+    this.routeExecutionService.changeStatus(routeExecutionId, RouteStatus.CANCELLED).subscribe({
+      next: () => {
+        this.routeExecutionResource.reload();
+      },
+      error: (err) => {
+        console.error('Error al cancelar la ruta', err);
+      },
+    });
+  }
 }

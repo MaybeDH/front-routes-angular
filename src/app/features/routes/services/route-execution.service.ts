@@ -60,6 +60,19 @@ export class RouteExecutionService {
       `${baseUrl}/${routeExecutionId}`,
     );
   }
+
+  public getRouteGeometry(routeId: string): Observable<ApiSuccessResponse<RouteGeometry>> {
+    return this.http.get<ApiSuccessResponse<RouteGeometry>>(`${baseUrl}/${routeId}/geometry`);
+  }
+
+  public getRouteExecutionToday(): Observable<RouteExecutionToday | null> {
+    return this.http
+      .get<
+        ApiSuccessResponse<RouteExecutionToday[]>
+      >(`${baseUrl}/today`, { context: new HttpContext().set(SKIP_GLOBAL_ERROR, true) })
+      .pipe(map((response) => response.data[0] ?? null));
+  }
+
   //#endregion READ
 
   //#region WRITE
@@ -104,18 +117,6 @@ export class RouteExecutionService {
         notes,
       },
     );
-  }
-
-  // en tu RouteService (o donde tengas getRouteGeometry)
-  public getRouteGeometry(routeId: string): Observable<ApiSuccessResponse<RouteGeometry>> {
-    return this.http.get<ApiSuccessResponse<RouteGeometry>>(`${baseUrl}/${routeId}/geometry`);
-  }
-  public getRouteExecutionToday(): Observable<RouteExecutionToday | null> {
-    return this.http
-      .get<
-        ApiSuccessResponse<RouteExecutionToday[]>
-      >(`${baseUrl}/today`, { context: new HttpContext().set(SKIP_GLOBAL_ERROR, true) })
-      .pipe(map((response) => response.data[0] ?? null));
   }
 
   //#endregion WRITE

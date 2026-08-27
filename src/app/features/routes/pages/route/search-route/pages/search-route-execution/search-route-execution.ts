@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ChevronDown, Eye, LucideAngularModule, Pause, Pencil, Plus } from 'lucide-angular';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject } from '@angular/core';
+import {
+  Check,
+  ChevronDown,
+  EllipsisVertical,
+  Eye,
+  LucideAngularModule,
+  Pause,
+  Pencil,
+  Plus,
+} from 'lucide-angular';
 import { AuthStore } from '../../../../../../../store/auth.store';
 import { SearchRouteExecutionService } from '../../services/search-route-execution.service';
 import { DatePipe } from '@angular/common';
@@ -18,6 +27,10 @@ import { AddCollaboratorsDialogData } from '../../../execute/components/add-coll
 import { AddCollaboratorsDialog } from '../../../execute/components/add-collaborators-dialog/add-collaborators-dialog';
 import { DialogService } from '../../../../../../../shared/dialog/dialog.service';
 import { PageChangeEvent } from '../../../../../../../shared/components/rt-paginator/interfaces/page-change-event.interface';
+import { AddNoteDialog } from './components/add-note-dialog/add-note-dialog';
+import { DialogVariant } from '../../../../../../../shared/dialog/dialog.models';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ToastService } from '../../../../../../../core/services/toast.service';
 
 @Component({
   selector: 'search-route-execution',
@@ -36,25 +49,30 @@ export default class SearchRouteExecution {
   public readonly searchRouteExecutionService = inject(SearchRouteExecutionService);
   private readonly dialogService = inject(DialogService);
   private readonly authStore = inject(AuthStore);
+  private readonly toast = inject(ToastService);
 
   //#endregion SERVICES
 
   //#region ICONS
   protected readonly Plus = Plus;
   protected readonly ChevronDown = ChevronDown;
+  protected readonly EllipsisVertical = EllipsisVertical;
   protected readonly Pencil = Pencil;
   protected readonly Pause = Pause;
   protected readonly Eye = Eye;
+  protected readonly Check = Check;
   //#endregion ICONS
+
+  RouteStatus = RouteStatus;
 
   /** Solo superadmin o admin de tenant pueden observar en vivo. */
   protected readonly canWatch = computed(
     () => this.authStore.isSuperAdmin() || this.authStore.user()?.tenantRole === 'admin',
   );
   protected onSearchChange(value: string): void {
-  console.log('search:', value);   // ¿aparece algo al escribir?
-  this.searchRouteExecutionService.searchTerm.set(value);
-}
+    console.log('search:', value); // ¿aparece algo al escribir?
+    this.searchRouteExecutionService.searchTerm.set(value);
+  }
 
   protected onStatusChange(value: string): void {
     this.searchRouteExecutionService.statusFilter.set(value as RouteStatus | '');
@@ -66,9 +84,9 @@ export default class SearchRouteExecution {
     this.searchRouteExecutionService.currentPage.set(1);
   }
   protected onFilter(): void {
-  this.searchRouteExecutionService.currentPage.set(1);
-  this.searchRouteExecutionService.routeExecutionResource.reload();
-}
+    this.searchRouteExecutionService.currentPage.set(1);
+    this.searchRouteExecutionService.routeExecutionResource.reload();
+  }
   public readonly RouteStatusLabels = RouteStatusLabels;
 
   public statusVariant(status: RouteStatus): RtBadgeVariant {
@@ -89,8 +107,30 @@ export default class SearchRouteExecution {
     this.router.navigate(['..', routeExecutionId, 'watch'], { relativeTo: this.route });
   }
 
-  public navigateToRoute(routeExecutionId: string = 'new') {
-    this.router.navigate(['..', 'execute', routeExecutionId], { relativeTo: this.route });
+  public navigateToRoute() {
+    this.router.navigate(['..', 'execute', 'new'], { relativeTo: this.route });
+  }
+
+  protected closeActionMenu(menu: HTMLDetailsElement): void {
+    menu.open = false;
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected closeActionMenusOnOutsideClick(target: EventTarget | null): void {
+    if (target instanceof Element && target.closest('[data-route-actions]')) {
+      return;
+    }
+
+    document
+      .querySelectorAll<HTMLDetailsElement>('[data-route-actions][open]')
+      .forEach((menu) => (menu.open = false));
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeActionMenusOnEscape(): void {
+    document
+      .querySelectorAll<HTMLDetailsElement>('[data-route-actions][open]')
+      .forEach((menu) => (menu.open = false));
   }
 
   protected onPageChange(event: PageChangeEvent): void {
@@ -122,5 +162,43 @@ export default class SearchRouteExecution {
         this.searchRouteExecutionService.routeExecutionResource.reload();
       }
     });
+  }
+
+  public addNote(routeExecutionId: string) {
+    if (!routeExecutionId.trim()) {
+      return;
+    }
+
+    const ref = this.dialogService.open<{ routeExecutionId: string }, { ok: boolean }>(
+      AddNoteDialog,
+      {
+        data: { routeExecutionId },
+      },
+    );
+
+    // ref.onClose((hasChanges) => {
+    //   if (hasChanges) {
+    //     this.searchRouteExecutionService.routeExecutionResource.reload();
+    //   }
+    // });
+  }
+
+  cancelRoute(routeExecutionId: string) {
+    if (!routeExecutionId.trim()) {
+      return;
+    }
+    this.dialogService
+      .confirm({
+        title: 'Confirmar cancelación de ruta',
+        message: '¿Estás seguro de que quieres cancelar esta ruta?',
+        variant: DialogVariant.Danger,
+        confirmText: 'Cancelar ruta',
+      })
+      .onClose((confirmed) => {
+        if (!!confirmed) {
+          this.searchRouteExecutionService.cancelRoute(routeExecutionId);
+          this.toast.success('Ruta cancelada correctamente');
+        }
+      });
   }
 }
