@@ -1,0 +1,28 @@
+<app-map-container [options]="mapOptions" (mapReady)="onMapReady($event)" />
+
+<div class="absolute bottom-4 right-4 z-1000 flex flex-col items-end gap-2">
+  @if (gpsError(); as error) {
+    <p class="max-w-56 rounded-md bg-white px-3 py-2 text-xs text-red-600 shadow-md" role="alert">
+      {{ error }}
+    </p>
+  }
+  <button
+    type="button"
+    (click)="useMyLocation()"
+    [disabled]="gpsLoading()"
+    class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-colors hover:bg-slate-50 hover:text-blue-600 disabled:cursor-wait disabled:opacity-60"
+    aria-label="Ubicarme en el mapa"
+    title="Ubicarme en el mapa"
+  >
+    <lucide-angular [img]="LocateFixed" [size]="20" />
+  </button>
+  <button
+    type="button"
+    (click)="recenterWaypoints()"
+    class="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md transition-colors hover:bg-slate-50 hover:text-blue-600"
+    aria-label="Mostrar todos los puntos"
+    title="Mostrar todos los puntos"
+  >
+    <lucide-angular [img]="MapPinned" [size]="20" />
+  </button>
+</div>

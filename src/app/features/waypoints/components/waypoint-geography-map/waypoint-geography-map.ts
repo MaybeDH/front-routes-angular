@@ -1,58 +1,219 @@
-import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
+import {
+  ApplicationRef,
+  ChangeDetectionStrategy,
+  Component,
+  ComponentRef,
+  createComponent,
+  DestroyRef,
+  effect,
+  EnvironmentInjector,
+  inject,
+  input,
+  inputBinding,
+  output,
+  outputBinding,
+  signal,
+} from '@angular/core';
+
 import * as L from 'leaflet';
+
 import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
-import { DEFAULT_MAP_OPTIONS, GEOJSON_LAT_INDEX, GEOJSON_LNG_INDEX } from '../../../../core/constants/map.constants';
+
+import {
+  DEFAULT_MAP_OPTIONS,
+  GEOJSON_LAT_INDEX,
+  GEOJSON_LNG_INDEX,
+} from '../../../../core/constants/map.constants';
+
 import { Waypoint } from '../../../../models/waypoint/waypoint.model';
+
+import { WaypointGeographyPopup } from './waypoint-geography-popup/waypoint-geography-popup';
+import { LocateFixed, LucideAngularModule, MapPinned } from 'lucide-angular';
 
 @Component({
   selector: 'app-waypoint-geography-map',
-  imports: [MapContainer],
-  template: '<app-map-container [options]="mapOptions" (mapReady)="onMapReady($event)" />',
+  imports: [MapContainer, LucideAngularModule],
+  templateUrl: './waypoint-geography-map.html',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WaypointGeographyMap {
   readonly waypoints = input<Waypoint[]>([]);
+
   readonly mapOptions = DEFAULT_MAP_OPTIONS;
+
   readonly edit = output<Waypoint>();
   readonly remove = output<Waypoint>();
   readonly history = output<Waypoint>();
 
+  protected readonly LocateFixed = LocateFixed;
+  protected readonly MapPinned = MapPinned;
+  protected readonly gpsLoading = signal(false);
+  protected readonly gpsError = signal<string | null>(null);
+
+  private readonly applicationRef = inject(ApplicationRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly destroyRef = inject(DestroyRef);
+
   private map: L.Map | null = null;
+
   private markers: L.Marker[] = [];
+
+  private myLocationMarker: L.Marker | null = null;
+
+  private popupComponents: ComponentRef<WaypointGeographyPopup>[] = [];
 
   constructor() {
     effect(() => {
-      if (this.map) this.renderMarkers(this.map, this.waypoints());
+      if (this.map) {
+        this.renderMarkers(this.map, this.waypoints());
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.destroyPopupComponents();
+      this.myLocationMarker?.remove();
     });
   }
 
   protected onMapReady(map: L.Map): void {
     this.map = map;
+
     this.renderMarkers(map, this.waypoints());
   }
 
+  protected useMyLocation(): void {
+    if (!navigator.geolocation) {
+      this.gpsError.set('Tu navegador no soporta geolocalización.');
+      return;
+    }
+
+    this.gpsLoading.set(true);
+    this.gpsError.set(null);
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const coordinates: L.LatLngExpression = [coords.latitude, coords.longitude];
+        const icon = L.divIcon({
+          className: '',
+          html: '<div style="width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#2563eb;box-shadow:0 0 0 5px rgba(37,99,235,.25),0 2px 5px rgba(0,0,0,.3)"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+
+        if (this.myLocationMarker) {
+          this.myLocationMarker.setLatLng(coordinates).setIcon(icon);
+        } else if (this.map) {
+          this.myLocationMarker = L.marker(coordinates, { icon, zIndexOffset: 1000 }).addTo(
+            this.map,
+          );
+        }
+
+        this.map?.flyTo(coordinates, 16, { animate: true, duration: 1.2 });
+        this.gpsLoading.set(false);
+      },
+      (error) => {
+        const messages: Record<number, string> = {
+          1: 'Permiso de ubicación denegado.',
+          2: 'Ubicación no disponible.',
+          3: 'Tiempo de espera agotado.',
+        };
+        this.gpsError.set(messages[error.code] ?? 'No se pudo obtener tu ubicación.');
+        this.gpsLoading.set(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }
+
+  protected recenterWaypoints(): void {
+    if (!this.map) return;
+
+    const visibleWaypoints = this.waypoints().filter((waypoint) => this.hasCoordinates(waypoint));
+
+    this.fitWaypoints(this.map, visibleWaypoints);
+  }
+
   private renderMarkers(map: L.Map, waypoints: Waypoint[]): void {
+    this.destroyPopupComponents();
+
     this.markers.forEach((marker) => marker.removeFrom(map));
+
     this.markers = [];
 
     const visibleWaypoints = waypoints.filter((waypoint) => this.hasCoordinates(waypoint));
+
     visibleWaypoints.forEach((waypoint) => {
       const coordinates = this.coordinatesOf(waypoint);
+
       const marker = L.marker(coordinates).addTo(map);
-      marker.bindPopup(this.popupContent(waypoint));
-      marker.on('popupopen', () => this.bindPopupActions(marker, waypoint));
+
+      const popupElement = this.createPopup(map, waypoint);
+
+      marker.bindPopup(popupElement);
+
       this.markers.push(marker);
     });
 
-    if (visibleWaypoints.length === 1) {
-      map.setView(this.coordinatesOf(visibleWaypoints[0]), 15);
-    } else if (visibleWaypoints.length > 1) {
-      map.fitBounds(L.latLngBounds(visibleWaypoints.map((waypoint) => this.coordinatesOf(waypoint))), {
+    this.fitWaypoints(map, visibleWaypoints);
+  }
+
+  private fitWaypoints(map: L.Map, waypoints: Waypoint[]): void {
+    if (waypoints.length === 1) {
+      map.setView(this.coordinatesOf(waypoints[0]), 15, { animate: true });
+    } else if (waypoints.length > 1) {
+      map.fitBounds(L.latLngBounds(waypoints.map((waypoint) => this.coordinatesOf(waypoint))), {
         padding: [32, 32],
         maxZoom: 15,
+        animate: true,
       });
     }
+  }
+
+  private createPopup(map: L.Map, waypoint: Waypoint): HTMLElement {
+    const hostElement = document.createElement('div');
+
+    const popupRef = createComponent(WaypointGeographyPopup, {
+      environmentInjector: this.environmentInjector,
+      hostElement,
+
+      bindings: [
+        inputBinding('waypoint', () => waypoint),
+
+        outputBinding('edit', () => {
+          this.edit.emit(waypoint);
+        }),
+
+        outputBinding('remove', () => {
+          this.remove.emit(waypoint);
+        }),
+
+        outputBinding('history', () => {
+          this.history.emit(waypoint);
+        }),
+
+        outputBinding('locate', () => {
+          map.setView(this.coordinatesOf(waypoint), 15);
+        }),
+      ],
+    });
+
+    this.applicationRef.attachView(popupRef.hostView);
+
+    popupRef.changeDetectorRef.detectChanges();
+
+    this.popupComponents.push(popupRef);
+
+    return hostElement;
+  }
+
+  private destroyPopupComponents(): void {
+    this.popupComponents.forEach((popupRef) => {
+      this.applicationRef.detachView(popupRef.hostView);
+
+      popupRef.destroy();
+    });
+
+    this.popupComponents = [];
   }
 
   private coordinatesOf(waypoint: Waypoint): L.LatLngExpression {
@@ -64,37 +225,7 @@ export class WaypointGeographyMap {
 
   private hasCoordinates(waypoint: Waypoint): boolean {
     const coordinates = waypoint.location?.coordinates;
+
     return coordinates?.length >= 2 && coordinates.every(Number.isFinite);
-  }
-
-  private popupContent(waypoint: Waypoint): string {
-    const address = waypoint.address
-      ? `<div style="color:#64748b;margin-top:4px">${this.escapeHtml(waypoint.address)}</div>`
-      : '';
-    const contact = waypoint.contactName
-      ? `<div style="color:#64748b;margin-top:4px">${this.escapeHtml(waypoint.contactName)}</div>`
-      : '';
-    return `<div style="min-width:190px"><strong>${this.escapeHtml(waypoint.name)}</strong>${contact}${address}<div style="display:flex;gap:5px;margin-top:10px"><button data-action="edit">Editar</button><button data-action="history">Historial</button><button data-action="remove">Eliminar</button></div></div>`;
-  }
-
-  private escapeHtml(value: string): string {
-    return value.replace(/[&<>'"]/g, (character) => {
-      const entities: Record<string, string> = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;',
-      };
-      return entities[character];
-    });
-  }
-
-  private bindPopupActions(marker: L.Marker, waypoint: Waypoint): void {
-    const popup = marker.getPopup();
-    const element = popup?.getElement();
-    element?.querySelector('[data-action="edit"]')?.addEventListener('click', () => this.edit.emit(waypoint));
-    element?.querySelector('[data-action="history"]')?.addEventListener('click', () => this.history.emit(waypoint));
-    element?.querySelector('[data-action="remove"]')?.addEventListener('click', () => this.remove.emit(waypoint));
   }
 }
