@@ -16,21 +16,49 @@
     (mapReady)="onMapReady($event)"
     class="w-full h-full"
   />
-  <!-- Controles de navegación -->
-  <div class="absolute bottom-4 right-4 z-1000 flex flex-col gap-2">
-    <button
-      type="button"
-      (click)="recenter()"
-      class="w-11 h-11 flex items-center justify-center rounded-full shadow-md border transition-colors"
-      [class.bg-blue-600]="followMode()"
-      [class.text-white]="followMode()"
-      [class.border-blue-600]="followMode()"
-      [class.bg-white]="!followMode()"
-      [class.text-gray-600]="!followMode()"
-      [class.border-gray-200]="!followMode()"
-      [attr.aria-label]="followMode() ? 'Siguiéndote' : 'Centrarme'"
+  <details
+    #mapActions
+    name="route-map-actions"
+    data-route-map-actions
+    class="absolute right-3 top-3 z-1000"
+  >
+    <summary
+      class="flex size-10 cursor-pointer list-none items-center justify-center rounded-full border border-(--rt-border-default) bg-(--rt-bg-surface)/90 text-(--rt-text-primary) shadow-rt-md backdrop-blur transition hover:bg-(--rt-bg-surface-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus) [&::-webkit-details-marker]:hidden"
+      aria-label="Abrir controles del mapa"
     >
-      <lucide-angular [img]="LocateFixedIcon" [size]="20" />
-    </button>
-  </div>
+      <lucide-angular [img]="EllipsisVerticalIcon" [size]="20" />
+      <span class="sr-only">Controles del mapa</span>
+    </summary>
+
+    <div
+      class="absolute right-0 top-full z-1010 mt-1.5 min-w-52 rounded-rt-md border border-(--rt-border-light) bg-(--rt-bg-surface) p-1 shadow-rt-md"
+    >
+      <button
+        type="button"
+        (click)="closeActionMenu(mapActions); recenter()"
+        [disabled]="!currentPosition()"
+        class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-xs font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:bg-(--rt-bg-surface-hover) disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <lucide-angular [img]="LocateFixedIcon" [size]="16" />
+        {{ followMode() ? 'Siguiendo ubicación' : 'Centrar mapa' }}
+      </button>
+
+      @if (showRoutingControl()) {
+        <button
+          type="button"
+          (click)="closeActionMenu(mapActions); toggleOsrm.emit()"
+          [disabled]="isRoutingLoading()"
+          [attr.aria-busy]="isRoutingLoading()"
+          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-xs font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:bg-(--rt-bg-highlight) disabled:cursor-wait disabled:opacity-60"
+        >
+          @if (isRoutingLoading()) {
+            <lucide-angular [img]="LoaderIcon" [size]="16" class="animate-spin" />
+          } @else {
+            <lucide-angular [img]="MapIcon" [size]="16" />
+          }
+          {{ useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
+        </button>
+      }
+    </div>
+  </details>
 </div>

@@ -1,7 +1,21 @@
-import { Component, ChangeDetectionStrategy, input, effect, signal } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  HostListener,
+  effect,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
-import { Map as MapIcon, LucideAngularModule, LocateFixed } from 'lucide-angular';
+import {
+  EllipsisVertical,
+  LoaderCircle,
+  LocateFixed,
+  LucideAngularModule,
+  Map as MapIcon,
+} from 'lucide-angular';
 import {
   MapContainer,
   MapOptions,
@@ -33,6 +47,8 @@ export class RouteMap {
   //#region ICONS
   protected readonly MapIcon = MapIcon;
   protected readonly LocateFixedIcon = LocateFixed;
+  protected readonly EllipsisVerticalIcon = EllipsisVertical;
+  protected readonly LoaderIcon = LoaderCircle;
   //#endregion ICONS
 
   //#region INPUTS
@@ -46,7 +62,12 @@ export class RouteMap {
   completedStopIds = input<ReadonlySet<string>>(new Set());
   /** Centra el mapa y abre el popup del stop con este id */
   focusStopId = input<string | null>(null);
+  useOsrm = input(false);
+  isRoutingLoading = input(false);
+  showRoutingControl = input(false);
   //#endregion INPUTS
+
+  readonly toggleOsrm = output<void>();
   /**
    * Posiciones en vivo de múltiples conductores (modo observador).
    * Cada entrada se renderiza como un marcador independiente identificado por userId.
@@ -309,6 +330,28 @@ export class RouteMap {
     this.programmaticMove = true;
     map.setView([pos.latitude, pos.longitude], Math.max(map.getZoom(), 17), { animate: true });
     setTimeout(() => (this.programmaticMove = false), 700);
+  }
+
+  protected closeActionMenu(menu: HTMLDetailsElement): void {
+    menu.open = false;
+  }
+
+  @HostListener('document:click', ['$event.target'])
+  protected closeActionMenuOnOutsideClick(target: EventTarget | null): void {
+    if (target instanceof Element && target.closest('[data-route-map-actions]')) {
+      return;
+    }
+
+    document
+      .querySelectorAll<HTMLDetailsElement>('[data-route-map-actions][open]')
+      .forEach((menu) => (menu.open = false));
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeActionMenuOnEscape(): void {
+    document
+      .querySelectorAll<HTMLDetailsElement>('[data-route-map-actions][open]')
+      .forEach((menu) => (menu.open = false));
   }
 
   /** Se llama una vez en onMapReady para detectar arrastre/zoom del usuario. */
