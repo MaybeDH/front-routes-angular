@@ -1,7 +1,7 @@
 export const environment = {
   production: false,
-  baseUrl: 'backend-routes-production.up.railway.app/api',
-  wsUrl: 'backend-routes-production.up.railway.app',
+  baseUrl: 'https://backend-routes-production.up.railway.app/api',
+  wsUrl: 'https://backend-routes-production.up.railway.app',
   mapTileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   defaultMapCenter: { lat: -17.3895, lng: -66.1568 }, // Cochabamba
   defaultMapZoom: 13,
