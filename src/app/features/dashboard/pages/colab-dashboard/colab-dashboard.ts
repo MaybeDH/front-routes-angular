@@ -64,7 +64,7 @@ export class ColabDashboard {
   // ── UI state ──────────────────────────────────────────────────────────────
   collaboratorView = signal<'list' | 'map'>('list');
   isOnline = signal(navigator.onLine);
-  pendingSync = signal(0);
+  pendingSync = this.#visitQueue.pendingCount;
   hasRoutesToday = computed(() => {
     const route = this.routeToday();
     return (
@@ -150,11 +150,9 @@ export class ColabDashboard {
     // Listeners de red con cleanup automático vía DestroyRef
     const onOnline = () => {
       this.isOnline.set(true);
-      this.#refreshPendingCount();
     };
     const onOffline = () => {
       this.isOnline.set(false);
-      this.#refreshPendingCount();
     };
 
     window.addEventListener('online', onOnline);
@@ -164,16 +162,6 @@ export class ColabDashboard {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     });
-
-    // Carga inicial del contador
-    this.#refreshPendingCount();
-  }
-
-  #refreshPendingCount(): void {
-    this.#visitQueue
-      .getPending()
-      .then((items) => this.pendingSync.set(items.length))
-      .catch(() => {}); // cola aún no inicializada al arrancar
   }
 
   // ── Acciones ──────────────────────────────────────────────────────────────

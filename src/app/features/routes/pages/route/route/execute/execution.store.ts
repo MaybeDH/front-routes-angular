@@ -8,6 +8,7 @@ import { VisitQueueService } from '../../../../../../core/services/visit-queue.s
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { VisitService } from '../../../../services/visit.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
+import type { QueueStopSyncStatus } from '../../../../../../core/services/visit-queue.service';
 import {
   ExecuteSession,
   ExecuteSessionStop,
@@ -61,7 +62,28 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Conectividad ──────────────────────────────────────────────────────────
   readonly isOnline = signal<boolean>(navigator.onLine);
-  readonly queuePendingCount = this.visitQueue.pendingCount; // signal expuesto por la cola
+  readonly queuePendingCount = computed(() => {
+    const session = this.session();
+    if (!session) return 0;
+    const statuses = this.visitQueue.stopSyncStatuses();
+    return session.stops.filter((stop) => statuses.has(stop.id)).length;
+  });
+  readonly isSyncing = this.visitQueue.isSyncing;
+  readonly failedCount = computed(() => {
+    const session = this.session();
+    if (!session) return 0;
+    const statuses = this.visitQueue.stopSyncStatuses();
+    return session.stops.filter((stop) => statuses.get(stop.id) === 'error').length;
+  });
+  readonly stopSyncStatuses = this.visitQueue.stopSyncStatuses;
+
+  retryFailed(): void {
+    void this.visitQueue.retryFailed();
+  }
+
+  queueStatusForStop(stopId: string): QueueStopSyncStatus | null {
+    return this.stopSyncStatuses().get(stopId) ?? null;
+  }
 
   // ── Signals delegadas ─────────────────────────────────────────────────────
 

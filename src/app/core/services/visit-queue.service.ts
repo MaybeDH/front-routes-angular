@@ -50,6 +50,7 @@ interface RouteStatusQueueItem extends BaseQueueItem {
 }
 
 type QueueItem = ArrivalQueueItem | DepartureQueueItem | RouteStatusQueueItem;
+export type QueueStopSyncStatus = 'pending' | 'sending' | 'error';
 
 const DB_NAME = 'routes-app';
 const DB_VERSION = 2;
@@ -72,7 +73,10 @@ export class VisitQueueService {
   private readonly visitService = inject(VisitService);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
-  readonly pendingCount = signal(0) 
+  readonly pendingCount = signal(0);
+  readonly isSyncing = signal(false);
+  readonly failedCount = signal(0);
+  readonly stopSyncStatuses = signal<ReadonlyMap<string, QueueStopSyncStatus>>(new Map());
 
 
   private db: IDBDatabase | null = null;
@@ -81,7 +85,7 @@ export class VisitQueueService {
 
   constructor() {
     this.dbReady = this.openDb();
-    this.dbReady.then(() => this.flush());
+    this.dbReady.then(() => this.refreshCounts()).then(() => this.flush());
     const onlineHandler = () => this.flush();
     window.addEventListener('online', onlineHandler);
     this.destroyRef.onDestroy(() =>
@@ -102,6 +106,7 @@ export class VisitQueueService {
     };
     await this.dbReady;
     await this.save(item);
+    await this.refreshCounts();
     await this.registerBackgroundSync();
     this.flush();
   }
@@ -119,6 +124,7 @@ export class VisitQueueService {
     };
     await this.dbReady;
     await this.save(item);
+    await this.refreshCounts();
     await this.registerBackgroundSync();
     this.flush();
   }
@@ -149,6 +155,7 @@ export class VisitQueueService {
     };
     await this.dbReady;
     await this.save(item);
+    await this.refreshCounts();
     await this.registerBackgroundSync();
     this.flush();
   }
@@ -163,13 +170,28 @@ export class VisitQueueService {
     try {
       await this.dbReady;
       const pending = await this.getPending();
+      this.isSyncing.set(pending.length > 0);
 
       for (const item of pending) {
         await this.sendItem(item);
       }
     } finally {
       this.isFlushing = false;
+      await this.refreshCounts();
+      this.isSyncing.set(false);
     }
+  }
+
+  async retryFailed(): Promise<void> {
+    await this.dbReady;
+    const items = await this.getAllItems();
+    await Promise.all(
+      items
+        .filter((item) => item.status === 'error')
+        .map((item) => this.updateStatus(item.queueId, 'pending', 0)),
+    );
+    await this.refreshCounts();
+    await this.flush();
   }
 
   // ── Privado ────────────────────────────────────────────────────────────────
@@ -274,6 +296,46 @@ export class VisitQueueService {
     });
   }
 
+  private async refreshCounts(): Promise<void> {
+    if (!this.db) return;
+
+    const items = await this.getAllItems();
+
+    this.pendingCount.set(items.filter((item) => item.status !== 'done').length);
+    this.failedCount.set(items.filter((item) => item.status === 'error').length);
+
+    const arrivalStopByLocalId = new Map(
+      items
+        .filter((item): item is ArrivalQueueItem => item.type === 'arrival')
+        .map((item) => [item.payload.localId, item.payload.executionStopId]),
+    );
+    const statuses = new Map<string, QueueStopSyncStatus>();
+    for (const item of items) {
+      if (item.status === 'done' || item.type === 'route-status') continue;
+      const stopId =
+        item.type === 'arrival'
+          ? item.payload.executionStopId
+          : arrivalStopByLocalId.get(item.visitLocalId);
+      if (!stopId) continue;
+
+      const current = statuses.get(stopId);
+      const next = item.status === 'error' ? 'error' : item.status;
+      if (!current || next === 'error' || (next === 'sending' && current === 'pending')) {
+        statuses.set(stopId, next);
+      }
+    }
+    this.stopSyncStatuses.set(statuses);
+  }
+
+  private getAllItems(): Promise<QueueItem[]> {
+    return new Promise((resolve, reject) => {
+      const tx = this.db!.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result as QueueItem[]);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
   private updateStatus(
     queueId: string,
     status: ItemStatus,
@@ -293,7 +355,9 @@ export class VisitQueueService {
         item.status = status;
         if (retryCount !== undefined) item.retryCount = retryCount;
         const putReq = store.put(item);
-        putReq.onsuccess = () => resolve();
+        putReq.onsuccess = () => {
+          void this.refreshCounts().finally(() => resolve());
+        };
         putReq.onerror = () => reject(putReq.error);
       };
 

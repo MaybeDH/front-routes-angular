@@ -50,8 +50,11 @@
         [loadedFromCache]="store.loadedFromCache()"
         [isOnline]="store.isOnline()"
         [queuePendingCount]="store.queuePendingCount()"
+        [queueSyncing]="queueSyncing()"
+        [queueFailedCount]="queueFailedCount()"
         [progressPercent]="store.progressPercent()"
         (reload)="reloadRoute()"
+        (retrySync)="retrySync()"
       />
 
       @if (isActionPending()) {
@@ -127,6 +130,7 @@
               <app-stop-list-item
                 [stop]="stop"
                 [status]="stopStatus(stop.id)"
+                [syncStatus]="store.queueStatusForStop(stop.id)"
                 [disabled]="isActionPending()"
                 (jumpTo)="jumpToStop($event)"
               />

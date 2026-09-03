@@ -22,7 +22,10 @@ export class RouteHeader {
   readonly loadedFromCache = input.required<boolean>();
   readonly isOnline = input.required<boolean>();
   readonly queuePendingCount = input.required<number>();
+  readonly queueSyncing = input.required<boolean>();
+  readonly queueFailedCount = input.required<number>();
   readonly progressPercent = input.required<number>();
 
   readonly reload = output<void>();
+  readonly retrySync = output<void>();
 }

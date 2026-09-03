@@ -81,6 +81,9 @@ export default class Execute implements OnInit {
   protected reloadRoute(): void {
     this.store.load(this.routeId());
   }
+  protected retrySync(): void {
+    this.store.retryFailed();
+  }
   // ── Conectividad ──────────────────────────────────────────────────────────
 
   // Delegada del servicio de cola (asumiendo que expone un signal de pendientes).
@@ -177,6 +180,8 @@ export default class Execute implements OnInit {
   );
   protected readonly hasGps = computed(() => !!this.store.currentPosition());
   protected readonly socketConnected = computed(() => this.store.socketStatus() === 'connected');
+  protected readonly queueSyncing = computed(() => this.store.isSyncing());
+  protected readonly queueFailedCount = computed(() => this.store.failedCount());
 
   // ── Computed — datos para el template ──────────────────────────────────
   protected readonly mapStops = computed<RouteStop[]>(() => {
