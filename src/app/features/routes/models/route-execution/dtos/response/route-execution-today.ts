@@ -1,9 +1,5 @@
-// route-execution-today.interface.ts
-
-import { Waypoint } from "../../../../../../models/waypoint/waypoint.model";
-
 export type RouteExecutionStatus = 'planned' | 'in_progress' | 'completed' | 'cancelled';
-export type StopStatus = 'pending' | 'visited' | 'skipped'|'completed'|'alert';
+export type StopStatus = 'pending' | 'visited' | 'skipped' | 'completed' | 'alert';
 
 export interface RouteExecutionToday {
   id: string;
@@ -13,7 +9,7 @@ export interface RouteExecutionToday {
   startTime: string | null;
   endTime: string | null;
   progress: Progress;
-  stops: RouteStop[]; // renombrado para no chocar con el Stop local del dashboard
+  stops: RouteStop[];
 }
 
 export interface Progress {
@@ -26,13 +22,23 @@ export interface RouteStop {
   id: string;
   routeId: string;
   waypointId: string;
-  stopOrder: number;
+  order: number;
   status: StopStatus;
   estimatedArrival?: string | null;
+  deliveryWindowStart?: string | null;
+  deliveryWindowEnd?: string | null;
   distanceFromPrevious?: number | null;
   arrivedAt?: string | null;
   notes?: string | null;
-  waypoint: Waypoint;
+  waypoint: {
+    id: string;
+    name: string;
+    address: string | null;
+    zone: string | null;
+    contactName: string | null;
+    contactPhone: string | null;
+    location: { lat: number; lng: number } | null;
+  };
 }
 
 export interface VisitSummary {
@@ -41,4 +47,3 @@ export interface VisitSummary {
   isWithinRadius: boolean | null;
   arrivalTimestamp: string;
 }
-

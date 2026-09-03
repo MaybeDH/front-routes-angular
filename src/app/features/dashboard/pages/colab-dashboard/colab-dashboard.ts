@@ -80,44 +80,58 @@ export class ColabDashboard {
     const route = this.routeToday();
     if (!route) return [];
 
-    return route.stops.map((s) => ({
-      id: s.id,
-      routeId: route.id,
-      waypointId: s.waypoint.id,
-      stopOrder: s.stopOrder,
-      status:
-        s.status === 'completed' || s.status === 'visited'
-          ? 'visited'
-          : s.status === 'skipped'
-            ? 'skipped'
-            : 'pending',
-      estimatedArrival: s.estimatedArrival != null ? String(s.estimatedArrival) : null,
-      distanceFromPrevious: null,
-      arrivedAt: null,
-      notes: s.notes ?? null,
-      waypoint: {
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createdBy: null,
-        updatedBy: null,
-        id: s.waypoint.id,
-        tenantId: '',
-        name: s.waypoint.name,
-        contactName: s.waypoint.contactName ?? '',
-        contactPhone: s.waypoint.contactPhone ?? '',
-        address: s.waypoint.address ?? '',
-        zone: s.waypoint.zone ?? '',
-        visitFrequency: 'weekly' as any,
-        status: 'active',
-        notes: '',
-        location: {
-          type: 'Point',
-          coordinates: s.waypoint.location
-            ? [s.waypoint.location.coordinates[0], s.waypoint.location.coordinates[1]]
-            : [0, 0],
+    return route.stops.flatMap((s) => {
+      const location = s.waypoint.location;
+      const coordinates = location ? [location.lng, location.lat] : null;
+      if (
+        !Array.isArray(coordinates) ||
+        coordinates.length < 2 ||
+        !Number.isFinite(coordinates[0]) ||
+        !Number.isFinite(coordinates[1]) ||
+        coordinates[0] < -180 ||
+        coordinates[0] > 180 ||
+        coordinates[1] < -90 ||
+        coordinates[1] > 90
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          id: s.id,
+          routeId: route.id,
+          waypointId: s.waypoint.id,
+          stopOrder: s.order,
+          status:
+            s.status === 'completed' || s.status === 'visited'
+              ? 'visited'
+              : s.status === 'skipped'
+                ? 'skipped'
+                : 'pending',
+          estimatedArrival: s.estimatedArrival != null ? String(s.estimatedArrival) : null,
+          distanceFromPrevious: null,
+          arrivedAt: null,
+          notes: s.notes ?? null,
+          waypoint: {
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            createdBy: null,
+            updatedBy: null,
+            id: s.waypoint.id,
+            tenantId: '',
+            name: s.waypoint.name,
+            contactName: s.waypoint.contactName ?? '',
+            contactPhone: s.waypoint.contactPhone ?? '',
+            address: s.waypoint.address ?? '',
+            zone: s.waypoint.zone ?? '',
+            visitFrequency: 'weekly' as any,
+            status: 'active',
+            notes: '',
+            location: { type: 'Point', coordinates },
+          },
         },
-      },
-    }));
+      ];
+    });
   });
 
   // Set de IDs completados para RouteMap

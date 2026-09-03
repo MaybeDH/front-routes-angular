@@ -140,7 +140,7 @@
                       <lucide-angular [img]="CircleCheck" [size]="16" class="text-green-500" />
                     }
                     @default {
-                      {{ stop.stopOrder }}
+                      {{ stop.order }}
                     }
                   }
                 </div>
@@ -152,12 +152,12 @@
 
                   <!-- Ventana de entrega programada, si existe -->
                   @if (
-                    stop.waypoint.defaultDeliveryWindowStart &&
-                    stop.waypoint.defaultDeliveryWindowEnd
+                    stop.deliveryWindowStart &&
+                    stop.deliveryWindowEnd
                   ) {
                     <p class="text-xs rt-text-muted truncate">
-                      Entrega: {{ stop.waypoint.defaultDeliveryWindowStart }}–{{
-                        stop.waypoint.defaultDeliveryWindowEnd
+                      Entrega: {{ stop.deliveryWindowStart }}–{{
+                        stop.deliveryWindowEnd
                       }}
                     </p>
                   }
@@ -190,19 +190,13 @@
               <p class="text-xs rt-text-muted">Sin paradas disponibles</p>
             </div>
           } @else {
-            @defer {
-              <app-route-map
-                [stops]="adaptedStops()"
-                [completedStopIds]="completedStopIds()"
-                [focusStopId]="selectedStopId()"
-                [showPolyline]="false"
-                style="height: 100%; display: block"
-              />
-            } @placeholder {
-              <div class="h-full bg-neutral-800 flex items-center justify-center">
-                <p class="text-xs rt-text-muted">Cargando mapa...</p>
-              </div>
-            }
+            <app-route-map
+              [stops]="adaptedStops()"
+              [completedStopIds]="completedStopIds()"
+              [focusStopId]="selectedStopId()"
+              [showPolyline]="false"
+              style="height: 100%; display: block"
+            />
           }
         </div>
       </rt-card>
