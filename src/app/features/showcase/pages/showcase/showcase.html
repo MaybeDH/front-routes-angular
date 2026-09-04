@@ -2,7 +2,7 @@
 
   <!-- ===== HEADER ===== -->
   <div class="showcase__header">
-    <h1>Routes Theme Showcase</h1>
+    <h1>Galería del tema de Routes</h1>
     <p class="rt-text-secondary">Sistema de diseño — Tailwind CSS v4 + Angular 21</p>
     <div class="showcase__theme-toggle">
       <rt-button variant="ghost" size="sm" (click)="theme.cycle()">
@@ -15,7 +15,7 @@
   <section class="showcase__section">
     <h2>Colores</h2>
 
-    <h3>Primary</h3>
+    <h3>Primario</h3>
     <div class="showcase__swatches">
       <div class="showcase__swatch bg-rt-primary-50"><span>50</span></div>
       <div class="showcase__swatch bg-rt-primary-100"><span>100</span></div>
@@ -30,7 +30,7 @@
       <div class="showcase__swatch bg-rt-primary-950 text-white"><span>950</span></div>
     </div>
 
-    <h3>Secondary</h3>
+    <h3>Secundario</h3>
     <div class="showcase__swatches">
       <div class="showcase__swatch bg-rt-secondary-50"><span>50</span></div>
       <div class="showcase__swatch bg-rt-secondary-100"><span>100</span></div>
@@ -45,7 +45,7 @@
       <div class="showcase__swatch bg-rt-secondary-950 text-white"><span>950</span></div>
     </div>
 
-    <h3>Accent</h3>
+    <h3>Acento</h3>
     <div class="showcase__swatches">
       <div class="showcase__swatch bg-rt-accent-50"><span>50</span></div>
       <div class="showcase__swatch bg-rt-accent-100"><span>100</span></div>
@@ -62,23 +62,23 @@
 
     <h3>Semánticos</h3>
     <div class="showcase__swatches">
-      <div class="showcase__swatch bg-rt-danger-600 text-white"><span>Danger</span></div>
-      <div class="showcase__swatch bg-rt-success-600 text-white"><span>Success</span></div>
-      <div class="showcase__swatch bg-rt-warning-500 text-white"><span>Warning</span></div>
-      <div class="showcase__swatch bg-rt-info-600 text-white"><span>Info</span></div>
+      <div class="showcase__swatch bg-rt-danger-600 text-white"><span>Peligro</span></div>
+      <div class="showcase__swatch bg-rt-success-600 text-white"><span>Éxito</span></div>
+      <div class="showcase__swatch bg-rt-warning-500 text-white"><span>Advertencia</span></div>
+      <div class="showcase__swatch bg-rt-info-600 text-white"><span>Información</span></div>
     </div>
   </section>
 
   <!-- ===== TIPOGRAFÍA ===== -->
   <section class="showcase__section">
     <h2>Tipografía</h2>
-    <h1>Heading 1 — Inter 2rem</h1>
-    <h2>Heading 2 — Inter 1.75rem</h2>
-    <h3>Heading 3 — Inter 1.5rem</h3>
+    <h1>Encabezado 1 — Inter 2rem</h1>
+    <h2>Encabezado 2 — Inter 1.75rem</h2>
+    <h3>Encabezado 3 — Inter 1.5rem</h3>
     <h4>Heading 4 — Inter 1.25rem</h4>
     <h5>Heading 5 — Inter 1.125rem</h5>
     <h6>Heading 6 — Inter 1rem</h6>
-    <p>Body text (0.875rem) — El sistema de rutas permite gestionar waypoints, crear rutas optimizadas y asignar visitas de forma eficiente.</p>
+    <p>Texto principal (0.875rem) — El sistema de rutas permite gestionar puntos de venta, crear rutas optimizadas y asignar visitas de forma eficiente.</p>
     <p class="rt-text-secondary">Texto secundario — Información complementaria con menor jerarquía visual.</p>
     <p class="rt-text-muted">Texto muted — Detalles menores, timestamps, metadata.</p>
     <p><a href="#">Enlace de ejemplo</a> — Con hover y focus ring.</p>
@@ -90,23 +90,23 @@
 
     <h3>Variantes</h3>
     <div class="showcase__row">
-      <rt-button variant="primary">Primary</rt-button>
-      <rt-button variant="secondary">Secondary</rt-button>
-      <rt-button variant="accent">Accent</rt-button>
-      <rt-button variant="danger">Danger</rt-button>
+      <rt-button variant="primary">Primario</rt-button>
+      <rt-button variant="secondary">Secundario</rt-button>
+      <rt-button variant="accent">Acento</rt-button>
+      <rt-button variant="danger">Peligro</rt-button>
       <rt-button variant="ghost">Ghost</rt-button>
     </div>
 
     <h3>Tamaños</h3>
     <div class="showcase__row">
-      <rt-button size="sm">Small</rt-button>
-      <rt-button size="md">Medium</rt-button>
-      <rt-button size="lg">Large</rt-button>
+      <rt-button size="sm">Pequeño</rt-button>
+      <rt-button size="md">Mediano</rt-button>
+      <rt-button size="lg">Grande</rt-button>
     </div>
 
     <h3>Estados</h3>
     <div class="showcase__row">
-      <rt-button [disabled]="true">Disabled</rt-button>
+      <rt-button [disabled]="true">Deshabilitado</rt-button>
       <rt-button [loading]="isLoading()" (click)="simulateLoading()">
         Click para loading
       </rt-button>
@@ -122,17 +122,17 @@
     <h2>Cards</h2>
     <div class="showcase__grid">
       <rt-card>
-        <h3>Card default</h3>
+        <h3>Tarjeta predeterminada</h3>
         <p class="rt-text-secondary">Card con hover effect por defecto.</p>
       </rt-card>
 
       <rt-card variant="static">
-        <h3>Card static</h3>
+        <h3>Tarjeta estática</h3>
         <p class="rt-text-secondary">Sin hover ni transición.</p>
       </rt-card>
 
       <rt-card variant="accent">
-        <h3>Card accent</h3>
+        <h3>Tarjeta de acento</h3>
         <p class="rt-text-secondary">Con borde superior dorado.</p>
       </rt-card>
 

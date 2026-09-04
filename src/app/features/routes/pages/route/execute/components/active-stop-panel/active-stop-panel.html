@@ -21,7 +21,7 @@
         <button
           (click)="confirmStatus.emit('failed_closed')"
           [disabled]="isProcessing()"
-          class="flex items-center gap-1.5 rt-text-muted text-xs text-red-500 hover:text-yellow-500 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
+          class="flex items-center gap-1.5 rt-text-muted text-xs text-rt-danger-500 hover:text-rt-warning-500 transition-colors px-3 py-1.5 rounded-lg hover:bg-(--rt-bg-surface-secondary)"
         >
           <lucide-angular [img]="doorClosedLocked" [size]="13" />
           Local cerrado

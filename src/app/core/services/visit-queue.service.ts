@@ -87,9 +87,15 @@ export class VisitQueueService {
     this.dbReady = this.openDb();
     this.dbReady.then(() => this.refreshCounts()).then(() => this.flush());
     const onlineHandler = () => this.flush();
+    const workerMessageHandler = (event: MessageEvent) => {
+      if (event.data?.type === 'visit-queue-flushed') void this.refreshCounts();
+    };
     window.addEventListener('online', onlineHandler);
-    this.destroyRef.onDestroy(() =>
-      window.removeEventListener('online', onlineHandler));
+    navigator.serviceWorker?.addEventListener('message', workerMessageHandler);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('online', onlineHandler);
+      navigator.serviceWorker?.removeEventListener('message', workerMessageHandler);
+    });
   }
 
   // ── API pública ────────────────────────────────────────────────────────────
@@ -107,8 +113,8 @@ export class VisitQueueService {
     await this.dbReady;
     await this.save(item);
     await this.refreshCounts();
-    await this.registerBackgroundSync();
-    this.flush();
+    void this.registerBackgroundSync();
+    void this.flush();
   }
 
   /** Encola y envía un registro de salida */
@@ -125,8 +131,8 @@ export class VisitQueueService {
     await this.dbReady;
     await this.save(item);
     await this.refreshCounts();
-    await this.registerBackgroundSync();
-    this.flush();
+    void this.registerBackgroundSync();
+    void this.flush();
   }
 
   /** Encola cambio de status de ejecución de ruta */
@@ -156,8 +162,8 @@ export class VisitQueueService {
     await this.dbReady;
     await this.save(item);
     await this.refreshCounts();
-    await this.registerBackgroundSync();
-    this.flush();
+    void this.registerBackgroundSync();
+    void this.flush();
   }
 
   // ── Flush ──────────────────────────────────────────────────────────────────
@@ -239,9 +245,14 @@ export class VisitQueueService {
   // ── Background Sync ───────────────────────────────────────────────────────
 
   private async registerBackgroundSync(): Promise<void> {
-    if ('serviceWorker' in navigator && 'SyncManager' in window) {
+    if (!('serviceWorker' in navigator) || !('SyncManager' in window)) return;
+
+    try {
       const registration = await navigator.serviceWorker.ready;
       await registration.sync.register('flush-visit-queue');
+    } catch {
+      // Background Sync es una optimización. La cola ya está persistida y se
+      // vaciará cuando vuelva la conexión mediante el listener `online`.
     }
   }
 

@@ -4,8 +4,8 @@
     class="absolute top-3 right-3 z-1000 flex items-center gap-1.5 rounded-full px-3 py-1 shadow-md text-xs font-semibold"
     [ngClass]="
       auditData().isWithinRadius
-        ? 'bg-green-100 text-green-800 ring-1 ring-green-300'
-        : 'bg-red-100 text-red-800 ring-1 ring-red-300'
+        ? 'bg-rt-success-100 text-rt-success-800 ring-1 ring-rt-success-300'
+        : 'bg-rt-danger-100 text-rt-danger-800 ring-1 ring-rt-danger-300'
     "
   >
     @if (auditData().isWithinRadius) {
@@ -25,11 +25,11 @@
     </button>
     <div class="w-px h-3 bg-neutral-300"></div>
     <div class="flex items-center gap-1.5">
-      <span class="w-2.5 h-2.5 rounded-full bg-blue-500 ring-2 ring-blue-200 inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-rt-info-500 ring-2 ring-rt-info-200 inline-block"></span>
       <span class="text-neutral-500">Punto de venta</span>
     </div>
     <div class="flex items-center gap-1.5">
-      <span class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-300 inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-rt-success-500 ring-2 ring-rt-success-300 inline-block"></span>
       <span class="text-neutral-500"
         >{{ collaboratorRoleLabel() }}: {{ auditData().collaborator.name }}</span
       >

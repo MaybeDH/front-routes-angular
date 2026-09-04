@@ -677,18 +677,18 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Helpers de persistencia ────────────────────────────────────────────────
 
-  private _persistArrival(dto: CreateVisitDto, onPersisted: () => void): void {
+  private async _persistArrival(dto: CreateVisitDto, onPersisted: () => void): Promise<void> {
     if (navigator.onLine) {
       this.visitService.createVisit(dto).subscribe({
         next: () => onPersisted(),
-        error: () => {
-          this.visitQueue.enqueueArrival(dto);
+        error: async () => {
+          await this.visitQueue.enqueueArrival(dto);
           onPersisted();
         },
       });
       return;
     }
-    this.visitQueue.enqueueArrival(dto);
+    await this.visitQueue.enqueueArrival(dto);
     onPersisted();
   }
 

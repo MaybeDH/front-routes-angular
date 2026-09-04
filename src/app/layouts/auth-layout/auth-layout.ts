@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
-import { LucideAngularModule, Caravan } from 'lucide-angular';
+import { LucideAngularModule, Caravan, Route  } from 'lucide-angular';
 
 @Component({
   selector: 'app-auth-layout',
@@ -9,4 +9,5 @@ import { LucideAngularModule, Caravan } from 'lucide-angular';
 })
 export default class AuthLayout {
   readonly Caravan = Caravan;
+  readonly Route = Route;
 }

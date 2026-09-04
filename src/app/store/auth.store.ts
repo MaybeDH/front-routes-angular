@@ -257,6 +257,9 @@ export class AuthStore {
       localStorage.removeItem(StorageKey.ACTIVE_ACCOUNT_ID);
     }
     this.syncLegacyKeys();
+    const tenantId = this.activeTenantId();
+    if (tenantId) this.persistTenantToIDB(tenantId);
+    else this.clearTenantFromIDB();
   }
 
   /** Mantiene las claves antiguas espejando la cuenta activa (compatibilidad). */
@@ -347,6 +350,26 @@ export class AuthStore {
       if (!db.objectStoreNames.contains('auth-store')) return;
       const tx = db.transaction('auth-store', 'readwrite');
       tx.objectStore('auth-store').delete('access_token');
+    };
+  }
+
+  private persistTenantToIDB(tenantId: string): void {
+    const request = indexedDB.open('routes-app', 2);
+    request.onsuccess = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains('auth-store')) return;
+      db.transaction('auth-store', 'readwrite')
+        .objectStore('auth-store')
+        .put({ key: 'active_tenant_id', value: tenantId });
+    };
+  }
+
+  private clearTenantFromIDB(): void {
+    const request = indexedDB.open('routes-app', 2);
+    request.onsuccess = (event) => {
+      const db = (event.target as IDBOpenDBRequest).result;
+      if (!db.objectStoreNames.contains('auth-store')) return;
+      db.transaction('auth-store', 'readwrite').objectStore('auth-store').delete('active_tenant_id');
     };
   }
 }

@@ -6,8 +6,8 @@ const DB_VERSION = 2;
 const STORE_NAME = 'visit-queue';
 const TOKEN_STORE = 'auth-store';
 const TOKEN_KEY = 'access_token';
-const API_BASE = '/api/visit';
-const ROUTE_EXECUTIONS_BASE = '/api/route-executions';
+const API_BASE = 'https://backend-routes-production.up.railway.app/api/visit';
+const ROUTE_EXECUTIONS_BASE = 'https://backend-routes-production.up.railway.app/api/route-executions';
 
 self.addEventListener('sync', (event) => {
   if (event.tag !== 'flush-visit-queue') return;
@@ -21,8 +21,18 @@ async function flushVisitQueue() {
 
   if (pending.length === 0) return;
 
-  const results = await Promise.allSettled(pending.map((item) => sendItem(db, item)));
-  const hasFailure = results.some((r) => r.status === 'rejected');
+  let hasFailure = false;
+  for (const item of pending) {
+    try {
+      // La salida depende de que la llegada exista; conservar FIFO evita 404
+      // cuando una parada fallida se resuelve offline en un solo gesto.
+      await sendItem(db, item);
+    } catch {
+      hasFailure = true;
+    }
+  }
+
+  await notifyClients({ type: 'visit-queue-flushed', failed: hasFailure });
 
   if (hasFailure) {
     throw new Error('Background sync: algunos ítems fallaron');
@@ -65,6 +75,21 @@ function readToken() {
   });
 }
 
+function readAuthValue(key) {
+  return new Promise((resolve) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onsuccess = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(TOKEN_STORE)) { resolve(null); return; }
+      const tx = db.transaction(TOKEN_STORE, 'readonly');
+      const req = tx.objectStore(TOKEN_STORE).get(key);
+      req.onsuccess = () => resolve(req.result?.value ?? null);
+      req.onerror = () => resolve(null);
+    };
+    request.onerror = () => resolve(null);
+  });
+}
+
 function getPending(db) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readonly');
@@ -81,8 +106,10 @@ async function sendItem(db, item) {
   await updateStatus(db, item.queueId, 'sending');
 
   const token = await readToken();
+  const tenantId = await readAuthValue('active_tenant_id');
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (tenantId) headers['X-Tenant-Id'] = btoa(tenantId);
 
   try {
     let response;
@@ -141,6 +168,11 @@ async function sendItem(db, item) {
     }
     throw error;
   }
+}
+
+async function notifyClients(message) {
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  clients.forEach((client) => client.postMessage(message));
 }
 
 function updateStatus(db, queueId, status, retryCount) {

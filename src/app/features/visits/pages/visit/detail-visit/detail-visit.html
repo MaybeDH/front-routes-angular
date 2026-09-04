@@ -12,14 +12,9 @@
 
       <!-- Body skeleton -->
       <div class="flex flex-col lg:flex-row flex-1 overflow-hidden">
-        <!-- Mapa skeleton -->
-        <div class="flex-1 min-h-64 lg:min-h-0">
-          <rt-skeleton variant="rect" width="100%" height="100%" />
-        </div>
-
         <!-- Panel lateral skeleton -->
         <div
-          class="w-full lg:w-80 flex flex-col gap-0 divide-y divide-(--rt-border-light) rt-bg-surface border-l rt-border-light"
+          class="order-first w-full lg:order-first lg:w-80 flex flex-col gap-0 divide-y divide-(--rt-border-light) rt-bg-surface border-r rt-border-light"
         >
           <!-- Waypoint -->
           <div class="p-4 flex items-start gap-3">
@@ -59,6 +54,11 @@
             <rt-skeleton variant="rect" width="100%" height="2.25rem" />
           </div>
         </div>
+
+        <!-- Mapa skeleton -->
+        <div class="order-last flex-1 min-h-64 lg:order-last lg:min-h-0">
+          <rt-skeleton variant="rect" width="100%" height="100%" />
+        </div>
       </div>
     </div>
   } @else if (hasError()) {
@@ -94,13 +94,8 @@
     <!-- Body -->
     <div class="flex flex-col lg:flex-row flex-1 overflow-hidden border-t rt-border-default">
       <!-- Mapa -->
-      <div class="order-first lg:order-last lg:flex-1 rounded-rt-xl h-140 lg:h-auto relative z-0">
-        <!-- Mapa Leaflet -->
-        <app-visit-audit-map [auditData]="data" />
-      </div>
-
       <!-- Panel lateral -->
-      <div class="w-full lg:w-80 flex flex-col overflow-y-auto">
+      <div class="order-first w-full lg:order-first lg:w-80 flex flex-col overflow-y-auto border-r rt-border-light">
         <!-- Cliente / Waypoint -->
         <div class="p-4">
           <div class="flex items-start gap-3">
@@ -156,7 +151,7 @@
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 text-xs rt-text-muted">
-                <lucide-angular [img]="Clock" [size]="13" class="text-amber-500 shrink-0" />
+                <lucide-angular [img]="Clock" [size]="13" class="text-rt-accent-500 shrink-0" />
                 <span>Llegada</span>
               </div>
               <span class="text-xs font-semibold">{{
@@ -167,7 +162,7 @@
             @if (data.timeline.departureTimestamp) {
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 text-xs rt-text-muted">
-                  <lucide-angular [img]="Clock" [size]="13" class="text-blue-500 shrink-0" />
+                  <lucide-angular [img]="Clock" [size]="13" class="text-rt-info-500 shrink-0" />
                   <span>Salida</span>
                 </div>
                 <span class="text-xs font-semibold">{{
@@ -178,7 +173,7 @@
 
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 text-xs rt-text-muted">
-                <lucide-angular [img]="Timer" [size]="13" class="text-amber-500 shrink-0" />
+                <lucide-angular [img]="Timer" [size]="13" class="text-rt-warning-500 shrink-0" />
                 <span>Duración</span>
               </div>
               @if (durationMinutes() !== null) {
@@ -217,10 +212,10 @@
               <span>0 m</span>
               <span>{{ data.geoData.tenantValidationRadiusMeters }} m</span>
             </div>
-            <div class="w-full h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+            <div class="w-full h-1.5 bg-rt-neutral-200 rounded-full overflow-hidden">
               <div
                 class="h-full rounded-full transition-all"
-                [ngClass]="data.isWithinRadius ? 'bg-green-500' : 'bg-red-500'"
+                [ngClass]="data.isWithinRadius ? 'bg-rt-success-500' : 'bg-rt-danger-500'"
                 [style.width.%]="
                   Math.min(
                     (data.distanceCalculatedMeters / data.geoData.tenantValidationRadiusMeters) *
@@ -278,6 +273,12 @@
             Generar Reporte
           </rt-button>
         </div> -->
+      </div>
+
+      <!-- Mapa -->
+      <div class="order-last lg:order-last lg:flex-1 rounded-rt-xl h-140 lg:h-auto relative z-0">
+        <!-- Mapa Leaflet -->
+        <app-visit-audit-map [auditData]="data" />
       </div>
     </div>
   }
