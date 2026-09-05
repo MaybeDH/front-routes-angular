@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, effect, DestroyRef } from '@angular/core';
+import { Component, computed, inject, signal, effect } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   LucideAngularModule,
@@ -20,6 +20,7 @@ import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { DashboarService } from '../../services/dashboard.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { VisitQueueService } from '../../../../core/services/visit-queue.service';
+import { ConnectivityService } from '../../../../core/offline/connectivity.service';
 import type { RouteStop as MapRouteStop } from '../../../../models/route/route.model';
 
 // import { RouteStop as RouteStop } from '../../../../models/route/route.model';
@@ -35,7 +36,7 @@ export class ColabDashboard {
   readonly #dashboardService = inject(DashboarService);
   readonly #toast = inject(ToastService);
   readonly #visitQueue = inject(VisitQueueService);
-  readonly #destroyRef = inject(DestroyRef);
+  readonly #connectivity = inject(ConnectivityService);
 
   //#region Icons
   protected readonly Play = Play;
@@ -53,6 +54,7 @@ export class ColabDashboard {
 
   // ── Ruta de hoy ───────────────────────────────────────────────────────────
   protected readonly routeResource = this.#dashboardService.routeTodayResource;
+  protected readonly loadedFromCache = this.#dashboardService.routeTodayFromCache;
   protected readonly routeToday = computed(() =>
     this.routeResource.hasValue() ? (this.routeResource.value() ?? null) : null,
   );
@@ -63,7 +65,7 @@ export class ColabDashboard {
 
   // ── UI state ──────────────────────────────────────────────────────────────
   collaboratorView = signal<'list' | 'map'>('list');
-  isOnline = signal(navigator.onLine);
+  isOnline = this.#connectivity.isOnline;
   pendingSync = this.#visitQueue.pendingCount;
   hasRoutesToday = computed(() => {
     const route = this.routeToday();
@@ -159,22 +161,6 @@ export class ColabDashboard {
       if (!hasError) {
         this.#errorNotified.set(false);
       }
-    });
-
-    // Listeners de red con cleanup automático vía DestroyRef
-    const onOnline = () => {
-      this.isOnline.set(true);
-    };
-    const onOffline = () => {
-      this.isOnline.set(false);
-    };
-
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-
-    this.#destroyRef.onDestroy(() => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
     });
   }
 

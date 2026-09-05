@@ -1,115 +1,65 @@
 import { Injectable } from '@angular/core';
+import { IndexedDbGateway } from '../offline/indexed-db-gateway';
+import {
+  ROUTES_OFFLINE_DB_NAME,
+  ROUTES_OFFLINE_DB_VERSION,
+  ROUTES_OFFLINE_STORES,
+} from '../offline/routes-offline-db.schema';
 
-const DB_NAME = 'routes-offline-db';
-const DB_VERSION = 1;
+export type { OfflineStoreName } from '../offline/routes-offline-db.schema';
 
-const STORES = {
-  ROUTE_EXECUTIONS: 'route_executions',
-  STOPS: 'stops',
-  VISITS_LOG: 'visits_log',
-} as const;
-
-export type OfflineStoreName = (typeof STORES)[keyof typeof STORES];
-
+/** Facade over IndexedDbGateway for the routes-offline-db database (route/session cache). */
 @Injectable({ providedIn: 'root' })
 export class OfflineDbService {
-  private db: IDBDatabase | null = null;
-  private dbReady: Promise<void>;
+  private readonly gateway = new IndexedDbGateway(
+    ROUTES_OFFLINE_DB_NAME,
+    ROUTES_OFFLINE_DB_VERSION,
+    (db) => {
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.ROUTE_EXECUTIONS)) {
+        const execStore = db.createObjectStore(ROUTES_OFFLINE_STORES.ROUTE_EXECUTIONS, {
+          keyPath: 'id',
+        });
+        execStore.createIndex('status', 'status', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.STOPS)) {
+        const stopStore = db.createObjectStore(ROUTES_OFFLINE_STORES.STOPS, { keyPath: 'id' });
+        stopStore.createIndex('executionId', 'executionId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.VISITS_LOG)) {
+        const visitStore = db.createObjectStore(ROUTES_OFFLINE_STORES.VISITS_LOG, {
+          keyPath: 'localId',
+        });
+        visitStore.createIndex('stopId', 'stopId', { unique: false });
+      }
+      // One record per tenant: keying by tenantId bounds growth and makes a
+      // cross-tenant read impossible by construction.
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.ROUTE_TODAY)) {
+        db.createObjectStore(ROUTES_OFFLINE_STORES.ROUTE_TODAY, { keyPath: 'tenantId' });
+      }
+    },
+  );
 
-  constructor() {
-    this.dbReady = this.openDb();
+  put<T>(store: string, item: T): Promise<T> {
+    return this.gateway.put(store, item);
   }
 
-  async put<T>(store: string, item: T): Promise<T> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readwrite');
-      const req = tx.objectStore(store).put(item);
-      req.onsuccess = () => resolve(item);
-      req.onerror = () => reject(req.error);
-    });
+  get<T>(store: string, key: string): Promise<T | undefined> {
+    return this.gateway.get(store, key);
   }
 
-  async get<T>(store: string, key: string): Promise<T | undefined> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readonly');
-      const req = tx.objectStore(store).get(key);
-      req.onsuccess = () => resolve(req.result as T | undefined);
-      req.onerror = () => reject(req.error);
-    });
+  getAll<T>(store: string): Promise<T[]> {
+    return this.gateway.getAll(store);
   }
 
-  async getAll<T>(store: string): Promise<T[]> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readonly');
-      const req = tx.objectStore(store).getAll();
-      req.onsuccess = () => resolve(req.result as T[]);
-      req.onerror = () => reject(req.error);
-    });
+  getAllByIndex<T>(store: string, indexName: string, value: string): Promise<T[]> {
+    return this.gateway.getAllByIndex(store, indexName, value);
   }
 
-  async getAllByIndex<T>(store: string, indexName: string, value: string): Promise<T[]> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readonly');
-      const index = tx.objectStore(store).index(indexName);
-      const req = index.getAll(value);
-      req.onsuccess = () => resolve(req.result as T[]);
-      req.onerror = () => reject(req.error);
-    });
+  delete(store: string, key: string): Promise<void> {
+    return this.gateway.delete(store, key);
   }
 
-  async delete(store: string, key: string): Promise<void> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readwrite');
-      const req = tx.objectStore(store).delete(key);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async clear(store: string): Promise<void> {
-    await this.dbReady;
-    return new Promise((resolve, reject) => {
-      const tx = this.db!.transaction(store, 'readwrite');
-      const req = tx.objectStore(store).clear();
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  private openDb(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-
-        if (!db.objectStoreNames.contains(STORES.ROUTE_EXECUTIONS)) {
-          const execStore = db.createObjectStore(STORES.ROUTE_EXECUTIONS, { keyPath: 'id' });
-          execStore.createIndex('status', 'status', { unique: false });
-        }
-
-        if (!db.objectStoreNames.contains(STORES.STOPS)) {
-          const stopStore = db.createObjectStore(STORES.STOPS, { keyPath: 'id' });
-          stopStore.createIndex('executionId', 'executionId', { unique: false });
-        }
-
-        if (!db.objectStoreNames.contains(STORES.VISITS_LOG)) {
-          const visitStore = db.createObjectStore(STORES.VISITS_LOG, { keyPath: 'localId' });
-          visitStore.createIndex('stopId', 'stopId', { unique: false });
-        }
-      };
-
-      request.onsuccess = (event) => {
-        this.db = (event.target as IDBOpenDBRequest).result;
-        resolve();
-      };
-
-      request.onerror = () => reject(request.error);
-    });
+  clear(store: string): Promise<void> {
+    return this.gateway.clear(store);
   }
 }

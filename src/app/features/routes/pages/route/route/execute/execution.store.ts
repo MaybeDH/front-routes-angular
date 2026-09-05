@@ -5,6 +5,7 @@ import { GeolocationService } from '../../../../../../core/services/geolocation.
 import { ProximityService } from '../../../../../../core/services/proximity.service';
 import { TrackingSocketService } from '../../../../../../core/tracking/tracking-socket.service';
 import { VisitQueueService } from '../../../../../../core/services/visit-queue.service';
+import { ConnectivityService } from '../../../../../../core/offline/connectivity.service';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { VisitService } from '../../../../services/visit.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
@@ -35,6 +36,7 @@ export class ExecutionStore implements OnDestroy {
   private readonly settingsService = inject(VisitSettingsService);
   private readonly visitService = inject(VisitService);
   private readonly visitQueue = inject(VisitQueueService);
+  private readonly connectivity = inject(ConnectivityService);
   private readonly geolocation = inject(GeolocationService);
   private readonly proximity = inject(ProximityService);
   private readonly trackingSocket = inject(TrackingSocketService);
@@ -61,7 +63,7 @@ export class ExecutionStore implements OnDestroy {
   readonly departureReady = signal<boolean>(false);
 
   // ── Conectividad ──────────────────────────────────────────────────────────
-  readonly isOnline = signal<boolean>(navigator.onLine);
+  readonly isOnline = this.connectivity.isOnline;
   readonly queuePendingCount = computed(() => {
     const session = this.session();
     if (!session) return 0;
@@ -110,7 +112,10 @@ export class ExecutionStore implements OnDestroy {
 
   readonly detectionMode = computed(() => this.settings()?.detectionMode ?? 'manual');
   readonly isProcessing = computed(
-    () => this.operation() !== 'idle' || this.uiState() === 'starting' || this.uiState() === 'finishing',
+    () =>
+      this.operation() !== 'idle' ||
+      this.uiState() === 'starting' ||
+      this.uiState() === 'finishing',
   );
   readonly operationLabel = computed(() => {
     if (this.uiState() === 'starting') return 'Iniciando ruta…';
@@ -141,7 +146,6 @@ export class ExecutionStore implements OnDestroy {
   private executionId: string | null = null;
   private countdownEndTime: number | null = null;
   private countdownSubscription: Subscription | null = null;
-  private _removeNetListeners: (() => void) | null = null;
 
   /** Timestamp de la llegada automática diferida (aún sin visita creada). */
   private _pendingArrivalTs: string | null = null;
@@ -183,23 +187,12 @@ export class ExecutionStore implements OnDestroy {
         });
       });
     });
-
-    // ── Listeners de conectividad ──────────────────────────────────────────
-    const online = () => this.isOnline.set(true);
-    const offline = () => this.isOnline.set(false);
-    window.addEventListener('online', online);
-    window.addEventListener('offline', offline);
-    this._removeNetListeners = () => {
-      window.removeEventListener('online', online);
-      window.removeEventListener('offline', offline);
-    };
   }
 
   ngOnDestroy(): void {
     this.stopGps();
     this.stopWs();
     this.countdownSubscription?.unsubscribe();
-    this._removeNetListeners?.();
   }
 
   // ── API pública: carga ─────────────────────────────────────────────────────

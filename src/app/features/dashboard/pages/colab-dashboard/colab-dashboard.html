@@ -2,6 +2,35 @@
   class="w-full h-full min-h-0 items-center justify-center space-y-3 md:p-4 text-sm rt-text-muted"
   [class.min-h-0]="hasRoutesToday()"
 >
+  <!-- Banner de datos locales (cache warning) — cubre tanto la ruta cacheada
+       como el "sin rutas hoy" cacheado, ambos pueden estar desactualizados -->
+  @if (loadedFromCache()) {
+    <div
+      class="flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+    >
+      <lucide-angular
+        [img]="AlertTriangle"
+        [size]="14"
+        class="text-rt-accent-400 shrink-0 mt-0.5"
+      />
+      <div class="flex-1 min-w-0">
+        <p class="text-rt-accent-300 font-medium leading-snug">
+          Cargado sin conexión — los datos pueden no estar actualizados
+        </p>
+        @if (isOnline()) {
+          <button
+            type="button"
+            (click)="onReloadRoute()"
+            class="mt-1 inline-flex items-center gap-1 text-rt-accent-400 hover:text-rt-accent-300 font-semibold transition-colors"
+          >
+            <lucide-angular [img]="RotateCw" [size]="12" />
+            Actualizar
+          </button>
+        }
+      </div>
+    </div>
+  }
+
   @if (routeResource.isLoading()) {
     <rt-skeleton class="h-4 w-1/3" />
     <rt-skeleton class="h-5 w-2/3" />

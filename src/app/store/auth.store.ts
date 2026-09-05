@@ -3,10 +3,12 @@ import { User, AuthTokens, TenantRole, TenantSummary } from '../models/user.mode
 import { AccountSummary, PENDING_ACCOUNT_ID, StoredAccount } from '../models/account.model';
 import { StorageKey } from '../models/enums/storage-key.enum';
 import { NotificationStore } from './notification.store';
+import { AuthOfflineRepository } from '../core/offline/auth-offline.repository';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly notificationStore = inject(NotificationStore);
+  private readonly authOfflineRepo = inject(AuthOfflineRepository);
 
   // Estado: colección de cuentas + cuenta activa.
   private _accounts = signal<StoredAccount[]>(this.loadAccounts());
@@ -150,9 +152,7 @@ export class AuthStore {
 
   /** Cachea la lista de tenants de una cuenta (para el switcher rápido). */
   setAccountTenants(userId: string, tenants: TenantSummary[]): void {
-    this._accounts.update((list) =>
-      list.map((a) => (a.userId === userId ? { ...a, tenants } : a)),
-    );
+    this._accounts.update((list) => list.map((a) => (a.userId === userId ? { ...a, tenants } : a)));
     this.persist();
   }
 
@@ -269,8 +269,7 @@ export class AuthStore {
       localStorage.setItem(StorageKey.ACCESS_TOKEN, acc.accessToken);
       localStorage.setItem(StorageKey.REFRESH_TOKEN, acc.refreshToken);
       if (acc.user) localStorage.setItem(StorageKey.USER, JSON.stringify(acc.user));
-      if (acc.activeTenantId)
-        localStorage.setItem(StorageKey.ACTIVE_TENANT_ID, acc.activeTenantId);
+      if (acc.activeTenantId) localStorage.setItem(StorageKey.ACTIVE_TENANT_ID, acc.activeTenantId);
     } else {
       localStorage.removeItem(StorageKey.ACCESS_TOKEN);
       localStorage.removeItem(StorageKey.REFRESH_TOKEN);
@@ -328,48 +327,18 @@ export class AuthStore {
   }
 
   private persistTokenToIDB(token: string): void {
-    const request = indexedDB.open('routes-app', 2);
-    request.onupgradeneeded = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains('auth-store')) {
-        db.createObjectStore('auth-store', { keyPath: 'key' });
-      }
-    };
-    request.onsuccess = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains('auth-store')) return;
-      const tx = db.transaction('auth-store', 'readwrite');
-      tx.objectStore('auth-store').put({ key: 'access_token', value: token });
-    };
+    void this.authOfflineRepo.saveToken(token);
   }
 
   private clearTokenFromIDB(): void {
-    const request = indexedDB.open('routes-app', 2);
-    request.onsuccess = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains('auth-store')) return;
-      const tx = db.transaction('auth-store', 'readwrite');
-      tx.objectStore('auth-store').delete('access_token');
-    };
+    void this.authOfflineRepo.clearToken();
   }
 
   private persistTenantToIDB(tenantId: string): void {
-    const request = indexedDB.open('routes-app', 2);
-    request.onsuccess = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains('auth-store')) return;
-      db.transaction('auth-store', 'readwrite')
-        .objectStore('auth-store')
-        .put({ key: 'active_tenant_id', value: tenantId });
-    };
+    void this.authOfflineRepo.saveActiveTenant(tenantId);
   }
 
   private clearTenantFromIDB(): void {
-    const request = indexedDB.open('routes-app', 2);
-    request.onsuccess = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
-      if (!db.objectStoreNames.contains('auth-store')) return;
-      db.transaction('auth-store', 'readwrite').objectStore('auth-store').delete('active_tenant_id');
-    };
+    void this.authOfflineRepo.clearActiveTenant();
   }
 }
