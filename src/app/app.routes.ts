@@ -5,6 +5,10 @@ import { adminGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
+    path: '',
+    loadComponent: () => import('./features/landing-page/landing-page'),
+  },
+  {
     path: 'auth',
     loadComponent: () => import('./layouts/auth-layout/auth-layout'),
     children: [

@@ -1,0 +1,497 @@
+<a class="lp-skip" href="#contenido">Saltar al contenido</a>
+
+<!--
+  Boot state. Only ever shown when motion is enabled, and only until the
+  choreography is armed. Marked aria-hidden because the real content is already
+  in the DOM and readable by assistive tech throughout — this covers a visual
+  gap, not a content one.
+-->
+<div class="lp-boot" aria-hidden="true">
+  <span class="lp-boot__mark"></span>
+  <p class="lp-boot__label lp-mono">Cargando cartografía</p>
+  <span class="lp-boot__bar"></span>
+</div>
+
+<header class="lp-brand">
+  <lucide-angular class="lp-brand__mark" [img]="Caravan" [size]="20" aria-hidden="true" />
+  <span class="lp-brand__name">TrueRoutes</span>
+  <span class="lp-brand__place lp-mono">Valle de Cochabamba</span>
+</header>
+
+<main id="contenido">
+  <!-- =========================================================
+       THE STORY
+       One cartography, one camera, four framings of it. The stage
+       is pinned for the length of this container; the scroll bar
+       is the only input the piece ever reads.
+       ========================================================= -->
+  <div class="lp-story" #story>
+    <div class="lp-stage" #stage>
+      <figure class="lp-map">
+        <figcaption class="lp-sr-only">
+          Mapa del valle de Cochabamba con la cordillera del Tunari al norte, el cauce del Río
+          Rocha, la red vial del valle y {{ markets.length }} mercados públicos georreferenciados.
+          Sobre él se dibuja un recorrido de demostración de {{ stops.length }} paradas.
+        </figcaption>
+
+        <svg
+          class="lp-map__svg"
+          [attr.viewBox]="'0 0 ' + viewWidth + ' ' + viewHeight"
+          preserveAspectRatio="xMidYMid slice"
+          role="presentation"
+          focusable="false"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#101736" />
+              <stop offset="58%" stop-color="#0c1229" />
+              <stop offset="100%" stop-color="#080d20" />
+            </linearGradient>
+            <linearGradient id="lp-ridge-far" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2c3868" />
+              <stop offset="70%" stop-color="#1b2246" />
+              <stop offset="100%" stop-color="#141a38" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="lp-ridge-near" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1a2245" />
+              <stop offset="72%" stop-color="#121935" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#0e1330" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="lp-hill">
+              <stop offset="0%" stop-color="#33407a" stop-opacity="0.75" />
+              <stop offset="62%" stop-color="#28325f" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#222c55" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="lp-marker-glow">
+              <stop offset="0%" stop-color="#ffcd52" stop-opacity="0.85" />
+              <stop offset="45%" stop-color="#ffcd52" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#ffcd52" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect
+            class="lp-map__sky"
+            x="-800"
+            y="-800"
+            [attr.width]="viewWidth + 1600"
+            [attr.height]="viewHeight + 1600"
+            fill="url(#lp-sky)"
+          />
+
+          <!--
+            The camera is two groups on purpose. The outer one carries scale
+            only (about svgOrigin 0 0) and the inner one carries the pan, so
+            the composed transform is exactly `scale * (point + pan)`. Putting
+            both on one group makes GSAP compose the translation against the
+            scale, which throws the framing off by `scale x` — invisible at 1.3
+            and a blank screen at 3.5.
+          -->
+          <g #cam class="lp-cam">
+            <g #camPan>
+              <!-- Relief: two crests, so the parallax has planes to separate. -->
+              <g data-ridge class="lp-cam__ridge">
+                <path [attr.d]="ridgeMass" fill="url(#lp-ridge-far)" />
+                <path class="lp-cam__ridge-line" [attr.d]="ridgeLine" />
+              </g>
+              <g data-ridge class="lp-cam__ridge">
+                <path [attr.d]="ridgeFront" fill="url(#lp-ridge-near)" />
+              </g>
+
+              <g data-plane="valley">
+                @for (hill of hills; track hill.name) {
+                  <circle
+                    data-hill
+                    [attr.cx]="hill.x"
+                    [attr.cy]="hill.y"
+                    [attr.r]="hill.r"
+                    fill="url(#lp-hill)"
+                  />
+                }
+
+                @for (lake of lakes; track lake.name) {
+                  <path data-lake class="lp-cam__lake" [attr.d]="lake.d" />
+                }
+
+                @for (road of secondaries; track $index) {
+                  <path data-secondary class="lp-cam__road lp-cam__road--minor" [attr.d]="road" />
+                }
+
+                @for (road of arterials; track $index) {
+                  <path data-arterial class="lp-cam__road" [attr.d]="road" />
+                }
+
+                @for (street of cityGrid; track $index) {
+                  <path data-city class="lp-cam__street lp-cam__street--city" [attr.d]="street" />
+                }
+
+                @for (street of canchaGrid; track $index) {
+                  <path data-cancha class="lp-cam__street" [attr.d]="street" />
+                }
+              </g>
+
+              <g data-plane="ops">
+                <!-- Guide only: MotionPath samples this, so it must never morph. -->
+                <path #routeGuide class="lp-cam__guide" [attr.d]="routePath" />
+
+                <!-- Glow bed under the route. The thread itself is the route line;
+                   drawing a second solid copy here would double the stroke. -->
+                <path data-route-plan class="lp-cam__route-halo" [attr.d]="routePath" />
+                <path data-trace class="lp-cam__trace" [attr.d]="tracePath" />
+
+                @for (market of markets; track $index) {
+                  <circle
+                    data-market
+                    class="lp-cam__market"
+                    [class.lp-cam__market--cancha]="market.tier === 1"
+                    [attr.cx]="market.x"
+                    [attr.cy]="market.y"
+                    [attr.r]="market.tier === 1 ? 7 : market.tier === 2 ? 5 : 3.5"
+                  />
+                }
+
+                <!--
+                The thread. One stroke for the whole piece: the Rio Rocha in act
+                one, the planned route in act two, and a rule under the closing
+                statement at the end. MorphSVG never lets it break.
+
+                It is two stacked paths that morph as one and cross-fade, so the
+                stroke can travel from the cold river blue to the operational
+                amber without interpolating a colour and its glow at runtime.
+              -->
+                <path #thread class="lp-cam__thread" [attr.d]="riverPath" />
+                <path
+                  #threadHot
+                  class="lp-cam__thread lp-cam__thread--hot"
+                  [attr.d]="riverPath"
+                />
+
+                @for (stop of stops; track stop.code) {
+                  <!--
+                  Outer group keeps the SVG transform attribute; the inner group
+                  is what GSAP scales. A CSS transform on the outer one would
+                  override its translate and stack every stop at the origin.
+                -->
+                  <g [attr.transform]="'translate(' + stop.x + ' ' + stop.y + ')'">
+                    <g data-stop class="lp-cam__stop">
+                      <circle class="lp-cam__stop-ring" r="13" />
+                      <circle class="lp-cam__stop-core" r="5" />
+                    </g>
+                  </g>
+                }
+
+                <g #marker class="lp-cam__marker">
+                  <circle class="lp-cam__marker-glow" r="46" fill="url(#lp-marker-glow)" />
+                  <circle class="lp-cam__marker-ring" r="15" />
+                  <circle class="lp-cam__marker-core" r="6.5" />
+                </g>
+              </g>
+
+              <g data-plane="labels">
+                @for (town of towns; track town.name) {
+                  <text data-town class="lp-cam__town" [attr.x]="town.x" [attr.y]="town.y - 18">
+                    {{ town.name }}
+                  </text>
+                }
+              </g>
+            </g>
+          </g>
+        </svg>
+
+        <div data-scrim class="lp-map__scrim" aria-hidden="true"></div>
+        <div data-veil class="lp-map__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- ---------- Hero: the opening framing, before the camera moves ------- -->
+      <section class="lp-hero" #hero>
+        <p class="lp-kicker" data-hero-reveal>
+          <span class="lp-kicker__dot" aria-hidden="true"></span>
+          Cochabamba, Bolivia
+        </p>
+        <h1 class="lp-hero__title" #heroTitle>Toda operación sucede sobre un territorio real.</h1>
+        <p class="lp-hero__lead" data-hero-reveal>
+          TrueRoutes trabaja sobre el mapa: puntos de venta georreferenciados, rutas planificadas y
+          visitas con trazabilidad geoespacial.
+        </p>
+        <div class="lp-hero__actions" data-hero-reveal>
+          <a class="lp-btn lp-btn--primary" routerLink="/auth">
+            <lucide-angular class="lp-btn__icon" [img]="LogIn" [size]="18" aria-hidden="true" />
+            Entrar a la plataforma
+          </a>
+          <a class="lp-btn lp-btn--ghost" href="#empezar">
+            <lucide-angular class="lp-btn__icon" [img]="Compass" [size]="18" aria-hidden="true" />
+            Ver el producto en detalle
+          </a>
+        </div>
+        <p class="lp-hero__scroll lp-mono" data-hero-reveal>
+          Desplazá para recorrer el valle
+          <span class="lp-hero__scroll-line" aria-hidden="true"></span>
+        </p>
+      </section>
+
+      <!-- ---------- Acts: cross-faded over the same cartography -------------- -->
+      <div class="lp-panels">
+        @for (act of acts; track act.id) {
+          <article class="lp-act" [attr.data-act]="act.id">
+            <p class="lp-kicker">
+              <span class="lp-kicker__num">{{ act.index }}</span>
+              {{ act.kicker }}
+            </p>
+            <h2 class="lp-act__title">{{ act.title }}</h2>
+            <p class="lp-act__body">{{ act.body }}</p>
+            <ul class="lp-act__facts">
+              @for (fact of act.facts; track fact.label) {
+                <li class="lp-mono">
+                  <lucide-angular
+                    class="lp-act__facts-icon"
+                    [img]="fact.icon"
+                    [size]="13"
+                    aria-hidden="true"
+                  />
+                  {{ fact.label }}
+                </li>
+              }
+            </ul>
+
+            @if (act.id === 'jornada') {
+              <!-- Flip seed: the card starts life here and is promoted into the
+                   slot beside the map, keeping its identity across layouts. -->
+              <div class="lp-flip-seed">
+                <div class="lp-stop-card" #flipCard>
+                  <p class="lp-stop-card__seq lp-mono">Parada {{ focusStop.seq }}</p>
+                  <p class="lp-stop-card__name">{{ focusStop.name }}</p>
+                  <dl class="lp-stop-card__meta lp-mono">
+                    <div>
+                      <dt>Código</dt>
+                      <dd>{{ focusStop.code }}</dd>
+                    </div>
+                    <div>
+                      <dt>Zona</dt>
+                      <dd>{{ focusStop.zone }}</dd>
+                    </div>
+                    <div>
+                      <dt>Ventana</dt>
+                      <dd>{{ focusStop.window }}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+
+      <div class="lp-flip-slot" #flipSlot aria-hidden="true"></div>
+
+      <!-- ---------- HUD: live instrumentation over the cartography ----------- -->
+      <div class="lp-hud" aria-hidden="true">
+        <p class="lp-hud__item lp-mono" data-hud>
+          <span class="lp-hud__label">Acto</span>
+          <span #hudAct>01 · El valle</span>
+        </p>
+        <p class="lp-hud__item lp-mono" data-hud>
+          <span class="lp-hud__label">Posición</span>
+          <span #hudCoord>{{ originCoord }}</span>
+        </p>
+        <div class="lp-hud__progress" data-hud>
+          <span class="lp-hud__progress-fill"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PRICING
+       ========================================================= -->
+  <section class="lp-pricing" id="empezar" tabindex="-1">
+    <div class="lp-shell">
+      <p class="lp-kicker lp-kicker--center">
+        <span class="lp-kicker__dot" aria-hidden="true"></span>
+        Precio
+      </p>
+      <h2 class="lp-pricing__title">Toda tu organización, un solo precio.</h2>
+      <p class="lp-pricing__lead">
+        Sin cobros por usuario ni por punto de venta: un tenant, un precio. Empezá gratis con
+        límites pensados para probar el flujo completo, sin tarjeta de crédito.
+      </p>
+
+      <div class="lp-pricing__cards">
+        <article class="lp-pricing__card">
+          <div>
+            <p class="lp-pricing__plan">Gratis</p>
+            <p class="lp-pricing__price">
+              <span class="lp-pricing__price-amount">$0</span>
+              <span class="lp-pricing__price-period">para siempre</span>
+            </p>
+          </div>
+          <ul class="lp-pricing__features">
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Users"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Hasta 3 usuarios por tenant
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="MapPin"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Hasta 30 waypoints
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Route"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Hasta 5 planificaciones de ruta por mes
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="ClipboardCheck"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Hasta 60 visitas registradas por mes
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Camera"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Evidencia con 30 días de historial
+            </li>
+          </ul>
+          <a class="lp-btn lp-btn--ghost lp-pricing__cta" routerLink="/auth">Crear cuenta gratis</a>
+        </article>
+
+        <article class="lp-pricing__card lp-pricing__card--pro">
+          <div>
+            <p class="lp-pricing__badge">
+              <lucide-angular [img]="Zap" [size]="13" aria-hidden="true" />
+              Sin límites
+            </p>
+            <p class="lp-pricing__plan">Pro</p>
+            <p class="lp-pricing__price">
+              <span class="lp-pricing__price-amount">$8</span>
+              <span class="lp-pricing__price-period">por tenant, al mes</span>
+            </p>
+          </div>
+          <ul class="lp-pricing__features">
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Users"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Usuarios ilimitados
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="MapPin"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Waypoints ilimitados
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Route"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Planificación y ejecución sin límite mensual
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="Camera"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Evidencia sin límite de tiempo
+            </li>
+            <li>
+              <lucide-angular
+                class="lp-pricing__features-icon"
+                [img]="FileText"
+                [size]="16"
+                aria-hidden="true"
+              />
+              Reportes avanzados y exportación
+            </li>
+          </ul>
+          <a class="lp-btn lp-btn--primary lp-pricing__cta" routerLink="/auth">Empezar con Pro</a>
+        </article>
+      </div>
+
+      <p class="lp-pricing__note lp-mono">
+        Cambiás de plan cuando quieras. El plan gratuito no pide tarjeta de crédito.
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       CONVERSION
+       ========================================================= -->
+  <section class="lp-cta">
+    <div class="lp-shell">
+      <p class="lp-kicker lp-kicker--center">
+        <span class="lp-kicker__dot" aria-hidden="true"></span>
+        Empezar
+      </p>
+      <h2 class="lp-cta__title">Llevá tu operación al mapa.</h2>
+      <p class="lp-cta__lead">
+        Puntos de venta georreferenciados, planificación asistida de rutas y visitas con
+        trazabilidad geoespacial, sobre el territorio en el que tu equipo ya trabaja.
+      </p>
+      <ul class="lp-cta__props">
+        <li>
+          <lucide-angular class="lp-cta__props-icon" [img]="MapPin" [size]="20" aria-hidden="true" />
+          Puntos de venta georreferenciados
+        </li>
+        <li>
+          <lucide-angular class="lp-cta__props-icon" [img]="Route" [size]="20" aria-hidden="true" />
+          Planificación asistida de rutas
+        </li>
+        <li>
+          <lucide-angular
+            class="lp-cta__props-icon"
+            [img]="ShieldCheck"
+            [size]="20"
+            aria-hidden="true"
+          />
+          Visitas con trazabilidad geoespacial
+        </li>
+      </ul>
+      <div class="lp-cta__actions">
+        <a class="lp-btn lp-btn--primary" routerLink="/auth">
+          <lucide-angular class="lp-btn__icon" [img]="LogIn" [size]="18" aria-hidden="true" />
+          Entrar a la plataforma
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="lp-footer">
+  <div class="lp-shell lp-footer__inner">
+    <p class="lp-mono">© {{ currentYear }} TrueRoutes</p>
+    <p class="lp-mono lp-footer__note">
+      {{ attribution }}. El recorrido de {{ stops.length }} paradas es una demostración sobre
+      mercados públicos reales; no representa datos de clientes.
+    </p>
+  </div>
+</footer>

@@ -1,0 +1,1182 @@
+/* ============================================================
+   TRUEROUTES — LANDING PAGE
+   A cartographic showcase over real Cochabamba geometry.
+   Palette evolves the TrueRoutes language: deep navy base,
+   mineral geography, a cold luminous river, amber reserved for
+   route, focus and CTA. Nothing here leaks outside the host.
+
+   Resting transparency lives in the colour channel, never in
+   `opacity`: GSAP animates `opacity` to 1 on reveal and would
+   burn any partial value the stylesheet intended as final.
+   ============================================================ */
+
+:host {
+  /* Brand primitives, carried over from the product surface. */
+  --lp-navy: #1f2849;
+  --lp-navy-mid: #303e74;
+  --lp-navy-soft: #3e5090;
+  --lp-blue: #5a73c5;
+  --lp-blue-bright: #6aa4e6;
+  --lp-blue-light: #91c1e9;
+  --lp-blue-pale: #bac5e5;
+  --lp-mist: #dae0f1;
+  --lp-white: #eff2f9;
+  --lp-amber: #ffcd52;
+  --lp-black: #0a0e1e;
+
+  /* Territory tones, specific to this piece. */
+  --lp-abyss: #070b18;
+  --lp-surface: color-mix(in srgb, var(--lp-navy-mid) 26%, var(--lp-black));
+  --lp-surface-2: color-mix(in srgb, var(--lp-navy-mid) 42%, var(--lp-black));
+  --lp-hairline: color-mix(in srgb, var(--lp-blue) 34%, transparent);
+  --lp-hairline-soft: color-mix(in srgb, var(--lp-blue) 16%, transparent);
+  --lp-river: #4fb0e8;
+
+  --lp-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --lp-shell: min(1240px, 100%);
+  --lp-pad: clamp(1.25rem, 4vw, 3.5rem);
+
+  /* Written by the master ScrollTrigger; drives the HUD progress bar. */
+  --lp-progress: 0;
+
+  display: block;
+  position: relative;
+  min-height: 100svh;
+  background-color: var(--lp-abyss);
+  color: var(--lp-mist);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+
+:host :focus-visible {
+  outline: 2px solid var(--lp-amber);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* ---------------------------------------------------- primitives */
+
+.lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lp-skip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 60;
+  transform: translate(-50%, -140%);
+  padding: 0.7rem 1.4rem;
+  background: var(--lp-amber);
+  color: var(--lp-navy);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 0 0 6px 6px;
+  transition: transform 180ms ease-out;
+}
+
+.lp-skip:focus-visible {
+  transform: translate(-50%, 0);
+}
+
+.lp-mono {
+  font-family: var(--lp-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.lp-shell {
+  width: var(--lp-shell);
+  margin-inline: auto;
+  padding-inline: var(--lp-pad);
+}
+
+.lp-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  color: var(--lp-blue-light);
+  font-family: var(--lp-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.lp-kicker--center {
+  justify-content: center;
+}
+
+.lp-kicker__num {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 3px;
+  color: var(--lp-amber);
+}
+
+.lp-kicker__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lp-amber);
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.6rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.lp-btn__icon {
+  flex-shrink: 0;
+}
+
+.lp-btn--primary {
+  background: var(--lp-amber);
+  color: #241a02;
+}
+
+.lp-btn--primary:hover {
+  background: color-mix(in srgb, var(--lp-amber) 82%, white);
+  transform: translateY(-1px);
+}
+
+.lp-btn--ghost {
+  border-color: var(--lp-hairline);
+  color: var(--lp-mist);
+}
+
+.lp-btn--ghost:hover {
+  border-color: var(--lp-blue-light);
+  color: var(--lp-white);
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   BOOT STATE
+
+   The choreography cannot be armed until nine GSAP chunks and the
+   webfont have loaded. Measured on this machine, the component
+   mounts at ~340ms and GSAP arms at ~1120ms: without the rules
+   below, that ~780ms gap renders the finished page — all four act
+   panels stacked on the hero, the whole map lit — and then blanks
+   it. The pre-animation state therefore lives HERE, in CSS, where
+   it applies on the first paint, and `gsap.set` merely re-asserts
+   it later. `is-ready` is added only once everything is armed.
+   ============================================================ */
+
+.lp-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  background: var(--lp-abyss);
+}
+
+:host(.is-motion) .lp-boot {
+  display: flex;
+}
+
+:host(.is-motion.is-ready) .lp-boot {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 420ms ease-out,
+    visibility 0s linear 420ms;
+}
+
+.lp-boot__mark {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--lp-amber);
+  border-radius: 50%;
+  animation: lp-boot-pulse 1.4s ease-in-out infinite;
+}
+
+.lp-boot__label {
+  margin: 0;
+  color: color-mix(in srgb, var(--lp-blue-light) 70%, transparent);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.lp-boot__bar {
+  position: relative;
+  width: min(180px, 40vw);
+  height: 1px;
+  background: var(--lp-hairline-soft);
+  overflow: hidden;
+}
+
+.lp-boot__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lp-amber);
+  transform-origin: left center;
+  animation: lp-boot-sweep 1.25s ease-in-out infinite;
+}
+
+@keyframes lp-boot-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lp-boot-sweep {
+  0% {
+    transform: translateX(-100%) scaleX(0.4);
+  }
+  50% {
+    transform: translateX(0%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.4);
+  }
+}
+
+/* ---------- Pre-animation state, applied on the very first paint ---------- */
+
+/*
+  Everything the intro reveals starts hidden. Without this the browser paints
+  the finished composition first and GSAP snaps it away a beat later.
+*/
+:host(.is-motion:not(.is-ready))
+  :is(
+    .lp-hero__title,
+    .lp-cam__marker,
+    [data-hero-reveal],
+    [data-hud],
+    [data-ridge],
+    [data-hill],
+    [data-lake],
+    [data-secondary],
+    [data-city],
+    [data-market],
+    [data-stop],
+    [data-town]
+  ) {
+  opacity: 0;
+}
+
+/*
+  Not gated on `is-ready`. The four act panels are stacked absolutely on top of
+  each other and the amber thread sits directly over the cyan one, so both rely
+  on GSAP's inline opacity to stay apart. Crossing the desktop/handheld
+  breakpoint makes `matchMedia` revert those inline styles for a beat — without
+  a hidden default that beat shows all four headlines at once.
+*/
+:host(.is-motion) .lp-act,
+:host(.is-motion) .lp-cam__thread--hot {
+  opacity: 0;
+}
+
+/* Draw-on layers: hidden the way DrawSVG will hold them, not by opacity. */
+:host(.is-motion:not(.is-ready))
+  :is(.lp-cam__thread, [data-arterial], [data-cancha], [data-route-plan], [data-trace]) {
+  stroke-dasharray: 0 999999;
+}
+
+/* ---------------------------------------------------- brand bar */
+
+/* Above the boot overlay on purpose: the wordmark is the one thing that should
+   be there from the first frame, so loading reads as branded rather than blank. */
+.lp-brand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 56;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: clamp(1rem, 2.5vw, 1.8rem) var(--lp-pad);
+}
+
+.lp-brand__mark {
+  flex-shrink: 0;
+  color: var(--lp-amber);
+}
+
+.lp-brand__name {
+  color: var(--lp-white);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lp-brand__place {
+  color: color-mix(in srgb, var(--lp-blue-pale) 70%, transparent);
+  font-family: var(--lp-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------- the stage */
+
+.lp-story {
+  position: relative;
+}
+
+/*
+  The scroll runway. The stage is pinned across exactly this height, so the
+  master timeline's 0 -> 1 progress is this container's scroll extent. Pinning
+  uses `pinSpacing: false`, which means this height *is* the runway rather than
+  something ScrollTrigger adds on top of it.
+*/
+:host(.is-motion) .lp-story {
+  height: 620svh;
+}
+
+.lp-stage {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.lp-map {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.lp-map__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Keeps copy legible over the cartography. Driven by the master timeline. */
+.lp-map__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    /* The copy column always gets a dark bed. Without it the cartography
+       competes with the text: town labels and the route cross the headline
+       exactly where it is being read. */
+    linear-gradient(
+      to right,
+      rgba(7, 11, 24, 0.93) 0%,
+      rgba(7, 11, 24, 0.78) 26%,
+      rgba(7, 11, 24, 0.25) 48%,
+      transparent 62%
+    ),
+    radial-gradient(120% 90% at 62% 45%, transparent 26%, rgba(7, 11, 24, 0.8) 100%),
+    linear-gradient(to bottom, rgba(7, 11, 24, 0.5), transparent 32%, rgba(7, 11, 24, 0.66));
+}
+
+/* Covers the first paint so the map never flashes before the intro runs. */
+.lp-map__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--lp-abyss);
+  opacity: 0;
+}
+
+:host(.is-motion) .lp-map__veil {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------- cartography */
+
+.lp-cam__ridge-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-blue-bright) 42%, transparent);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.lp-cam__lake {
+  fill: color-mix(in srgb, var(--lp-river) 34%, transparent);
+  stroke: color-mix(in srgb, var(--lp-river) 55%, transparent);
+  stroke-width: 1;
+}
+
+.lp-cam__road {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-blue) 62%, transparent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lp-cam__road--minor {
+  stroke: color-mix(in srgb, var(--lp-navy-soft) 62%, transparent);
+  stroke-width: 1;
+}
+
+.lp-cam__street {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-blue-light) 40%, transparent);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+/* The city fabric sits behind everything operational: present, never loud. */
+.lp-cam__street--city {
+  stroke: color-mix(in srgb, var(--lp-blue) 30%, transparent);
+  stroke-width: 0.7;
+}
+
+/* MotionPath samples this. It stays invisible and never morphs. */
+.lp-cam__guide {
+  fill: none;
+  stroke: none;
+}
+
+.lp-cam__route-halo {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-amber) 18%, transparent);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lp-cam__trace {
+  fill: none;
+  stroke: color-mix(in srgb, #ff9a5c 78%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 7 6;
+  stroke-linecap: round;
+}
+
+.lp-cam__market {
+  fill: color-mix(in srgb, var(--lp-blue-pale) 62%, transparent);
+}
+
+.lp-cam__market--cancha {
+  fill: color-mix(in srgb, var(--lp-amber) 72%, transparent);
+}
+
+/* The single continuous stroke: river, then route, then a closing rule. */
+.lp-cam__thread {
+  fill: none;
+  stroke: var(--lp-river);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--lp-river) 55%, transparent));
+}
+
+/* Amber is reserved for route, focus and CTA — so once the river becomes the
+   route, the thread has to arrive in amber. */
+.lp-cam__thread--hot {
+  stroke: var(--lp-amber);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--lp-amber) 55%, transparent));
+}
+
+.lp-cam__stop-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lp-amber) 80%, transparent);
+  stroke-width: 2.2;
+}
+
+.lp-cam__stop-core {
+  fill: var(--lp-amber);
+}
+
+.lp-cam__marker-ring {
+  fill: none;
+  stroke: var(--lp-white);
+  stroke-width: 2.5;
+}
+
+.lp-cam__marker-core {
+  fill: var(--lp-white);
+}
+
+.lp-cam__town {
+  fill: color-mix(in srgb, var(--lp-white) 82%, transparent);
+  font-family: var(--lp-mono);
+  font-size: 21px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(7, 11, 24, 0.75);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+/* ---------------------------------------------------- hero */
+
+.lp-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.4rem;
+  width: var(--lp-shell);
+  margin-inline: auto;
+  padding-inline: var(--lp-pad);
+  padding-block: 6rem 4rem;
+  pointer-events: none;
+}
+
+.lp-hero > * {
+  pointer-events: auto;
+}
+
+.lp-hero__title {
+  margin: 0;
+  max-width: 16ch;
+  color: var(--lp-white);
+  font-size: clamp(2.4rem, 6.6vw, 5.4rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* SplitText line wrapper: the mask the reveal slides out of. */
+:host(.is-motion) .lp-hero__line {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.lp-hero__lead {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--lp-blue-pale);
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+  line-height: 1.62;
+}
+
+.lp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.6rem;
+}
+
+.lp-hero__scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.6rem 0 0;
+  color: color-mix(in srgb, var(--lp-blue-light) 78%, transparent);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.lp-hero__scroll-line {
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(to right, var(--lp-blue-light), transparent);
+}
+
+/* ---------------------------------------------------- act panels */
+
+.lp-panels {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.lp-act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.15rem;
+  width: var(--lp-shell);
+  margin-inline: auto;
+  padding-inline: var(--lp-pad);
+  padding-block: 6rem 5rem;
+}
+
+.lp-act__title {
+  margin: 0;
+  max-width: 17ch;
+  color: var(--lp-white);
+  font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lp-act__body {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--lp-blue-pale);
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+  line-height: 1.65;
+}
+
+.lp-act__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-act__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--lp-hairline-soft);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--lp-surface) 60%, transparent);
+  color: var(--lp-blue-light);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.lp-act__facts-icon {
+  flex-shrink: 0;
+  color: var(--lp-amber);
+}
+
+/* ---------------------------------------------------- Flip card */
+
+.lp-flip-seed {
+  margin-top: 0.6rem;
+}
+
+.lp-flip-slot {
+  position: absolute;
+  right: var(--lp-pad);
+  bottom: clamp(5rem, 12vh, 8rem);
+  z-index: 14;
+  width: min(320px, 34vw);
+  pointer-events: none;
+}
+
+.lp-stop-card {
+  width: min(320px, 78vw);
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--lp-surface-2) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.lp-stop-card.is-open {
+  border-color: color-mix(in srgb, var(--lp-amber) 55%, transparent);
+  box-shadow: 0 20px 60px rgba(4, 7, 16, 0.55);
+}
+
+.lp-stop-card__seq {
+  margin: 0 0 0.35rem;
+  color: var(--lp-amber);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lp-stop-card__name {
+  margin: 0 0 0.75rem;
+  color: var(--lp-white);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lp-stop-card__meta {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.lp-stop-card__meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--lp-hairline-soft);
+}
+
+.lp-stop-card__meta dt {
+  color: color-mix(in srgb, var(--lp-blue-light) 76%, transparent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lp-stop-card__meta dd {
+  margin: 0;
+  color: var(--lp-mist);
+}
+
+/* ---------------------------------------------------- HUD */
+
+.lp-hud {
+  position: absolute;
+  left: var(--lp-pad);
+  bottom: clamp(1.2rem, 3vh, 2.2rem);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2vw, 1.8rem);
+  pointer-events: none;
+}
+
+.lp-hud__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin: 0;
+  color: var(--lp-mist);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.lp-hud__label {
+  color: color-mix(in srgb, var(--lp-blue-light) 62%, transparent);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lp-hud__progress {
+  position: relative;
+  width: clamp(70px, 12vw, 160px);
+  height: 2px;
+  background: var(--lp-hairline-soft);
+  overflow: hidden;
+}
+
+.lp-hud__progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--lp-amber);
+  transform: scaleX(var(--lp-progress));
+  transform-origin: left center;
+}
+
+/* ---------------------------------------------------- pricing */
+
+.lp-pricing {
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(5rem, 14vh, 9rem);
+  background: var(--lp-abyss);
+}
+
+.lp-pricing__title {
+  margin: 1.2rem 0 0;
+  color: var(--lp-white);
+  font-size: clamp(2rem, 4.4vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.026em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lp-pricing__lead {
+  margin: 1.1rem auto 0;
+  max-width: 52ch;
+  color: var(--lp-blue-pale);
+  font-size: clamp(1rem, 1.2vw, 1.12rem);
+  text-align: center;
+}
+
+.lp-pricing__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  max-width: 760px;
+  margin: 3rem auto 0;
+}
+
+.lp-pricing__card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.75rem;
+  border: 1px solid var(--lp-hairline);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lp-surface-2) 70%, transparent);
+}
+
+.lp-pricing__card--pro {
+  border-color: color-mix(in srgb, var(--lp-amber) 55%, transparent);
+  background: color-mix(in srgb, var(--lp-surface-2) 92%, transparent);
+  box-shadow: 0 20px 60px rgba(4, 7, 16, 0.45);
+}
+
+.lp-pricing__badge {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+  color: var(--lp-amber);
+  font-family: var(--lp-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lp-pricing__plan {
+  margin: 0;
+  color: var(--lp-white);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.lp-pricing__price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+}
+
+.lp-pricing__price-amount {
+  color: var(--lp-white);
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lp-pricing__price-period {
+  color: var(--lp-blue-light);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.lp-pricing__features {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-pricing__features li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--lp-blue-pale);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.lp-pricing__features-icon {
+  flex-shrink: 0;
+  color: var(--lp-blue-light);
+}
+
+.lp-pricing__card--pro .lp-pricing__features-icon {
+  color: var(--lp-amber);
+}
+
+.lp-pricing__cta {
+  margin-top: auto;
+  width: 100%;
+}
+
+.lp-pricing__note {
+  margin: 1.6rem 0 0;
+  color: color-mix(in srgb, var(--lp-blue-pale) 62%, transparent);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+/* ---------------------------------------------------- CTA + footer */
+
+.lp-cta {
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(6rem, 16vh, 11rem);
+  background:
+    radial-gradient(
+      90% 120% at 50% 0%,
+      color-mix(in srgb, var(--lp-navy) 55%, transparent),
+      transparent 70%
+    ),
+    var(--lp-abyss);
+  text-align: center;
+}
+
+.lp-cta__title {
+  margin: 1.2rem 0 0;
+  color: var(--lp-white);
+  font-size: clamp(2rem, 4.6vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.lp-cta__lead {
+  margin: 1.1rem auto 0;
+  max-width: 52ch;
+  color: var(--lp-blue-pale);
+  font-size: clamp(1rem, 1.2vw, 1.12rem);
+}
+
+.lp-cta__props {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem 2rem;
+  margin: 1.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-cta__props li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--lp-blue-pale);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.lp-cta__props-icon {
+  flex-shrink: 0;
+  color: var(--lp-amber);
+}
+
+.lp-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.85rem;
+  margin-top: 2rem;
+}
+
+.lp-footer {
+  position: relative;
+  z-index: 2;
+  padding-block: 2.4rem;
+  border-top: 1px solid var(--lp-hairline-soft);
+  background: var(--lp-abyss);
+}
+
+.lp-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  justify-content: space-between;
+  color: color-mix(in srgb, var(--lp-blue-pale) 62%, transparent);
+  font-size: 0.7rem;
+}
+
+.lp-footer__note {
+  max-width: 62ch;
+}
+
+/* ============================================================
+   HANDHELD ART DIRECTION
+   Same three acts, wider camera, less simultaneous density. The
+   map becomes a band across the top and the copy sits under it,
+   so a 1.6-aspect cartography never gets cropped to a sliver.
+   ============================================================ */
+
+@media (max-width: 899px) {
+  /* A shorter runway: the same story, told at a slightly quicker pace. */
+  :host(.is-motion) .lp-story {
+    height: 520svh;
+  }
+
+  .lp-map {
+    inset: 0 0 auto;
+    height: 52svh;
+  }
+
+  .lp-map__scrim {
+    background:
+      radial-gradient(120% 100% at 50% 30%, transparent 20%, rgba(7, 11, 24, 0.8) 100%),
+      linear-gradient(to bottom, rgba(7, 11, 24, 0.5), transparent 40%, var(--lp-abyss));
+  }
+
+  .lp-hero,
+  .lp-act {
+    justify-content: flex-end;
+    padding-block: 4rem 5.5rem;
+  }
+
+  .lp-act__facts li {
+    font-size: 0.68rem;
+  }
+
+  .lp-pricing__cards {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+
+  .lp-cta__props {
+    gap: 1rem 1.25rem;
+    font-size: 0.9em;
+  }
+
+  .lp-flip-slot {
+    right: var(--lp-pad);
+    left: var(--lp-pad);
+    bottom: 4.4rem;
+    width: auto;
+  }
+
+  .lp-stop-card {
+    width: 100%;
+  }
+
+  .lp-hud {
+    gap: 0.8rem;
+  }
+
+  .lp-hud__item:last-of-type {
+    display: none;
+  }
+}
+
+/* ============================================================
+   REDUCED MOTION / NO-JS FALLBACK
+   The complete piece as a static long-form page: same map, same
+   copy, same CTAs. No camera flight, no pinning, no scrubbing.
+   `.is-motion` is only ever added when animation is allowed, so
+   this is also what renders if the GSAP import fails.
+   ============================================================ */
+
+:host(:not(.is-motion)) .lp-story {
+  height: auto !important;
+}
+
+:host(:not(.is-motion)) .lp-stage {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+}
+
+/* In flow, not sticky: "no pinning" is part of the reduced-motion contract. */
+:host(:not(.is-motion)) .lp-map {
+  position: relative;
+  height: 60svh;
+}
+
+/*
+  The static frame has to tell the whole story at once, so it shows the river
+  AND the route. The amber twin of the thread is a cross-fade device with
+  nothing to cross-fade into here — stacked on the cyan half it just muddies
+  the stroke — so the halo becomes the route line instead.
+*/
+:host(:not(.is-motion)) .lp-cam__thread--hot {
+  display: none;
+}
+
+:host(:not(.is-motion)) .lp-cam__route-halo {
+  stroke: color-mix(in srgb, var(--lp-amber) 88%, transparent);
+  stroke-width: 2.6;
+}
+
+:host(:not(.is-motion)) .lp-hero {
+  position: relative;
+  inset: auto;
+  min-height: 40svh;
+  padding-block: 3rem 4rem;
+}
+
+:host(:not(.is-motion)) .lp-panels {
+  position: relative;
+  inset: auto;
+  z-index: 12;
+  pointer-events: auto;
+}
+
+:host(:not(.is-motion)) .lp-act {
+  position: relative;
+  inset: auto;
+  padding-block: clamp(3rem, 8vh, 5rem);
+  border-top: 1px solid var(--lp-hairline-soft);
+}
+
+/* The card lives inline in its act; nothing is promoted anywhere. */
+:host(:not(.is-motion)) .lp-flip-slot {
+  display: none;
+}
+
+:host(:not(.is-motion)) .lp-hud {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: var(--lp-shell);
+  margin-inline: auto;
+  padding: 1.5rem var(--lp-pad) 2.5rem;
+}
+
+:host(:not(.is-motion)) .lp-hud__progress {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  :host(:not(.is-motion)) .lp-map {
+    height: 46svh;
+  }
+}
+
+/*
+  Flipping the OS setting after load is handled in TypeScript: the component
+  listens to the media query, tears GSAP down and drops `is-motion`, which hands
+  the page to the static rules above. Duplicating that whole layout here as a
+  CSS guard cost ~2kB and could drift out of sync with it. All that is left is
+  killing any decorative animation that is not GSAP's to stop.
+*/
+@media (prefers-reduced-motion: reduce) {
+  :host *,
+  :host *::before,
+  :host *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
