@@ -44,7 +44,7 @@
     #failedOtherTextarea
     class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-primary resize-none focus:outline-none focus:border-rt-secondary-500"
     rows="2"
-    placeholder="Ej: no había nadie, dirección incorrecta…"
+    placeholder="Ej: no había nadie, referencia de dirección incorrecta…"
     [value]="failureReasonDraft()"
     (input)="onFailureReasonInput($any($event.target).value)"
     [disabled]="isProcessing()"

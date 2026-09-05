@@ -4,7 +4,7 @@ import { DIALOG_DATA } from '../../../../../../../shared/dialog/dialog.tokens';
 import { DialogRef } from '../../../../../../../shared/dialog/dialog-ref';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { LucideAngularModule, MapPinPlusInsideIcon, UserCheck, XIcon } from 'lucide-angular';
+import { LucideAngularModule, Plus, UserCheck, XIcon } from 'lucide-angular';
 import { AddCollaboratorsDialogData } from './interfaces/add-collaborators.interface';
 import { RtButton } from '../../../../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../../../../shared/components/rt-input/rt-input';
@@ -29,6 +29,7 @@ export class AddCollaboratorsDialog {
   private readonly routeExecutionService = inject(RouteExecutionService);
 
   readonly UserCheck = UserCheck;
+  readonly Plus = Plus;
   readonly XIcon = XIcon;
 
   protected readonly selected = signal<Collaborator[]>([]);
@@ -87,5 +88,9 @@ export class AddCollaboratorsDialog {
           console.warn(err);
         },
       });
+  }
+
+  protected skipAssignment(): void {
+    this.dialogRef.close(true);
   }
 }

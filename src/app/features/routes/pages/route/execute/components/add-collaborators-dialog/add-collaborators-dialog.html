@@ -55,7 +55,7 @@
     } @else {
       @for (collaborator of filteredCollaborators(); track collaborator.id) {
         <div
-          class="asd-item flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3"
+          class="asd-item"
           (click)="selectColaborator(collaborator)"
         >
           <div class="asd-item__info">
@@ -65,7 +65,16 @@
               <p class="asd-item__address truncate">{{ collaborator.email }}</p>
             </div>
           </div>
-          <button rt-button variant="ghost" size="sm">Agregar</button>
+          <button
+            type="button"
+            class="asd-add-btn"
+            [attr.aria-label]="'Agregar a ' + collaborator.fullName"
+            [title]="'Agregar a ' + collaborator.fullName"
+            (click)="$event.stopPropagation(); selectColaborator(collaborator)"
+          >
+            <lucide-angular [img]="Plus" [size]="17" />
+            <span>Agregar</span>
+          </button>
         </div>
       }
     }
@@ -73,8 +82,8 @@
 
   <!-- Footer -->
   <div class="asd-footer">
-    <button rt-button variant="secondary" size="md" fullWidth (click)="dialogRef.close()">
-      Cancelar
+    <button rt-button variant="secondary" size="md" fullWidth (click)="skipAssignment()">
+      Ninguno
     </button>
     <button
       rt-button

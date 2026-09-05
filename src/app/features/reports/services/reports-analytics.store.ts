@@ -55,7 +55,7 @@ export class ReportsAnalyticsStore {
   readonly collaboratorsResource = rxResource<SelectOption[], void>({
     stream: () =>
       this.users
-        .getCollaborators()
+        .getMembers()
         .pipe(
           map((items) => items.map((item) => ({ id: item.userTenantId, name: item.fullName }))),
         ),
