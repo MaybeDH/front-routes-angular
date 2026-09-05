@@ -6,6 +6,7 @@
 /out-tsc
 /bazel-out
 /.atl
+/.codex
 
 # Node
 /node_modules
