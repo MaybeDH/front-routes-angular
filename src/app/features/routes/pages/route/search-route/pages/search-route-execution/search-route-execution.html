@@ -126,7 +126,6 @@
                 </p>
               </div>
             </div>
-            "
             <div class="w-full">
               <rt-skeleton width="100%" height="2.5rem" />
             </div>
@@ -363,7 +362,12 @@
                   {{ item.scheduledDate | date: 'dd/MM/yyyy' }}
                 </td>
                 <td class="px-4 py-4">
-                  <details #actionMenu name="route-actions" data-route-actions class="relative flex justify-end">
+                  <details
+                    #actionMenu
+                    name="route-actions"
+                    data-route-actions
+                    class="relative flex justify-end"
+                  >
                     <summary
                       class="flex size-8 cursor-pointer list-none items-center justify-center rounded-rt-md border border-(--rt-border-light) bg-(--rt-bg-surface) text-(--rt-text-primary) transition hover:bg-(--rt-bg-surface-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus) [&::-webkit-details-marker]:hidden"
                       aria-label="Abrir acciones de {{ item.templateName }}"
@@ -375,72 +379,72 @@
                     <div
                       class="absolute right-0 top-full z-20 mt-1.5 min-w-52 rounded-rt-md border border-(--rt-border-light) bg-(--rt-bg-surface) p-1 shadow-rt-md"
                     >
-                    @if (
-                      item.status == RouteStatus.PLANNED || item.status == RouteStatus.IN_PROGRESS
-                    ) {
-                      <button
-                        type="button"
-                        (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
-                        class="flex w-full items-center gap-2 rounded-rt-md bg-(--rt-bg-highlight) px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus)"
-                      >
-                        <lucide-angular [img]="Pencil" [size]="14" />
-                        Ejecutar ruta
-                      </button>
-                    }
+                      @if (
+                        item.status == RouteStatus.PLANNED || item.status == RouteStatus.IN_PROGRESS
+                      ) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md bg-(--rt-bg-highlight) px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus)"
+                        >
+                          <lucide-angular [img]="Pencil" [size]="14" />
+                          Ejecutar ruta
+                        </button>
+                      }
 
-                    @if (canWatch() && item.status === RouteStatus.IN_PROGRESS) {
-                      <button
-                        type="button"
-                        (click)="closeActionMenu(actionMenu); navigateToWatch(item.id)"
-                        title="Observar en vivo"
-                        class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-secondary-300 transition hover:bg-rt-secondary-950"
-                      >
-                        <lucide-angular [img]="Eye" [size]="13" />
-                        Monitorizar la ejecución
-                      </button>
-                    }
+                      @if (canWatch() && item.status === RouteStatus.IN_PROGRESS) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); navigateToWatch(item.id)"
+                          title="Observar en vivo"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-secondary-300 transition hover:bg-rt-secondary-950"
+                        >
+                          <lucide-angular [img]="Eye" [size]="13" />
+                          Monitorizar la ejecución
+                        </button>
+                      }
 
-                    @if (item.status == RouteStatus.PLANNED) {
-                      <button
-                        type="button"
-                        (click)="closeActionMenu(actionMenu); addNote(item.id)"
-                        class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-accent-600 transition hover:bg-(--rt-bg-surface-hover)"
-                      >
-                        <lucide-angular [img]="Pencil" [size]="14" />
-                        Agregar nota
-                      </button>
-                    }
+                      @if (item.status == RouteStatus.PLANNED) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); addNote(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-accent-600 transition hover:bg-(--rt-bg-surface-hover)"
+                        >
+                          <lucide-angular [img]="Pencil" [size]="14" />
+                          Agregar nota
+                        </button>
+                      }
 
-                    @if (item.status == RouteStatus.IN_PROGRESS) {
-                      <button
-                        type="button"
-                        (click)="closeActionMenu(actionMenu); cancelRoute(item.id)"
-                        class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-600 transition hover:bg-rt-danger-600 hover:text-white"
-                      >
-                        <lucide-angular [img]="Pause" [size]="14" />
-                        Cancelar ruta
-                      </button>
-                    }
+                      @if (item.status == RouteStatus.IN_PROGRESS) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); cancelRoute(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-600 transition hover:bg-rt-danger-600 hover:text-white"
+                        >
+                          <lucide-angular [img]="Pause" [size]="14" />
+                          Cancelar ruta
+                        </button>
+                      }
 
-                    @if (item.status == RouteStatus.COMPLETED) {
-                      <button
-                        type="button"
-                        (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
-                        class="flex w-full items-center gap-2 rounded-rt-md bg-rt-success-100 px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-success-800 transition hover:bg-rt-success-200 dark:bg-rt-success-950 dark:text-rt-success-200 dark:hover:bg-rt-success-900"
-                      >
-                        <lucide-angular [img]="Check" [size]="13" />
-                        La ruta fue completada
-                      </button>
-                    }
+                      @if (item.status == RouteStatus.COMPLETED) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md bg-rt-success-100 px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-success-800 transition hover:bg-rt-success-200 dark:bg-rt-success-950 dark:text-rt-success-200 dark:hover:bg-rt-success-900"
+                        >
+                          <lucide-angular [img]="Check" [size]="13" />
+                          La ruta fue completada
+                        </button>
+                      }
 
-                    @if (item.status == RouteStatus.CANCELLED) {
-                      <div
-                        class="flex items-center gap-2 rounded-rt-md bg-rt-danger-100 px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-800 dark:bg-rt-danger-950 dark:text-rt-danger-200"
-                      >
-                        <lucide-angular [img]="Pause" [size]="13" />
-                        La ruta fue cancelada
-                      </div>
-                    }
+                      @if (item.status == RouteStatus.CANCELLED) {
+                        <div
+                          class="flex items-center gap-2 rounded-rt-md bg-rt-danger-100 px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-800 dark:bg-rt-danger-950 dark:text-rt-danger-200"
+                        >
+                          <lucide-angular [img]="Pause" [size]="13" />
+                          La ruta fue cancelada
+                        </div>
+                      }
                     </div>
                   </details>
                 </td>
