@@ -22,7 +22,7 @@
     <input
       #searchInput
       type="text"
-      placeholder="Buscar por nombre, contacto o dirección..."
+      placeholder="Buscar por nombre, contacto o referencia de dirección..."
       [value]="term"
       (input)="onSearchInput(searchInput.value)"
       class="w-full py-2.5 pr-3.5 pl-10 border border-(--rt-border-light) rounded-rt-md text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
@@ -120,7 +120,7 @@
               } @else {
                 <div class="flex items-center gap-2 mb-1.5 text-rt-sm rt-text-disabled italic">
                   <lucide-angular [img]="MapPin" [size]="16" class="shrink-0 rt-text-disabled" />
-                  <span>Sin dirección registrada</span>
+                  <span>Sin referencia de dirección registrada</span>
                 </div>
               }
 

@@ -1,4 +1,5 @@
 <div class="asd-shell">
+  hola
   <button class="asd-close-btn" (click)="dialogRef.close()">
     <lucide-angular [img]="XIcon" />
   </button>
@@ -26,11 +27,21 @@
 
   <!-- Search + Nuevo -->
   <div class="flex items-center gap-3 mb-5">
-    <div class="flex-1">
-      <rt-input
-        placeholder="Buscar"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
+    <div class="flex-1 relative">
+      <lucide-angular
+        [img]="Search"
+        [size]="18"
+        class="absolute left-2 top-1/2 -translate-y-1/2 rt-text-muted z-10"
+      />
+      <input
+        #searchInput
+        type="text"
+        placeholder="Buscar por nombre, zona o referencia"
+        [value]="searchQuery()"
+        (input)="onSearchInput(searchInput.value)"
+        aria-label="Buscar paradas"
+        autocomplete="off"
+        class="w-full py-2.5 pr-3.5 pl-10 border border-(--rt-border-light) rounded-rt-md text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
       />
     </div>
     <!-- TODO correguir la fucnionalidad de este botton, copiarlo de el dialogo de template search-->
@@ -64,7 +75,7 @@
             <lucide-angular [img]="MapPinPlusInsideIcon" />
             <div>
               <p class="asd-item__name">{{ waypoint.name }}</p>
-              <p class="asd-item__address">{{ waypoint.address }}</p>
+              <p class="asd-item__address">Referencia: {{ waypoint.address }}</p>
             </div>
           </div>
           <button rt-button variant="ghost" size="sm" (click)="selectWaypoint(waypoint)">

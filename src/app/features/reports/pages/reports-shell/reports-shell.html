@@ -144,7 +144,7 @@
 
         <div class="flex-1 w-full pt-1">
           <rt-select
-            placeholder="Seleccionar día de visita"
+            placeholder="Seleccionar colaborador"
             [options]="store.collaboratorsResource.value() ?? []"
             (valueChange)="store.onFilter('collaborator', $event)"
           />
