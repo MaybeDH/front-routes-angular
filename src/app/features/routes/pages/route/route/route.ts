@@ -1,4 +1,5 @@
 import { JsonPipe } from '@angular/common';
+import { OfflineDisabled } from '../../../../../core/offline/offline-disabled.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,7 +28,7 @@ import { RtBadge } from '../../../../../shared/components/rt-badge/rt-badge';
 
 @Component({
   selector: 'route-page',
-  imports: [FormField, RtButton, RtInput, LucideAngularModule, RtBadge],
+  imports: [OfflineDisabled, FormField, RtButton, RtInput, LucideAngularModule, RtBadge],
   templateUrl: './route.html',
   styles: `
     :host {

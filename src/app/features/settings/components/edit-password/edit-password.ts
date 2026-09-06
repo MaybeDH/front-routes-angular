@@ -1,4 +1,5 @@
 import { Component, signal, computed, inject, output } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { FormsModule } from '@angular/forms';
 import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtInput } from '../../../../shared/components/rt-input/rt-input';
@@ -13,7 +14,7 @@ interface PasswordRequirement {
 
 @Component({
   selector: 'app-edit-password',
-  imports: [FormsModule, RtButton, RtInput, RtCard, LucideAngularModule], // ✅ sin CommonModule
+  imports: [OfflineDisabled, FormsModule, RtButton, RtInput, RtCard, LucideAngularModule], // ✅ sin CommonModule
   templateUrl: './edit-password.html',
 })
 export class EditPassword {

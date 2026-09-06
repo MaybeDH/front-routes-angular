@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../core/offline/offline-disabled.directive';
 import { NgClass } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -41,7 +42,7 @@ import { VisitFrequencyPipe } from "./visit-frecuency";
 
 @Component({
   selector: 'search-route-template',
-  imports: [
+  imports: [OfflineDisabled, 
     FormsModule,
     NgClass,
     LucideAngularModule,

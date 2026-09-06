@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../core/offline/offline-disabled.directive';
 import { FormsModule } from '@angular/forms';
 import { DIALOG_DATA } from '../../../../../../../shared/dialog/dialog.tokens';
 import { DialogRef } from '../../../../../../../shared/dialog/dialog-ref';
@@ -16,7 +17,7 @@ import { RouteExecutionService } from '../../../../../services/route-execution.s
 
 @Component({
   selector: 'add-collaborators-dialog',
-  imports: [LucideAngularModule, FormsModule, RtButton, RtInput, RtBadge, RtSkeleton],
+  imports: [OfflineDisabled, LucideAngularModule, FormsModule, RtButton, RtInput, RtBadge, RtSkeleton],
   templateUrl: './add-collaborators-dialog.html',
   styleUrl: './add-collaborators-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

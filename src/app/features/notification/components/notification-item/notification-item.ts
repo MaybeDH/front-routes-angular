@@ -1,11 +1,12 @@
 import { Component, computed, input, output } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { LucideAngularModule, Check, Trash2 } from 'lucide-angular';
 import { Notification } from '../../../../models/notification/notification.model';
 import { NotificationType } from '../../../../models/notification/notification-type.enum';
 
 @Component({
   selector: 'app-notification-item',
-  imports: [LucideAngularModule],
+  imports: [OfflineDisabled, LucideAngularModule],
   templateUrl: './notification-item.html',
 })
 export class NotificationItem {

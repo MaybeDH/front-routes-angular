@@ -36,6 +36,22 @@ export class OfflineDbService {
       if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.ROUTE_TODAY)) {
         db.createObjectStore(ROUTES_OFFLINE_STORES.ROUTE_TODAY, { keyPath: 'tenantId' });
       }
+      // Un registro por waypoint consultado. Se llena por demanda (lo que el
+      // usuario abre), no por prefetch: el tamano lo acota el uso real.
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.WAYPOINTS)) {
+        db.createObjectStore(ROUTES_OFFLINE_STORES.WAYPOINTS, { keyPath: 'id' });
+      }
+      // Solo la primera pagina, un registro por tenant. Las siguientes paginas
+      // son paginacion en vivo y no tienen sentido offline.
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.NOTIFICATIONS)) {
+        db.createObjectStore(ROUTES_OFFLINE_STORES.NOTIFICATIONS, { keyPath: 'tenantId' });
+      }
+      // Cache generico de respuestas GET (cacheInterceptor). El indice por
+      // cachedAt existe para poder desalojar lo mas viejo sin recorrer todo.
+      if (!db.objectStoreNames.contains(ROUTES_OFFLINE_STORES.API_CACHE)) {
+        const apiStore = db.createObjectStore(ROUTES_OFFLINE_STORES.API_CACHE, { keyPath: 'key' });
+        apiStore.createIndex('cachedAt', 'cachedAt', { unique: false });
+      }
     },
   );
 

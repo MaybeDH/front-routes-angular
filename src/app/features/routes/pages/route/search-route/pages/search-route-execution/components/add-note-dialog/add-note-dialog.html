@@ -23,6 +23,7 @@
       [disabled]="saving() || model().notes.trim() === ''"
       [loading]="saving()"
       (click)="save()"
+      offlineDisabled
     >
       Guardar
     </button>

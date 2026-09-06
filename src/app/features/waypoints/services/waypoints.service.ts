@@ -9,7 +9,10 @@ import {
 } from '../../../models/api-response.model';
 import { Waypoint, ClientFilters } from '../../../models/waypoint/waypoint.model';
 import { CreateWaypointDto } from '../../../models/waypoint/dtos/create-waypoint.dto';
-import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
+import { SKIP_GLOBAL_ERROR, SKIP_OFFLINE_CACHE } from '../../../core/constants/http-context-tokens';
+import { withCacheFallback } from '../../../core/offline/cache-fallback';
+import { WaypointCacheService } from '../../../core/services/waypoint-cache.service';
+import { AuthStore } from '../../../store/auth.store';
 import { HistoryVisit, WaypointHistoryResponse } from '../pages/waypoint/waypoint-history/waypoint-history.model';
 
 const baseUrl = `${environment.baseUrl}/wayPoint`;
@@ -29,6 +32,8 @@ export interface GetVisitHistoryParams {
 @Injectable({ providedIn: 'root' })
 export class WaypointService {
   private readonly http = inject(HttpClient);
+  private readonly cache = inject(WaypointCacheService);
+  private readonly authStore = inject(AuthStore);
 
   public getAll(): Observable<ApiSuccessResponse<Waypoint[]>> {
     return this.http.get<ApiSuccessResponse<Waypoint[]>>(`${baseUrl}`);
@@ -52,9 +57,43 @@ export class WaypointService {
   public getById(id: string): Observable<Waypoint> {
     return this.http
       .get<ApiSuccessResponse<Waypoint>>(`${baseUrl}/${id}`, {
-        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+        context: new HttpContext()
+          .set(SKIP_GLOBAL_ERROR, true)
+          // El cache lo pone getByIdOffline(), solo para la vista de consulta.
+          // Cachear aca haria que el formulario de edicion tambien recibiera
+          // datos viejos, y al guardar pisaria cambios mas nuevos del servidor.
+          .set(SKIP_OFFLINE_CACHE, true),
       })
       .pipe(map((response) => response.data));
+  }
+
+  /**
+   * Lectura de un waypoint con respaldo offline, para vistas de CONSULTA.
+   *
+   * Deliberadamente separado de getById(): un formulario de edicion nunca debe
+   * partir de un registro cacheado, porque al guardar pisaria con datos viejos
+   * cambios mas nuevos del servidor. El formulario sigue usando getById() y
+   * falla honestamente si no hay red.
+   *
+   * `onCacheUse` permite a la pantalla avisar que lo mostrado es local.
+   */
+  public getByIdOffline(
+    id: string,
+    onCacheUse?: (usedCache: boolean) => void,
+  ): Observable<Waypoint> {
+    const source = this.getById(id);
+    const tenantId = this.authStore.activeTenantId();
+    if (!tenantId) return source;
+
+    return source.pipe(
+      withCacheFallback<Waypoint>(
+        {
+          save: (waypoint) => this.cache.save(tenantId, waypoint),
+          load: () => this.cache.get(tenantId, id),
+        },
+        onCacheUse,
+      ),
+    );
   }
 
   public save(dto: CreateWaypointDto): Observable<ApiSuccessResponse<Waypoint>> {

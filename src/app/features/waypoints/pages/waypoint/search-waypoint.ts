@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { WaypointService } from '../../services/waypoints.service';
 import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,7 +39,7 @@ const FREQUENCY_LABEL: Record<string, string> = {
 
 @Component({
   selector: 'app-search-waypoint',
-  imports: [WaypointMapPopup, LucideAngularModule, RtButton, RtCard, RtSkeleton, RtPaginator],
+  imports: [OfflineDisabled, WaypointMapPopup, LucideAngularModule, RtButton, RtCard, RtSkeleton, RtPaginator],
   templateUrl: './search-waypoint.html',
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
 })

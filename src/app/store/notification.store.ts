@@ -1,35 +1,67 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { NotificationApiService } from '../features/notification/services/notification-api.service';
 import {
   Notification,
   NotificationFilter,
 } from '../models/notification/notification.model';
+import { withCacheFallback } from '../core/offline/cache-fallback';
+import {
+  NotificationCacheService,
+  NotificationPage,
+} from '../core/services/notification-cache.service';
+import { AuthStore } from './auth.store';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationStore {
   private readonly api = inject(NotificationApiService);
+  private readonly cache = inject(NotificationCacheService);
+  private readonly injector = inject(Injector);
 
   private readonly _items = signal<Notification[]>([]);
   private readonly _unreadCount = signal<number>(0);
   private readonly _isLoading = signal<boolean>(false);
   private readonly _page = signal<number>(1);
   private readonly _hasMore = signal<boolean>(false);
+  private readonly _loadedFromCache = signal<boolean>(false);
 
   readonly items = this._items.asReadonly();
   readonly unreadCount = this._unreadCount.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly hasMore = this._hasMore.asReadonly();
+  /** La lista mostrada salio del cache local: puede no estar al dia. */
+  readonly loadedFromCache = this._loadedFromCache.asReadonly();
 
   readonly hasUnread = computed(() => this._unreadCount() > 0);
 
   readonly topItems = computed(() => this._items().slice(0, 10));
 
+  /**
+   * Primera pagina con respaldo local: si la red falla y hay algo guardado se
+   * muestra eso en lugar de una lista vacia. Sin nada guardado el error sigue
+   * propagando igual que antes.
+   *
+   * AuthStore se inyecta perezosamente porque el propio AuthStore depende de
+   * este store; pedirlo en el campo crearia un ciclo en la construccion.
+   */
   async loadFirstPage(filter: NotificationFilter = {}): Promise<void> {
     this._isLoading.set(true);
     try {
+      const request = this.api.list({ ...filter, page: 1, limit: filter.limit ?? 20 });
+      const tenantId = this.injector.get(AuthStore).activeTenantId();
+
       const result = await firstValueFrom(
-        this.api.list({ ...filter, page: 1, limit: filter.limit ?? 20 }),
+        tenantId
+          ? request.pipe(
+              withCacheFallback<NotificationPage>(
+                {
+                  save: (page) => this.cache.save(tenantId, page),
+                  load: () => this.cache.get(tenantId),
+                },
+                (usedCache) => this._loadedFromCache.set(usedCache),
+              ),
+            )
+          : request,
       );
       this._items.set(result.items);
       this._page.set(1);

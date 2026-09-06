@@ -8,11 +8,26 @@
         <lucide-angular [img]="ArrowLeft" [size]="16" />
         Volver
       </rt-button>
-      <rt-button variant="primary" size="sm" (click)="goToEdit()">
+      <rt-button variant="primary" size="sm" (click)="goToEdit()" offlineDisabled>
         <lucide-angular [img]="Pencil" [size]="14" />
         Editar
       </rt-button>
     </div>
+
+    @if (loadedFromCache()) {
+      <div
+        class="absolute top-14 left-3 right-3 z-1000 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+      >
+        <lucide-angular
+          [img]="AlertTriangle"
+          [size]="14"
+          class="text-rt-accent-400 shrink-0 mt-0.5"
+        />
+        <p class="text-rt-accent-300 font-medium leading-snug">
+          Cargado sin conexión — los datos pueden no estar actualizados
+        </p>
+      </div>
+    }
 
     @if (waypoint.value(); as wp) {
       <div class="absolute bottom-3 left-3 z-1000">

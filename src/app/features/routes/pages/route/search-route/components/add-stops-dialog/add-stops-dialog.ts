@@ -6,6 +6,7 @@ import {
   signal,
   DestroyRef,
 } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../core/offline/offline-disabled.directive';
 import { FormsModule } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,7 +24,7 @@ import { CreateWaypointDialog } from '../create-waypoint-dialog/create-waypoint-
 
 @Component({
   selector: 'add-stops-dialog',
-  imports: [LucideAngularModule, FormsModule, RtButton, RtInput, RtBadge, RtSkeleton],
+  imports: [OfflineDisabled, LucideAngularModule, FormsModule, RtButton, RtInput, RtBadge, RtSkeleton],
   templateUrl: './add-stops-dialog.html',
   styleUrl: './add-stops-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

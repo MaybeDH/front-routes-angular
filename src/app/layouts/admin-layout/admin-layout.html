@@ -4,6 +4,24 @@
   <div class="flex flex-1 flex-col overflow-hidden">
     <app-header />
 
+    <!-- Aviso global de datos servidos desde el disco. La HORA es lo que hace
+         honesto mostrar un reporte o un mapa viejo: sin ella pareceria actual. -->
+    @if (servingStale()) {
+      <div
+        class="flex items-center gap-2 px-4 py-2 text-xs bg-rt-accent-950 border-b border-rt-accent-400/40"
+        role="status"
+        aria-live="polite"
+      >
+        <lucide-angular [img]="AlertTriangle" [size]="14" class="text-rt-accent-400 shrink-0" />
+        <span class="text-rt-accent-300 font-medium">
+          Sin conexión — viendo datos guardados
+          @if (cachedAtLabel()) {
+            <span class="font-semibold">· {{ cachedAtLabel() }}</span>
+          }
+        </span>
+      </div>
+    }
+
     <main class="flex-1 flex flex-col overflow-hidden">
       <router-outlet />
     </main>

@@ -93,6 +93,7 @@
       [disabled]="saving() || selected().length === 0"
       [loading]="saving()"
       (click)="save()"
+      offlineDisabled
     >
       Guardar ({{ selected().length }})
     </button>

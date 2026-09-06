@@ -1,4 +1,5 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
 import { TenantSettingsService } from '../../service/tenant-settings.service';
@@ -9,7 +10,7 @@ import { ApiSuccessResponse } from '../../../../models/api-response.model';
 
 @Component({
   selector: 'app-settings-general',
-  imports: [RtCard],
+  imports: [OfflineDisabled, RtCard],
   templateUrl: './settings-general.html',
 })
 export class SettingsGeneral {

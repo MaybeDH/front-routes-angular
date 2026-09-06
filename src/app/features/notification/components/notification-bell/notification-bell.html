@@ -37,12 +37,28 @@
             type="button"
             class="flex items-center gap-1 text-xs text-(--rt-text-accent) hover:underline"
             (click)="onMarkAllRead()"
+            offlineDisabled
           >
             <lucide-angular [img]="CheckCheck" size="14"></lucide-angular>
             Marcar todas como leídas
           </button>
         }
       </header>
+
+      @if (loadedFromCache()) {
+        <div
+          class="mx-2 mt-2 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+        >
+          <lucide-angular
+            [img]="AlertTriangle"
+            size="14"
+            class="text-rt-accent-400 shrink-0 mt-0.5"
+          ></lucide-angular>
+          <p class="text-rt-accent-300 font-medium leading-snug">
+            Cargado sin conexión — pueden faltar notificaciones nuevas
+          </p>
+        </div>
+      }
 
       <ul class="flex-1 overflow-y-auto p-2 space-y-1">
         @for (n of items(); track n.id) {

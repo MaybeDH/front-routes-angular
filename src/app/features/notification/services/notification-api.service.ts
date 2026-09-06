@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -11,6 +11,7 @@ import {
   NotificationFilter,
 } from '../../../models/notification/notification.model';
 import { PushSubscriptionPayload } from '../../../models/notification/push-subscription.model';
+import { SKIP_OFFLINE_CACHE } from '../../../core/constants/http-context-tokens';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationApiService {
@@ -29,7 +30,11 @@ export class NotificationApiService {
     if (filter.limit) params = params.set('limit', String(filter.limit));
 
     return this.http
-      .get<ApiPaginatedResponse<Notification>>(this.baseUrl, { params })
+      .get<ApiPaginatedResponse<Notification>>(this.baseUrl, {
+        params,
+        // Tiene cache propio (NotificationCacheService), solo la primera pagina.
+        context: new HttpContext().set(SKIP_OFFLINE_CACHE, true),
+      })
       .pipe(
         map((res) => ({
           items: res.data.items,

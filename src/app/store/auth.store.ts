@@ -4,11 +4,13 @@ import { AccountSummary, PENDING_ACCOUNT_ID, StoredAccount } from '../models/acc
 import { StorageKey } from '../models/enums/storage-key.enum';
 import { NotificationStore } from './notification.store';
 import { AuthOfflineRepository } from '../core/offline/auth-offline.repository';
+import { OfflineCachePurgeService } from '../core/offline/offline-cache-purge.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly notificationStore = inject(NotificationStore);
   private readonly authOfflineRepo = inject(AuthOfflineRepository);
+  private readonly cachePurge = inject(OfflineCachePurgeService);
 
   // Estado: colección de cuentas + cuenta activa.
   private _accounts = signal<StoredAccount[]>(this.loadAccounts());
@@ -204,6 +206,7 @@ export class AuthStore {
     if (userId === this._activeAccountId()) return;
     this._activeAccountId.set(userId);
     this.notificationStore.reset();
+    void this.cachePurge.purgeUserScoped();
     this.persist();
   }
 
@@ -214,6 +217,7 @@ export class AuthStore {
     const next = this._accounts().find((a) => a.userId !== PENDING_ACCOUNT_ID)?.userId ?? null;
     this._activeAccountId.set(next);
     this.notificationStore.reset();
+    void this.cachePurge.purgeUserScoped();
     this.persist();
     return next;
   }
@@ -231,6 +235,7 @@ export class AuthStore {
     localStorage.removeItem(StorageKey.ACTIVE_TENANT_ID);
 
     this.clearTokenFromIDB();
+    void this.cachePurge.purgeUserScoped();
 
     this.notificationStore.reset();
   }

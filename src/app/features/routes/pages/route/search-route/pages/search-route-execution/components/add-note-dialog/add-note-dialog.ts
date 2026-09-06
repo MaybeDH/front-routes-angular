@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../../../core/offline/offline-disabled.directive';
 import { DIALOG_DATA } from '../../../../../../../../../shared/dialog/dialog.tokens';
 import { DialogRef } from '../../../../../../../../../shared/dialog/dialog-ref';
 import { XIcon, LucideAngularModule } from 'lucide-angular';
@@ -11,7 +12,7 @@ import { ToastService } from '../../../../../../../../../core/services/toast.ser
 
 @Component({
   selector: 'app-add-note-dialog',
-  imports: [LucideAngularModule, RtTextarea, FormField, RtButton],
+  imports: [OfflineDisabled, LucideAngularModule, RtTextarea, FormField, RtButton],
   templateUrl: './add-note-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

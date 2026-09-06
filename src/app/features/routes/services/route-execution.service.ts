@@ -14,7 +14,7 @@ import { RouteExecution } from '../models/route-execution/dtos/response/find-all
 import { RouteExecutionToday } from '../models/route-execution/dtos/response/route-execution-today';
 import { RouteGeometry } from '../models/route-execution/dtos/response/route-geometry';
 import { FindAllRouteExecutionsFilters } from '../models/route-execution/dtos/request/route-execution-filters.request';
-import { SKIP_GLOBAL_ERROR } from '../../../core/constants/http-context-tokens';
+import { SKIP_GLOBAL_ERROR, SKIP_OFFLINE_CACHE } from '../../../core/constants/http-context-tokens';
 
 const baseUrl = `${environment.baseUrl}/route-executions`;
 
@@ -69,7 +69,12 @@ export class RouteExecutionService {
     return this.http
       .get<
         ApiSuccessResponse<RouteExecutionToday[]>
-      >(`${baseUrl}/today`, { context: new HttpContext().set(SKIP_GLOBAL_ERROR, true) })
+      >(`${baseUrl}/today`, {
+        context: new HttpContext()
+          .set(SKIP_GLOBAL_ERROR, true)
+          // Tiene cache propio (RouteTodayCacheService) con caducidad por fecha.
+          .set(SKIP_OFFLINE_CACHE, true),
+      })
       .pipe(map((response) => response.data[0] ?? null));
   }
 

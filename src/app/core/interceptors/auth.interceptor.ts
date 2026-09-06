@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
 import { AuthApiService } from '../../features/auth/services/auth-api.service';
+import { VisitQueueService } from '../services/visit-queue.service';
+import { ToastService } from '../services/toast.service';
 
 /**
  * Refresh en vuelo compartido (single-flight).
@@ -41,6 +43,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authStore = inject(AuthStore);
   const authApi = inject(AuthApiService);
   const router = inject(Router);
+  const visitQueue = inject(VisitQueueService);
+  const toast = inject(ToastService);
 
   const token = authStore.accessToken();
   const skipAuth = isAuthRoute(req.url);
@@ -65,6 +69,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
    * el catchError de abajo corre una vez.
    */
   const dropActiveAccount = () => {
+    // Al cerrar la sesion se limpia el tenant de IndexedDB, y sin el header
+    // X-Tenant-Id el service worker ya no puede sincronizar lo encolado. No
+    // podemos recuperarlo aca —la sesion termino de verdad— pero al menos no
+    // se pierde en silencio: el usuario se entera de cuanto quedo sin subir.
+    const stranded = visitQueue.pendingCount();
+    if (stranded > 0) {
+      toast.warning(
+        'Sesión cerrada con registros sin sincronizar',
+        `Quedaron ${stranded} registro(s) guardados en este dispositivo que no se alcanzaron a enviar.`,
+      );
+    }
+
     const remainingAccount = authStore.removeActiveAccount();
     refreshInFlight = null;
     router.navigate([remainingAccount ? '/dashboard' : '/auth/login']);

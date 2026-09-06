@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../core/offline/offline-disabled.directive';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, MapPinPlusInsideIcon, Search, XIcon } from 'lucide-angular';
 import { map } from 'rxjs';
@@ -15,7 +16,7 @@ import { AddWaypointsToRouteTemplateDialogData } from './interfaces/add-stops-di
 
 @Component({
   selector: 'add-waypoints-to-route-template-dialog',
-  imports: [LucideAngularModule, FormsModule, RtButton, RtBadge, RtSkeleton],
+  imports: [OfflineDisabled, LucideAngularModule, FormsModule, RtButton, RtBadge, RtSkeleton],
   templateUrl: './add-waypoints-to-route-template-dialog.html',
   styleUrl: './add-waypoints-to-route-template-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,8 +55,9 @@ export class AddWaypointsToRouteTemplateDialog {
       .filter(
         (wp) =>
           !query ||
-          [wp.name, wp.address, wp.contactName, wp.zone]
-            .some((value) => this.normalizeSearchText(value).includes(query)),
+          [wp.name, wp.address, wp.contactName, wp.zone].some((value) =>
+            this.normalizeSearchText(value).includes(query),
+          ),
       );
   });
 

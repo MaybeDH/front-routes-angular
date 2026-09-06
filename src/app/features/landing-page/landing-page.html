@@ -214,13 +214,13 @@
           visitas con trazabilidad geoespacial.
         </p>
         <div class="lp-hero__actions" data-hero-reveal>
-          <a class="lp-btn lp-btn--primary" routerLink="/auth">
+          <a class="lp-btn lp-btn--primary" routerLink="/dashboard">
             <lucide-angular class="lp-btn__icon" [img]="LogIn" [size]="18" aria-hidden="true" />
             Entrar a la plataforma
           </a>
           <a class="lp-btn lp-btn--ghost" href="#empezar">
             <lucide-angular class="lp-btn__icon" [img]="Compass" [size]="18" aria-hidden="true" />
-            Ver el producto en detalle
+            Ver planes
           </a>
         </div>
         <p class="lp-hero__scroll lp-mono" data-hero-reveal>
@@ -311,7 +311,7 @@
       </p>
       <h2 class="lp-pricing__title">Toda tu organización, un solo precio.</h2>
       <p class="lp-pricing__lead">
-        Sin cobros por usuario ni por punto de venta: un tenant, un precio. Empezá gratis con
+        Sin cobros por usuario ni por punto de venta: una organización, un precio. Empezá gratis con
         límites pensados para probar el flujo completo, sin tarjeta de crédito.
       </p>
 
@@ -332,7 +332,7 @@
                 [size]="16"
                 aria-hidden="true"
               />
-              Hasta 3 usuarios por tenant
+              Hasta 3 usuarios por organización
             </li>
             <li>
               <lucide-angular
@@ -341,7 +341,7 @@
                 [size]="16"
                 aria-hidden="true"
               />
-              Hasta 30 waypoints
+              Hasta 30 puntos de venta
             </li>
             <li>
               <lucide-angular
@@ -371,7 +371,7 @@
               Evidencia con 30 días de historial
             </li>
           </ul>
-          <a class="lp-btn lp-btn--ghost lp-pricing__cta" routerLink="/auth">Crear cuenta gratis</a>
+          <a class="lp-btn lp-btn--ghost lp-pricing__cta" routerLink="/auth/register">Crear cuenta gratis</a>
         </article>
 
         <article class="lp-pricing__card lp-pricing__card--pro">
@@ -383,7 +383,7 @@
             <p class="lp-pricing__plan">Pro</p>
             <p class="lp-pricing__price">
               <span class="lp-pricing__price-amount">$8</span>
-              <span class="lp-pricing__price-period">por tenant, al mes</span>
+              <span class="lp-pricing__price-period">por organización, al mes</span>
             </p>
           </div>
           <ul class="lp-pricing__features">
@@ -403,7 +403,7 @@
                 [size]="16"
                 aria-hidden="true"
               />
-              Waypoints ilimitados
+              Puntos de venta ilimitados
             </li>
             <li>
               <lucide-angular
@@ -477,7 +477,7 @@
         </li>
       </ul>
       <div class="lp-cta__actions">
-        <a class="lp-btn lp-btn--primary" routerLink="/auth">
+        <a class="lp-btn lp-btn--primary" routerLink="/dashboard">
           <lucide-angular class="lp-btn__icon" [img]="LogIn" [size]="18" aria-hidden="true" />
           Entrar a la plataforma
         </a>

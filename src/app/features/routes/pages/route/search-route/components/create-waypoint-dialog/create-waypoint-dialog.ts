@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { OfflineDisabled } from '../../../../../../../core/offline/offline-disabled.directive';
 import { WaypointService } from '../../../../../../waypoints/services/waypoints.service';
 import { Save, LucideAngularModule } from 'lucide-angular';
 import {
@@ -15,7 +16,7 @@ import { OverlayRef } from '../../../../../../../shared/overlay';
 
 @Component({
   selector: 'app-create-waypoint-dialog',
-  imports: [LocationPicker, FormField, LucideAngularModule],
+  imports: [OfflineDisabled, LocationPicker, FormField, LucideAngularModule],
   templateUrl: './create-waypoint-dialog.html',
   styles: `
     :host {

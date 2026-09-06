@@ -736,3 +736,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ==============================================
+   SECCIÓN 11: MODO OFFLINE — ACCIONES BLOQUEADAS
+   ============================================== */
+
+/* Aplicado por la directiva [offlineDisabled] mientras no hay conexión.
+   Se ve inhabilitado pero sigue siendo clickeable a propósito: el click se
+   intercepta para explicar por qué no se puede, en vez de no hacer nada. */
+.is-offline-blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}

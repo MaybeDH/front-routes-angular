@@ -3,13 +3,14 @@ import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { RouteExecutionService } from '../../routes/services/route-execution.service';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, from, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
+import { catchError, EMPTY, Observable } from 'rxjs';
 import { ReportsService } from '../../reports/services/reports.service';
 import { VisitService } from '../../visits/service/visit.service';
 import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
 import { VisitQueueService } from '../../../core/services/visit-queue.service';
 import { RouteTodayCacheService } from '../../../core/services/route-today-cache.service';
+import { withCacheFallback } from '../../../core/offline/cache-fallback';
 import { AuthStore } from '../../../store/auth.store';
 import { RouteStatus } from '../../routes/models/route-execution/enums/route-status.enum';
 
@@ -41,24 +42,21 @@ export class DashboarService {
    * genuine "offline and nothing cached" case.
    */
   private loadRouteToday(): Observable<RouteExecutionToday | null> {
+    const source = this.routeService.getRouteExecutionToday();
     const tenantId = this.authStore.activeTenantId();
-    const dateKey = this.todayString;
+    // Sin tenant activo no hay a quien atribuir el cache; el tenantGuard ya
+    // manda al selector, asi que solo se pide a la red.
+    if (!tenantId) return source;
 
-    return this.routeService.getRouteExecutionToday().pipe(
-      tap((route) => {
-        this.routeTodayFromCache.set(false);
-        if (tenantId) void this.routeTodayCache.save(tenantId, dateKey, route);
-      }),
-      catchError((error: unknown) => {
-        if (!tenantId) return throwError(() => error);
-        return from(this.routeTodayCache.get(tenantId, dateKey)).pipe(
-          switchMap((cached) => {
-            if (cached === undefined) return throwError(() => error);
-            this.routeTodayFromCache.set(true);
-            return of(cached);
-          }),
-        );
-      }),
+    const dateKey = this.todayString;
+    return source.pipe(
+      withCacheFallback<RouteExecutionToday | null>(
+        {
+          save: (route) => this.routeTodayCache.save(tenantId, dateKey, route),
+          load: () => this.routeTodayCache.get(tenantId, dateKey),
+        },
+        (usedCache) => this.routeTodayFromCache.set(usedCache),
+      ),
     );
   }
 

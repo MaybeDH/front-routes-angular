@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { AuthApiService } from '../../features/auth/services/auth-api.service';
 import { TenantApiService } from '../../features/auth/services/tenant-api.service';
+import { OfflineCachePurgeService } from '../offline/offline-cache-purge.service';
 
 /**
  * Orquesta las acciones multi-cuenta que necesitan red o navegación:
@@ -21,6 +22,7 @@ export class AccountService {
   private authApi = inject(AuthApiService);
   private tenantApi = inject(TenantApiService);
   private router = inject(Router);
+  private cachePurge = inject(OfflineCachePurgeService);
 
   /** Cambia a otra cuenta ya guardada, refresca su perfil y recarga la app. */
   switchAccount(userId: string): void {
@@ -30,9 +32,9 @@ export class AccountService {
     this.authApi.getMe().subscribe({
       next: (res) => {
         this.authStore.setUser(res.data);
-        this.reloadCurrent();
+        void this.reloadCurrent();
       },
-      error: () => this.reloadCurrent(),
+      error: () => void this.reloadCurrent(),
     });
   }
 
@@ -44,9 +46,9 @@ export class AccountService {
     this.authApi.getMe().subscribe({
       next: (res) => {
         this.authStore.setUser(res.data);
-        this.reloadCurrent();
+        void this.reloadCurrent();
       },
-      error: () => this.reloadCurrent(),
+      error: () => void this.reloadCurrent(),
     });
   }
 
@@ -74,19 +76,28 @@ export class AccountService {
     this.authApi.logout().subscribe({ next: () => {}, error: () => {} });
     const next = this.authStore.removeActiveAccount();
     // Si queda otra cuenta, recarga la ruta actual con ese contexto; si no, al login.
-    if (next) this.reloadCurrent();
-    else this.reload('/auth/login');
+    if (next) void this.reloadCurrent();
+    else void this.reload('/auth/login');
   }
 
   /** Cierra todas las cuentas. */
   logoutAll(): void {
     this.authApi.logout().subscribe({ next: () => {}, error: () => {} });
     this.authStore.clearAll();
-    this.reload('/auth/login');
+    void this.reload('/auth/login');
   }
 
-  /** Recarga la ruta actual (mismo path/query) con el nuevo contexto activo. */
-  private reloadCurrent(): void {
+  /**
+   * Recarga la ruta actual (mismo path/query) con el nuevo contexto activo.
+   *
+   * Espera la purga de cache antes de navegar: al cambiar de identidad AuthStore
+   * lanza el borrado de los stores atados al usuario, y `window.location` corta
+   * las transacciones de IndexedDB en vuelo. Sin esta espera el borrado aborta a
+   * medias y el cache del usuario anterior sobrevive a la recarga. Cuando no hay
+   * purga pendiente resuelve de inmediato.
+   */
+  private async reloadCurrent(): Promise<void> {
+    await this.cachePurge.settled();
     if (typeof window !== 'undefined') {
       window.location.reload();
     } else {
@@ -94,7 +105,8 @@ export class AccountService {
     }
   }
 
-  private reload(path: string): void {
+  private async reload(path: string): Promise<void> {
+    await this.cachePurge.settled();
     if (typeof window !== 'undefined') {
       window.location.assign(path);
     } else {

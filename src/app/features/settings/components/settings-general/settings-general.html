@@ -261,6 +261,7 @@
       </button>
       <button
         (click)="saveChanges()"
+        offlineDisabled
         [disabled]="!isDirty() || isSaving()"
         class="px-4 py-2 text-sm font-medium text-white bg-rt-accent-500 rounded-lg hover:bg-rt-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
       >

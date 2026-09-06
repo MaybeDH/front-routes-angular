@@ -7,15 +7,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, Bell, BellRing, CheckCheck } from 'lucide-angular';
+import { LucideAngularModule, AlertTriangle, Bell, BellRing, CheckCheck } from 'lucide-angular';
 import { NotificationStore } from '../../../../store/notification.store';
 import { NotificationItem } from '../notification-item/notification-item';
 import { NotificationType } from '../../../../models/notification/notification-type.enum';
 
 @Component({
   selector: 'app-notification-bell',
-  imports: [LucideAngularModule, NotificationItem],
+  imports: [OfflineDisabled, LucideAngularModule, NotificationItem],
   templateUrl: './notification-bell.html',
   styleUrl: './notification-bell.css',
 })
@@ -28,6 +29,7 @@ export class NotificationBell {
   readonly Bell = Bell;
   readonly BellRing = BellRing;
   readonly CheckCheck = CheckCheck;
+  readonly AlertTriangle = AlertTriangle;
 
   private readonly _isOpen = signal(false);
   readonly isOpen = this._isOpen.asReadonly();
@@ -37,6 +39,7 @@ export class NotificationBell {
   readonly unreadCount = this.store.unreadCount;
   readonly isLoading = this.store.isLoading;
   readonly hasMore = this.store.hasMore;
+  readonly loadedFromCache = this.store.loadedFromCache;
 
   readonly badgeLabel = computed(() => {
     const c = this.unreadCount();

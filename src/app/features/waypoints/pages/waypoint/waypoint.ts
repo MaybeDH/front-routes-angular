@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { OfflineDisabled } from '../../../../core/offline/offline-disabled.directive';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField, minLength, required, validate } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -30,7 +31,7 @@ const PHONE_LOCAL_PATTERN = /^[2-9]\d{7}$/;
 
 @Component({
   selector: 'waypoint-page',
-  imports: [FormField, LucideAngularModule, LocationPicker, RtButton, RtInput],
+  imports: [OfflineDisabled, FormField, LucideAngularModule, LocationPicker, RtButton, RtInput],
   templateUrl: './waypoint.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
