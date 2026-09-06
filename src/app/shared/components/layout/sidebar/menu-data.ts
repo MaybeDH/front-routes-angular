@@ -5,6 +5,7 @@ import {
   Settings,
   MapPinHouse,
   FileBox,
+  FileText,
   TruckElectric,
   Hammer,
   DraftingCompass,
@@ -29,7 +30,8 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Puntos de venta', icon:MapPinHouse, route: 'waypoint/search-waypoint' },
   { label: 'Directorio geografico', icon:MapPinned, route: 'waypoint/geography-waypoint' },
   { label: 'Visitas', icon: MapPinCheck, route: 'visits' },
-  { label: 'Reportes', icon: ChartNoAxesCombined, route: 'reports' },
+  { label: 'Analiticas', icon: ChartNoAxesCombined, route: 'analytics' },
+  { label: 'Reportes', icon: FileText, route: 'reports' },
   // { label: 'Auditoría', icon: ShieldCheck, route: 'audit', roles: ['admin'] },
   // { label: 'Showcase', icon: Palette, route: 'showcase' },
 ];

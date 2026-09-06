@@ -13,6 +13,7 @@ import { RtButton } from '../../../../shared/components/rt-button/rt-button';
 import { RtSelect } from '../../../../shared/components/rt-select';
 import { UserService } from '../../../tenant/service/user.service';
 import { FormsModule } from '@angular/forms';
+import { RtDatepicker } from '../../../../shared/components/rt-datepicker';
 
 //#region TYPES
 export interface SelectOption {
@@ -49,7 +50,7 @@ export function createDefaultActivityFilter(): ActivityFilter {
 
 @Component({
   selector: 'app-filter',
-  imports: [LucideAngularModule, RtButton, RtSelect, FormsModule],
+  imports: [LucideAngularModule, RtButton, RtSelect, FormsModule, RtDatepicker],
   templateUrl: './filter.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

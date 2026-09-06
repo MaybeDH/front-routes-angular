@@ -3,11 +3,11 @@
     <!-- Nuevo: fecha específica (default) -->
     <div class="flex flex-col gap-1.5">
       <label class="text-sm font-medium rt-text-secondary">Fecha específica</label>
-      <input
-        type="date"
-        [(ngModel)]="filter.specificDate"
-        (ngModelChange)="onSpecificDateChange()"
-        class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition"
+      <rt-datepicker
+        placeholder="Elegí una fecha"
+        [(value)]="filter.specificDate"
+        (dateChange)="onSpecificDateChange()"
+        (cleared)="onSpecificDateChange()"
       />
     </div>
     <rt-select

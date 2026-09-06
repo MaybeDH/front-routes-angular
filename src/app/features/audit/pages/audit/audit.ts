@@ -13,6 +13,7 @@ import { DialogService } from '../../../../shared/dialog/dialog.service';
 import { AuditLogsService } from '../../services/audit-logs.service';
 import { AuditLog } from '../../models/audit-log';
 import { AuditDetailDialog } from '../../components/audit-detail-dialog/audit-detail-dialog';
+import { RtDatepicker } from '../../../../shared/components/rt-datepicker';
 
 const ACTION_BADGE: Record<string, RtBadgeVariant> = {
   CREATE: 'success',
@@ -43,6 +44,7 @@ const ENTITY_OPTIONS = [
     RtPaginator,
     LucideAngularModule,
     DatePipe,
+    RtDatepicker,
   ],
   templateUrl: './audit.html',
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
@@ -87,13 +89,13 @@ export default class Audit {
     return ACTION_BADGE[action] ?? 'neutral';
   }
 
-  protected setStartDate(event: Event): void {
-    this.startDate.set((event.target as HTMLInputElement).value);
+  protected setStartDate(value: string | null): void {
+    this.startDate.set(value ?? '');
     this.page.set(1);
   }
 
-  protected setEndDate(event: Event): void {
-    this.endDate.set((event.target as HTMLInputElement).value);
+  protected setEndDate(value: string | null): void {
+    this.endDate.set(value ?? '');
     this.page.set(1);
   }
 
