@@ -23,7 +23,7 @@ import { FeedMap } from '../../components/feed-map/feed-map';
 import { DashboarService } from '../../services/dashboard.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
-import { ActivityFeedItem } from '../../../reports/models/response/activity-feed';
+import { ActivityFeedItem } from '../../models/response/activity-feed';
 import { AuthStore } from '../../../../store/auth.store';
 
 @Component({

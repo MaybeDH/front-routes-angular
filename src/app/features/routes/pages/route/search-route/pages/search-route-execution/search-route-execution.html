@@ -41,19 +41,13 @@
           class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
         />
       </div>
-      <div class="relative flex-1 sm:flex-auto">
-        <!-- Fecha programada -->
-        <div class="relative flex-1 sm:flex-auto">
-          <input
-            type="date"
-            (change)="onDateChange($any($event.target).value)"
-            class="w-full bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl px-4 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) transition cursor-pointer"
-          />
-        </div>
-        <lucide-angular
-          [img]="ChevronDown"
-          [size]="16"
-          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
+      <!-- Fecha programada. Sin chevron decorativo: rt-datepicker ya dibuja su
+           propio icono de calendario y los dos se superponían. -->
+      <div class="flex-1 sm:flex-auto">
+        <rt-datepicker
+          placeholder="Fecha programada"
+          (dateChange)="onDateChange($any($event.value) ?? '')"
+          (cleared)="onDateChange('')"
         />
       </div>
       <button

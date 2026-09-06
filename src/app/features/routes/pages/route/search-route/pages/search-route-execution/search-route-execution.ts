@@ -31,10 +31,11 @@ import { AddNoteDialog } from './components/add-note-dialog/add-note-dialog';
 import { DialogVariant } from '../../../../../../../shared/dialog/dialog.models';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastService } from '../../../../../../../core/services/toast.service';
+import { RtDatepicker } from '../../../../../../../shared/components/rt-datepicker';
 
 @Component({
   selector: 'search-route-execution',
-  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput, RtSkeleton],
+  imports: [DatePipe, RtButton, RtBadge, LucideAngularModule, RtPaginator, RtInput, RtSkeleton, RtDatepicker],
   templateUrl: './search-route-execution.html',
   host: {
     class: 'flex flex-col flex-1 min-h-0 overflow-y-auto mt-6',

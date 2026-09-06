@@ -36,7 +36,11 @@
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles/tailwind.css"
             ],
-            "allowedCommonJsDependencies": ["leaflet"]
+            "allowedCommonJsDependencies": [
+              "leaflet",
+              "pdfmake/build/pdfmake",
+              "pdfmake/build/vfs_fonts"
+            ]
           },
           "configurations": {
             "production": {

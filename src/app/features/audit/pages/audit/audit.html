@@ -9,13 +9,21 @@
     <div class="flex flex-col gap-0">
       <!-- Filtros -->
       <div class="px-4 pt-4 pb-3 border-b rt-border-light flex flex-wrap gap-2 items-end">
-        <div class="flex flex-col gap-1">
-          <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider">Desde</label>
-          <input type="date" class="rt-input-base text-sm" (change)="setStartDate($event)" />
+        <div class="w-44">
+          <rt-datepicker
+            label="Desde"
+            size="sm"
+            (dateChange)="setStartDate($any($event.value))"
+            (cleared)="setStartDate(null)"
+          />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider">Hasta</label>
-          <input type="date" class="rt-input-base text-sm" (change)="setEndDate($event)" />
+        <div class="w-44">
+          <rt-datepicker
+            label="Hasta"
+            size="sm"
+            (dateChange)="setEndDate($any($event.value))"
+            (cleared)="setEndDate(null)"
+          />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs font-semibold rt-text-muted uppercase tracking-wider">Acción</label>

@@ -1,0 +1,67 @@
+<section class="flex min-h-full flex-col gap-5 p-4 sm:p-6 rt-bg-page">
+  <header class="border-b rt-border-light pb-5">
+    <div class="flex items-center gap-2 text-sm font-medium rt-text-muted">
+      <lucide-angular [img]="FileText" [size]="18" /> Reportes
+    </div>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight">Elegí el reporte que necesitás</h1>
+    <p class="mt-2 max-w-2xl text-sm rt-text-muted">
+      Cada reporte se abre en una vista previa. Ajustá los filtros, sacá las secciones que no
+      querés y recién ahí descargalo.
+    </p>
+  </header>
+
+  @if (catalogResource.isLoading()) {
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+      @for (placeholder of [1, 2, 3]; track placeholder) {
+        <div class="h-44 animate-pulse rounded-lg rt-bg-surface-secondary"></div>
+      }
+    </div>
+  } @else if (catalogResource.error()) {
+    <div
+      class="rounded-lg border rt-border-light rt-bg-surface-secondary p-6 text-center"
+      role="alert"
+    >
+      <p class="font-semibold">No pudimos cargar el catálogo de reportes</p>
+      <p class="mt-1 text-sm rt-text-muted">
+        Revisá tu conexión y volvé a intentar en unos segundos.
+      </p>
+    </div>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      @for (report of reports(); track report.id) {
+        <a
+          [routerLink]="[report.id]"
+          class="block rounded-lg outline-none transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 hover:-translate-y-0.5"
+          [attr.aria-label]="'Abrir vista previa de ' + report.name"
+        >
+          <rt-card>
+            <div class="flex items-start gap-3">
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-lg rt-bg-surface-secondary"
+                aria-hidden="true"
+              >
+                <lucide-angular [img]="iconFor(report.icon)" [size]="20" />
+              </span>
+              <div class="min-w-0">
+                <p class="font-semibold">{{ report.name }}</p>
+                <p class="mt-1 text-sm rt-text-muted">{{ report.description }}</p>
+              </div>
+            </div>
+            <dl class="mt-4 flex flex-wrap gap-2 border-t rt-border-light pt-3 text-xs">
+              <div class="flex items-center gap-1">
+                <dt class="rt-text-muted">Filtros:</dt>
+                <dd class="font-medium">{{ report.filters.length || 'sin filtros' }}</dd>
+              </div>
+              <div class="flex items-center gap-1">
+                <dt class="rt-text-muted">Secciones:</dt>
+                <dd class="font-medium">{{ report.sections.length }}</dd>
+              </div>
+            </dl>
+          </rt-card>
+        </a>
+      } @empty {
+        <p class="text-sm rt-text-muted">Todavía no hay reportes disponibles.</p>
+      }
+    </div>
+  }
+</section>

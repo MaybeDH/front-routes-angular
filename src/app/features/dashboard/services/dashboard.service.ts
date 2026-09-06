@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { RouteExecutionService } from '../../routes/services/route-execution.service';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, Observable } from 'rxjs';
-import { ReportsService } from '../../reports/services/reports.service';
+import { DashboardApiService } from './dashboard-api.service';
 import { VisitService } from '../../visits/service/visit.service';
 import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
 import { CollaboratorLive } from '../../routes/models/route-execution/dtos/request/collaborators-live';
@@ -17,7 +17,7 @@ import { RouteStatus } from '../../routes/models/route-execution/enums/route-sta
 @Injectable({ providedIn: 'root' })
 export class DashboarService {
   private readonly routeService = inject(RouteExecutionService);
-  private readonly reportService = inject(ReportsService);
+  private readonly dashboardApi = inject(DashboardApiService);
   private readonly visitQueue = inject(VisitQueueService);
   private readonly routeTodayCache = inject(RouteTodayCacheService);
   private readonly authStore = inject(AuthStore);
@@ -71,18 +71,18 @@ export class DashboarService {
 
   // ── Admin: KPIs superiores ───────────────────────────────
   dashboardSummaryResource = rxResource({
-    stream: () => this.reportService.getDashboardSummary(),
+    stream: () => this.dashboardApi.getSummary(),
   });
 
   // ── Admin: mapa con colaboradores en vivo ────────────────
   collaboratorsLiveResource = rxResource<CollaboratorLive[], void>({
-    stream: () => this.reportService.getLiveCollaborators(),
+    stream: () => this.dashboardApi.getLiveCollaborators(),
   });
 
   // ── Admin: actividad reciente (visitas de hoy) ───────────
   activityFeedResource = rxResource({
     stream: () =>
-      this.reportService
+      this.dashboardApi
         .getActivityFeed({
           limit: 10,
           fromDate: this.todayString,
