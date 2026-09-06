@@ -57,16 +57,25 @@ export class AddStopsDialog {
   protected readonly filteredWaypoints = computed(() => {
     const all = this.availableWaypoints.value() ?? [];
     const selectedIds = new Set(this.selected().map((wp) => wp.id));
-    const query = this.searchQuery().toLowerCase().trim();
+    const query = this.normalizeSearchText(this.searchQuery());
     return all
       .filter((wp) => !selectedIds.has(wp.id))
       .filter(
         (wp) =>
           !query ||
-          wp.name.toLowerCase().includes(query) ||
-          wp.address.toLowerCase().includes(query),
+          [wp.name, wp.address, wp.contactName, wp.zone].some((value) =>
+            this.normalizeSearchText(value).includes(query),
+          ),
       );
   });
+
+  private normalizeSearchText(value: string | null | undefined): string {
+    return (value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
 
   protected selectWaypoint(waypoint: AvailableWaypoint): void {
     this.selected.update((prev) => [...prev, waypoint]);
