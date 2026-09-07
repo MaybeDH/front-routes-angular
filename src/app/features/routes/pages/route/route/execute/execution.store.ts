@@ -1,11 +1,13 @@
 import { computed, effect, inject, Injectable, OnDestroy, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, interval, Subscription } from 'rxjs';
+import { firstValueFrom, forkJoin, interval, Subscription } from 'rxjs';
 import { GeolocationService } from '../../../../../../core/services/geolocation.service';
 import { ProximityService } from '../../../../../../core/services/proximity.service';
 import { TrackingSocketService } from '../../../../../../core/tracking/tracking-socket.service';
 import { VisitQueueService } from '../../../../../../core/services/visit-queue.service';
 import { ConnectivityService } from '../../../../../../core/offline/connectivity.service';
+import { isOfflineFailure } from '../../../../../../core/offline/offline-failure';
+import { AuthStore } from '../../../../../../store/auth.store';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
 import { VisitService } from '../../../../services/visit.service';
 import { VisitSettingsService } from '../../../../services/visit-settings.service';
@@ -13,6 +15,7 @@ import type { QueueStopSyncStatus } from '../../../../../../core/services/visit-
 import {
   ExecuteSession,
   ExecuteSessionStop,
+  ExecuteSessionVisit,
 } from '../../../../models/route-execution/dtos/response/execute-session';
 import {
   RouteStatus,
@@ -42,6 +45,7 @@ export class ExecutionStore implements OnDestroy {
   private readonly trackingSocket = inject(TrackingSocketService);
   private readonly toast = inject(ToastService);
   private readonly routeCache = inject(RouteCacheService);
+  private readonly auth = inject(AuthStore);
 
   // ── Estado primario ───────────────────────────────────────────────────────
 
@@ -198,10 +202,20 @@ export class ExecutionStore implements OnDestroy {
   // ── API pública: carga ─────────────────────────────────────────────────────
 
   load(executionId: string): void {
+    void this._load(executionId);
+  }
+
+  private async _load(executionId: string): Promise<void> {
     this.executionId = executionId;
     this.uiState.set('loading');
     this.loadedFromCache.set(false);
     this.operation.set('idle');
+
+    // Recargar justo cuando vuelve la señal compite con el vaciado de la cola:
+    // el GET puede contestar antes de que las llegadas encoladas lleguen al
+    // servidor, reconstruir la ruta sin ellas, y ademas pisar el snapshot con
+    // ese estado incompleto. Esperar al flush elimina la carrera de raiz.
+    await this.visitQueue.settled();
 
     forkJoin({
       session: this.executionService.getExecuteSession(executionId),
@@ -211,10 +225,23 @@ export class ExecutionStore implements OnDestroy {
         this.session.set(session.data);
         this.settings.set(settings.data);
         this.reconstructState(session.data);
-        this.routeCache.saveRouteSnapshot(session.data);
+        void this._cacheSnapshotIfAuthoritative(session.data);
       },
-      error: (err: HttpErrorResponse) => this._handleLoadError(executionId, err),
+      error: (err: HttpErrorResponse) => void this._handleLoadError(executionId, err),
     });
+  }
+
+  /**
+   * Solo cachea la respuesta del servidor cuando el servidor es realmente la
+   * fuente de verdad. Si quedan envios sin confirmar de esta ejecucion, el
+   * backend todavia no los conoce y guardar su version borraria trabajo que
+   * solo existe en este dispositivo.
+   */
+  private async _cacheSnapshotIfAuthoritative(session: ExecuteSession): Promise<void> {
+    const owner = this.auth.activeAccountId();
+    if (!owner) return;
+    if (await this.visitQueue.hasUnsyncedWorkFor(session.id)) return;
+    await this.routeCache.saveRouteSnapshot(session, owner);
   }
 
   private async _handleLoadError(executionId: string, err: HttpErrorResponse): Promise<void> {
@@ -226,7 +253,8 @@ export class ExecutionStore implements OnDestroy {
       return;
     }
 
-    const cached = await this.routeCache.getRouteSnapshot(executionId);
+    const owner = this.auth.activeAccountId();
+    const cached = owner ? await this.routeCache.getRouteSnapshot(executionId, owner) : undefined;
     if (cached) {
       this.session.set(cached);
       this.loadedFromCache.set(true);
@@ -247,49 +275,115 @@ export class ExecutionStore implements OnDestroy {
   // ── API pública: control de ruta ────────────────────────────────────────────
 
   start(): void {
+    void this._start();
+  }
+
+  /**
+   * Arrancar una ruta ya no exige señal. La cola sabe encolar cambios de estado
+   * de ejecucion desde que existe `enqueueRouteStatus`, pero solo la
+   * finalizacion lo usaba: un colaborador sin cobertura podia terminar una ruta
+   * y no podia empezarla, que es justamente el momento en que sale a la calle.
+   */
+  private async _start(): Promise<void> {
     if (this.uiState() !== 'ready' || this.isProcessing()) return;
     const s = this.session();
     if (!s) return;
 
     this.uiState.set('starting');
-    this.executionService.changeStatus(s.id, RouteStatus.IN_PROGRESS).subscribe({
-      next: () => {
-        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.IN_PROGRESS } : prev));
-        this.uiState.set('active');
-        this.startGps();
-        this.startWs();
-        this.updateProximityTarget();
-      },
-      error: () => {
-        this.uiState.set('ready');
-        this.toast.error('Error al iniciar la ruta', 'Intenta nuevamente.');
-      },
-    });
+    const startedAt = new Date().toISOString();
+
+    const goActive = () => {
+      this.session.update((prev) =>
+        prev
+          ? { ...prev, status: RouteStatus.IN_PROGRESS, startTime: prev.startTime ?? startedAt }
+          : prev,
+      );
+      this.uiState.set('active');
+      this.startGps();
+      this.startWs();
+      this.updateProximityTarget();
+    };
+
+    if (this.connectivity.isOnline()) {
+      try {
+        await firstValueFrom(this.executionService.changeStatus(s.id, RouteStatus.IN_PROGRESS));
+        goActive();
+        await this.routeCache.applyExecutionStatus(s.id, RouteStatus.IN_PROGRESS, startedAt);
+        return;
+      } catch (error) {
+        if (!isOfflineFailure(error)) {
+          this.uiState.set('ready');
+          this.toast.error('Error al iniciar la ruta', 'Intenta nuevamente.');
+          return;
+        }
+      }
+    }
+
+    try {
+      await this.visitQueue.enqueueRouteStatus(s.id, RouteStatus.IN_PROGRESS, startedAt);
+      goActive();
+      await this.routeCache.applyExecutionStatus(s.id, RouteStatus.IN_PROGRESS, startedAt);
+      this.toast.info('Ruta iniciada offline', 'Se sincronizará cuando haya conexión.');
+    } catch {
+      this.uiState.set('ready');
+      this.toast.error(
+        'No se pudo iniciar la ruta',
+        'El guardado local falló. Intenta nuevamente.',
+      );
+    }
   }
 
   complete(): void {
+    void this._complete();
+  }
+
+  private async _complete(): Promise<void> {
     if (this.uiState() !== 'active' && this.uiState() !== 'finishing') return;
     if (this.operation() !== 'idle') return;
     const s = this.session();
     if (!s) return;
 
+    const previousState = this.uiState();
     this.uiState.set('finishing');
-    this.executionService.changeStatus(s.id, RouteStatus.COMPLETED).subscribe({
-      next: () => {
-        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
-        this.stopGps();
-        this.stopWs();
-        this.uiState.set('done');
-      },
-      error: () => {
-        this.visitQueue.enqueueRouteStatus(s.id, RouteStatus.COMPLETED, s.startTime ?? undefined);
-        this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
-        this.stopGps();
-        this.stopWs();
-        this.uiState.set('done');
-        this.toast.info('Ruta finalizada offline', 'Se sincronizará cuando haya conexión.');
-      },
-    });
+
+    const goDone = () => {
+      this.session.update((prev) => (prev ? { ...prev, status: RouteStatus.COMPLETED } : prev));
+      this.stopGps();
+      this.stopWs();
+      this.uiState.set('done');
+    };
+
+    if (this.connectivity.isOnline()) {
+      try {
+        await firstValueFrom(this.executionService.changeStatus(s.id, RouteStatus.COMPLETED));
+        goDone();
+        await this.routeCache.applyExecutionStatus(s.id, RouteStatus.COMPLETED);
+        return;
+      } catch (error) {
+        // Un 4xx es el servidor RECHAZANDO el cierre, no falta de señal.
+        // Encolarlo anunciaba "finalizada offline" por algo ya rechazado, y la
+        // cola despues archivaba ese mismo 4xx como error terminal invisible.
+        if (!isOfflineFailure(error)) {
+          this.uiState.set(previousState);
+          this.toast.error('No se pudo finalizar la ruta', 'El servidor rechazó el cierre.');
+          return;
+        }
+      }
+    }
+
+    try {
+      await this.visitQueue.enqueueRouteStatus(
+        s.id,
+        RouteStatus.COMPLETED,
+        s.startTime ?? undefined,
+      );
+      goDone();
+      await this.routeCache.applyExecutionStatus(s.id, RouteStatus.COMPLETED);
+      this.toast.info('Ruta finalizada offline', 'Se sincronizará cuando haya conexión.');
+    } catch {
+      this.uiState.set(previousState);
+      this.toast.error('No se pudo finalizar la ruta', 'El guardado local falló.');
+    }
   }
 
   // ── API pública: selector de estado ─────────────────────────────────────────
@@ -361,7 +455,7 @@ export class ExecutionStore implements OnDestroy {
       // Automático diferido: aún no hay visita → resolver como completada (override).
       this._resolveArrival('completed', notes, 'manual');
     } else {
-      this._finalizeCurrentVisit(notes);
+      void this._finalizeCurrentVisit(notes);
     }
   }
 
@@ -394,16 +488,19 @@ export class ExecutionStore implements OnDestroy {
       waypointId: params.stop.waypointId,
       executionId: params.session.id,
       executionStopId: params.stop.id,
-      createdOffline: !navigator.onLine,
+      createdOffline: !this.connectivity.isOnline(),
       failureReason: params.failureReason,
       source: params.source,
     };
   }
   skipStop(): void {
+    void this._skipStop();
+  }
+
+  private async _skipStop(): Promise<void> {
     if (this.uiState() !== 'active' || this.isProcessing()) return;
     const stop = this.activeStop();
     const s = this.session();
-    const pos = this.currentPosition();
     if (!stop || !s) return;
 
     const dto = this.buildVisitDto({
@@ -413,18 +510,23 @@ export class ExecutionStore implements OnDestroy {
       source: 'manual',
     });
     this.operation.set('skipping');
-    this.skippedStopIds.update((set) => new Set(set).add(stop.id));
 
+    // La parada se marca DESPUES de que el registro este guardado. Marcarla
+    // antes y avanzar dejaba la omision anunciada en pantalla aunque el
+    // guardado hubiese fallado, sin nada que la sostuviera al recargar.
+    const persisted = await this._persistArrival(dto);
+    if (!persisted) {
+      this.operation.set('idle');
+      return;
+    }
+
+    this.skippedStopIds.update((set) => new Set(set).add(stop.id));
     this.statusSelectorState.set('hidden');
     this.failureReasonDraft.set('');
     this.currentVisitLocalId.set(null);
     this.stopPhase.set('moving');
-    // this.departureReady.set(true);
-    // this.countdownSecondsLeft.set(0);
-    // this._pendingArrivalTs = null;
-    // this._persistArrival(dto, () => this._finalizeCurrentVisit());
     this.advanceStop();
-    this._persistArrival(dto, () => this.operation.set('idle'));
+    this.operation.set('idle');
   }
 
   /**
@@ -482,6 +584,14 @@ export class ExecutionStore implements OnDestroy {
     failureReason: string | undefined,
     source: ArrivalSource,
   ): void {
+    void this._doResolveArrival(status, failureReason, source);
+  }
+
+  private async _doResolveArrival(
+    status: VisitStatus,
+    failureReason: string | undefined,
+    source: ArrivalSource,
+  ): Promise<void> {
     if (this._resolving) return;
     if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
     const stop = this.activeStop();
@@ -490,7 +600,6 @@ export class ExecutionStore implements OnDestroy {
     this._resolving = true;
     this.operation.set('saving-arrival');
 
-    const pos = this.currentPosition();
     const localId = crypto.randomUUID();
     const arrivalTs = this._pendingArrivalTs ?? new Date().toISOString();
 
@@ -503,6 +612,13 @@ export class ExecutionStore implements OnDestroy {
       localId,
       arrivalTimestamp: arrivalTs,
     });
+
+    const persisted = await this._persistArrival(dto);
+    if (!persisted) {
+      this._resolving = false;
+      this.operation.set('idle');
+      return;
+    }
 
     this.currentVisitLocalId.set(localId);
     this.statusSelectorState.set('hidden');
@@ -518,10 +634,8 @@ export class ExecutionStore implements OnDestroy {
       );
     }
 
-    this._persistArrival(dto, () => {
-      this._resolving = false;
-      this._finalizeCurrentVisit(failureReason ? undefined : undefined);
-    });
+    this._resolving = false;
+    await this._finalizeCurrentVisit();
   }
 
   // ── Marcado de llegada MANUAL (creación inmediata) ─────────────────────────
@@ -531,33 +645,42 @@ export class ExecutionStore implements OnDestroy {
     failureReason: string | undefined,
     source: ArrivalSource,
   ): void {
+    void this._doMarkArrivalAsync(status, failureReason, source);
+  }
+
+  private async _doMarkArrivalAsync(
+    status: VisitStatus,
+    failureReason: string | undefined,
+    source: ArrivalSource,
+  ): Promise<void> {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'moving') return;
     const stop = this.activeStop();
     const s = this.session();
-    const pos = this.currentPosition();
     if (!stop || !s) return;
 
     this.operation.set('saving-arrival');
 
     const dto = this.buildVisitDto({ stop, session: s, status, source, failureReason });
 
+    const persisted = await this._persistArrival(dto);
+    if (!persisted) {
+      this.operation.set('idle');
+      return;
+    }
+
     this.currentVisitLocalId.set(dto.localId);
     this.stopPhase.set('arrived');
     this.statusSelectorState.set('hidden');
     this.failureReasonDraft.set('');
+    this.operation.set('idle');
 
-    const continueFlow = () => {
-      this.operation.set('idle');
-      if (status === 'completed') {
-        this._startCountdown(this.settings()?.minimumVisitDurationSeconds ?? 120);
-      } else {
-        this.departureReady.set(true);
-        this.countdownSecondsLeft.set(0);
-        this._finalizeCurrentVisit();
-      }
-    };
-
-    this._persistArrival(dto, continueFlow);
+    if (status === 'completed') {
+      this._startCountdown(this.settings()?.minimumVisitDurationSeconds ?? 120);
+    } else {
+      this.departureReady.set(true);
+      this.countdownSecondsLeft.set(0);
+      await this._finalizeCurrentVisit();
+    }
   }
 
   /**
@@ -670,22 +793,58 @@ export class ExecutionStore implements OnDestroy {
 
   // ── Helpers de persistencia ────────────────────────────────────────────────
 
-  private async _persistArrival(dto: CreateVisitDto, onPersisted: () => void): Promise<void> {
-    if (navigator.onLine) {
-      this.visitService.createVisit(dto).subscribe({
-        next: () => onPersisted(),
-        error: async () => {
-          await this.visitQueue.enqueueArrival(dto);
-          onPersisted();
-        },
-      });
-      return;
+  /**
+   * Deja la llegada guardada en algun lado durable y dice si lo logro.
+   *
+   * Devuelve `false` en los dos casos en que la UI NO puede avanzar: cuando el
+   * servidor rechazo el registro (un 4xx es una respuesta, no falta de señal:
+   * encolarlo anunciaba "guardado" por algo ya rechazado y despues lo archivaba
+   * como error terminal invisible) y cuando falla el guardado local, que antes
+   * se reportaba como exito y perdia el hecho sin dejar rastro.
+   */
+  private async _persistArrival(dto: CreateVisitDto): Promise<boolean> {
+    if (this.connectivity.isOnline()) {
+      try {
+        await firstValueFrom(this.visitService.createVisit(dto));
+        await this._cacheVisit(dto);
+        return true;
+      } catch (error) {
+        if (!isOfflineFailure(error)) {
+          this.toast.error(
+            'No se pudo registrar la parada',
+            'El servidor rechazó el registro. Revisa los datos e intenta otra vez.',
+          );
+          return false;
+        }
+      }
     }
-    await this.visitQueue.enqueueArrival(dto);
-    onPersisted();
+
+    try {
+      await this.visitQueue.enqueueArrival(dto);
+      await this._cacheVisit(dto);
+      return true;
+    } catch {
+      this.toast.error(
+        'No se pudo guardar la parada',
+        'Sin conexión y el guardado local falló. No avances hasta reintentar.',
+      );
+      return false;
+    }
   }
 
-  private _finalizeCurrentVisit(notes?: string): void {
+  /** Refleja la visita en el snapshot local para que una recarga sin señal la vea. */
+  private async _cacheVisit(dto: CreateVisitDto): Promise<void> {
+    if (!dto.executionStopId) return;
+    const visit: ExecuteSessionVisit = {
+      localId: dto.localId,
+      status: dto.status,
+      arrivalTimestamp: dto.arrivalTimestamp,
+      departureTimestamp: null,
+    };
+    await this.routeCache.applyVisit(dto.executionStopId, visit);
+  }
+
+  private async _finalizeCurrentVisit(notes?: string): Promise<void> {
     if (this.uiState() !== 'active' || this.stopPhase() !== 'arrived') return;
     if (this._finalizing) return;
 
@@ -729,18 +888,40 @@ export class ExecutionStore implements OnDestroy {
       this.operation.set('idle');
     };
 
-    if (navigator.onLine) {
-      this.visitService.registerDeparture(localId, dto).subscribe({
-        next: () => finalizeLocally(),
-        error: () => {
-          this.visitQueue.enqueueDeparture(localId, dto);
-          finalizeLocally();
-        },
-      });
-      return;
+    // La salida se da por hecha DESPUES de que este guardada. Antes se llamaba
+    // a finalizeLocally() sin esperar el encolado: si IndexedDB fallaba, la UI
+    // ya habia avanzado de parada y el hecho se perdia en silencio.
+    if (this.connectivity.isOnline()) {
+      try {
+        await firstValueFrom(this.visitService.registerDeparture(localId, dto));
+        await this.routeCache.applyDeparture(stop.id, dto.departureTimestamp);
+        finalizeLocally();
+        return;
+      } catch (error) {
+        if (!isOfflineFailure(error)) {
+          this._finalizing = false;
+          this.operation.set('idle');
+          this.toast.error(
+            'No se pudo registrar la salida',
+            'El servidor rechazó el registro. Intenta otra vez.',
+          );
+          return;
+        }
+      }
     }
-    this.visitQueue.enqueueDeparture(localId, dto);
-    finalizeLocally();
+
+    try {
+      await this.visitQueue.enqueueDeparture(localId, dto);
+      await this.routeCache.applyDeparture(stop.id, dto.departureTimestamp);
+      finalizeLocally();
+    } catch {
+      this._finalizing = false;
+      this.operation.set('idle');
+      this.toast.error(
+        'No se pudo guardar la salida',
+        'Sin conexión y el guardado local falló. Intenta otra vez.',
+      );
+    }
   }
 
   /** Avanza a la siguiente parada PENDIENTE (no completada ni omitida). */

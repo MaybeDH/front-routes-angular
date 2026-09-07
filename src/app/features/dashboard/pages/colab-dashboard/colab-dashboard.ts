@@ -176,17 +176,27 @@ export class ColabDashboard {
     const route = this.routeToday();
     if (!route || this.isStartingRoute()) return;
 
-    if (route.status !== 'in_progress') {
-      this.isStartingRoute.set(true);
-      this.#dashboardService.changeRouteStatus(route.id, 'in_progress').subscribe({
-        next: () => {
-          this.isStartingRoute.set(false);
-          this.routeResource.reload();
-        },
-      });
+    if (route.status === 'in_progress') {
+      this.router.navigate(['/route', route.id, 'execute']);
+      return;
     }
 
-    this.router.navigate(['/route', route.id, 'execute']);
+    this.isStartingRoute.set(true);
+    // Navegar recien cuando el arranque quedo guardado (en el servidor o en la
+    // cola). Antes se navegaba siempre, en paralelo al request, asi que un
+    // rechazo del servidor mandaba igual al colaborador a ejecutar una ruta
+    // que nunca habia arrancado.
+    this.#dashboardService.changeRouteStatus(route.id, 'in_progress').subscribe({
+      next: () => {
+        this.isStartingRoute.set(false);
+        this.routeResource.reload();
+        this.router.navigate(['/route', route.id, 'execute']);
+      },
+      error: () => {
+        this.isStartingRoute.set(false);
+        this.#toast.error('No se pudo iniciar la ruta', 'Intenta nuevamente.');
+      },
+    });
   }
 
   onReloadRoute() {

@@ -71,6 +71,15 @@ export class OfflineDbService {
     return this.gateway.getAllByIndex(store, indexName, value);
   }
 
+  /** Lectura y escritura en UNA transaccion. Ver IndexedDbGateway.mutate. */
+  mutate<T, R>(
+    store: string,
+    key: string,
+    apply: (current: T | undefined) => { next: T; result: R } | undefined,
+  ): Promise<R | undefined> {
+    return this.gateway.mutate(store, key, apply);
+  }
+
   delete(store: string, key: string): Promise<void> {
     return this.gateway.delete(store, key);
   }

@@ -4,6 +4,7 @@ import { AccountSummary, PENDING_ACCOUNT_ID, StoredAccount } from '../models/acc
 import { StorageKey } from '../models/enums/storage-key.enum';
 import { NotificationStore } from './notification.store';
 import { AuthOfflineRepository } from '../core/offline/auth-offline.repository';
+import { environment } from '../../environments/environment';
 import { OfflineCachePurgeService } from '../core/offline/offline-cache-purge.service';
 
 @Injectable({ providedIn: 'root' })
@@ -99,7 +100,6 @@ export class AuthStore {
       this._activeAccountId.set(PENDING_ACCOUNT_ID);
     }
     this.persist();
-    this.persistTokenToIDB(tokens.accessToken);
   }
 
   /** Asigna la identidad real a la cuenta activa (consolida la provisional). */
@@ -234,7 +234,7 @@ export class AuthStore {
     localStorage.removeItem(StorageKey.USER);
     localStorage.removeItem(StorageKey.ACTIVE_TENANT_ID);
 
-    this.clearTokenFromIDB();
+    void this.authOfflineRepo.clear();
     void this.cachePurge.purgeUserScoped();
 
     this.notificationStore.reset();
@@ -250,7 +250,7 @@ export class AuthStore {
   private persist(): void {
     const real = this._accounts().filter((a) => a.userId !== PENDING_ACCOUNT_ID);
     // TODO(seguridad): refresh token en localStorage es XSS-readable, migrar a
-    // IndexedDB (paralelo al access token en `persistTokenToIDB`) o a cookie
+    // IndexedDB (junto al access token en `syncIdentityToIDB`) o a cookie
     // httpOnly cuando el back lo soporte. Mantener el access token en IDB
     // pero el refresh acá es un riesgo real ante un XSS.
     localStorage.setItem(StorageKey.ACCOUNTS, JSON.stringify(real));
@@ -262,9 +262,31 @@ export class AuthStore {
       localStorage.removeItem(StorageKey.ACTIVE_ACCOUNT_ID);
     }
     this.syncLegacyKeys();
-    const tenantId = this.activeTenantId();
-    if (tenantId) this.persistTenantToIDB(tenantId);
-    else this.clearTenantFromIDB();
+    this.syncIdentityToIDB();
+  }
+
+  /**
+   * Espeja la identidad activa completa a IndexedDB para el service worker.
+   *
+   * Va entera y en una sola escritura a proposito. Antes el token y el tenant
+   * eran dos registros escritos por caminos distintos: `persist()` actualizaba
+   * el tenant en cada cambio de cuenta, pero el token solo se reescribia al
+   * hacer login. Cambiar de cuenta dejaba entonces el tenant de B con el token
+   * de A, y el worker enviaba trabajo encolado con esa identidad partida. Un
+   * unico registro hace que ese estado no se pueda ni representar.
+   */
+  private syncIdentityToIDB(): void {
+    const acc = this.active();
+    if (!acc || acc.userId === PENDING_ACCOUNT_ID || !acc.accessToken) {
+      void this.authOfflineRepo.clear();
+      return;
+    }
+    void this.authOfflineRepo.save({
+      userId: acc.userId,
+      tenantId: acc.activeTenantId,
+      accessToken: acc.accessToken,
+      apiBaseUrl: environment.baseUrl,
+    });
   }
 
   /** Mantiene las claves antiguas espejando la cuenta activa (compatibilidad). */
@@ -329,21 +351,5 @@ export class AuthStore {
     const stored = localStorage.getItem(StorageKey.ACTIVE_ACCOUNT_ID);
     if (stored && this._accounts().some((a) => a.userId === stored)) return stored;
     return this._accounts().find((a) => a.userId !== PENDING_ACCOUNT_ID)?.userId ?? null;
-  }
-
-  private persistTokenToIDB(token: string): void {
-    void this.authOfflineRepo.saveToken(token);
-  }
-
-  private clearTokenFromIDB(): void {
-    void this.authOfflineRepo.clearToken();
-  }
-
-  private persistTenantToIDB(tenantId: string): void {
-    void this.authOfflineRepo.saveActiveTenant(tenantId);
-  }
-
-  private clearTenantFromIDB(): void {
-    void this.authOfflineRepo.clearActiveTenant();
   }
 }

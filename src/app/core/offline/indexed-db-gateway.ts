@@ -1,4 +1,13 @@
-export type IndexedDbUpgradeCallback = (db: IDBDatabase) => void;
+/**
+ * `tx` is the versionchange transaction. It is the only way to touch DATA
+ * (not just structure) during an upgrade — dropping records left by an older
+ * schema, for instance.
+ */
+export type IndexedDbUpgradeCallback = (
+  db: IDBDatabase,
+  tx: IDBTransaction,
+  oldVersion: number,
+) => void;
 
 /**
  * Generic, framework-free IndexedDB CRUD adapter. One instance = one open
@@ -58,6 +67,52 @@ export class IndexedDbGateway {
     });
   }
 
+  /**
+   * Read-modify-write inside a SINGLE readwrite transaction.
+   *
+   * A `get()` followed by a separate `put()` is two transactions with a gap in
+   * between, and two writers (this tab and the service worker) racing through
+   * that gap both read the same record and both believe they own it. Keeping
+   * both operations on one transaction is what makes an ownership claim
+   * actually exclusive.
+   *
+   * `mutate` returns whatever `apply` returns. Returning `undefined` from
+   * `apply` skips the write and leaves the record untouched.
+   */
+  async mutate<T, R>(
+    store: string,
+    key: string,
+    apply: (current: T | undefined) => { next: T; result: R } | undefined,
+  ): Promise<R | undefined> {
+    await this.ready;
+    return new Promise((resolve, reject) => {
+      const tx = this.db!.transaction(store, 'readwrite');
+      const objectStore = tx.objectStore(store);
+      const readReq = objectStore.get(key);
+
+      readReq.onerror = () => reject(readReq.error);
+      readReq.onsuccess = () => {
+        let decision: { next: T; result: R } | undefined;
+        try {
+          decision = apply(readReq.result as T | undefined);
+        } catch (error) {
+          tx.abort();
+          reject(error);
+          return;
+        }
+
+        if (!decision) {
+          resolve(undefined);
+          return;
+        }
+
+        const writeReq = objectStore.put(decision.next);
+        writeReq.onerror = () => reject(writeReq.error);
+        writeReq.onsuccess = () => resolve(decision.result);
+      };
+    });
+  }
+
   async delete(store: string, key: string): Promise<void> {
     await this.ready;
     return new Promise((resolve, reject) => {
@@ -83,12 +138,30 @@ export class IndexedDbGateway {
       const request = indexedDB.open(this.dbName, this.dbVersion);
 
       request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        this.onUpgrade(db);
+        const target = event.target as IDBOpenDBRequest;
+        this.onUpgrade(target.result, target.transaction!, event.oldVersion);
+      };
+
+      // Another tab still holds a connection on the OLD version, so the upgrade
+      // cannot start. Without this handler the open request never settles and
+      // every awaiting caller hangs forever with no error to react to. The
+      // `versionchange` handler below is the other half: it makes THIS tab let
+      // go when some other tab is the one upgrading.
+      request.onblocked = () => {
+        reject(
+          new Error(
+            `IndexedDB upgrade of "${this.dbName}" to v${this.dbVersion} is blocked by another ` +
+              'open tab. Close the other tabs of this app and reload.',
+          ),
+        );
       };
 
       request.onsuccess = (event) => {
         this.db = (event.target as IDBOpenDBRequest).result;
+        this.db.onversionchange = () => {
+          this.db?.close();
+          this.db = null;
+        };
         resolve();
       };
 

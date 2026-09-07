@@ -3,7 +3,7 @@ import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { RouteExecutionService } from '../../routes/services/route-execution.service';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, Observable } from 'rxjs';
+import { catchError, from, Observable, throwError } from 'rxjs';
 import { DashboardApiService } from './dashboard-api.service';
 import { VisitService } from '../../visits/service/visit.service';
 import { RouteExecutionToday } from '../../routes/models/route-execution/dtos/response/route-execution-today';
@@ -13,6 +13,7 @@ import { RouteTodayCacheService } from '../../../core/services/route-today-cache
 import { withCacheFallback } from '../../../core/offline/cache-fallback';
 import { AuthStore } from '../../../store/auth.store';
 import { RouteStatus } from '../../routes/models/route-execution/enums/route-status.enum';
+import { isOfflineFailure } from '../../../core/offline/offline-failure';
 
 @Injectable({ providedIn: 'root' })
 export class DashboarService {
@@ -60,11 +61,25 @@ export class DashboarService {
     );
   }
 
-  changeRouteStatus(routeExecutionId: string, status: string, startTime?: string) {
-    return this.routeService.changeStatus(routeExecutionId, status as any).pipe(
-      catchError(() => {
-        this.visitQueue.enqueueRouteStatus(routeExecutionId, status, startTime);
-        return EMPTY;
+  /**
+   * Cambia el estado de la ejecucion, con la cola como respaldo SOLO cuando no
+   * se llego al servidor.
+   *
+   * Antes cualquier error caia en la cola y devolvia EMPTY, con dos
+   * consecuencias: un 403 quedaba encolado como si fuera falta de señal y
+   * despues se archivaba como error terminal invisible, y el llamador no
+   * recibia ni valor ni error, asi que su spinner no se apagaba nunca.
+   * Emitir al persistir y propagar el resto arregla las dos.
+   */
+  changeRouteStatus(
+    routeExecutionId: string,
+    status: string,
+    startTime?: string,
+  ): Observable<unknown> {
+    return this.routeService.changeStatus(routeExecutionId, status as RouteStatus).pipe(
+      catchError((error: unknown) => {
+        if (!isOfflineFailure(error)) return throwError(() => error);
+        return from(this.visitQueue.enqueueRouteStatus(routeExecutionId, status, startTime));
       }),
     );
   }
@@ -82,20 +97,18 @@ export class DashboarService {
   // ── Admin: actividad reciente (visitas de hoy) ───────────
   activityFeedResource = rxResource({
     stream: () =>
-      this.dashboardApi
-        .getActivityFeed({
-          limit: 10,
-          fromDate: this.todayString,
-        })
+      this.dashboardApi.getActivityFeed({
+        limit: 10,
+        fromDate: this.todayString,
+      }),
   });
 
   // ── Admin: rutas activas de hoy ──────────────────────────
   routesActiveTodayResource = rxResource({
     stream: () =>
-      this.routeService
-        .findAllRouteExecutions({
-          status: RouteStatus.IN_PROGRESS,
-          scheduledDate: this.todayString,
-        }),
+      this.routeService.findAllRouteExecutions({
+        status: RouteStatus.IN_PROGRESS,
+        scheduledDate: this.todayString,
+      }),
   });
 }
