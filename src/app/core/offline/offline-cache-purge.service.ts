@@ -23,8 +23,13 @@ import { ROUTES_OFFLINE_STORES, OfflineStoreName } from './routes-offline-db.sch
  * - ROUTE_EXECUTIONS / STOPS / VISITS_LOG: el snapshot de ejecucion de
  *   RouteCacheService. Sus claves son ids de ejecucion, que no colisionan entre
  *   usuarios, y borrarlos dejaria sin ruta a un colaborador que este a mitad de
- *   camino sin señal. La cola de envios vive en la base `routes-app` y este
- *   servicio no la toca.
+ *   camino sin señal. Sobrevivir al cambio de cuenta no significa ser legible
+ *   por la cuenta siguiente: el snapshot guarda `ownerUserId` y
+ *   RouteCacheService.getRouteSnapshot() no devuelve nada si el dueño no
+ *   coincide. Asi se conserva el motivo por el que no se borra y se cierra
+ *   igual la lectura cruzada. La cola de envios vive en la base `routes-app` y
+ *   este servicio no la toca: sus items estan sellados con su dueño y esperan
+ *   a que vuelva, en vez de vaciarse bajo otra identidad.
  */
 const USER_SCOPED_STORES: readonly OfflineStoreName[] = [
   ROUTES_OFFLINE_STORES.ROUTE_TODAY,

@@ -5,14 +5,14 @@
 
 self.OFFLINE_DB_SCHEMA = {
   dbName: 'routes-app',
-  dbVersion: 2,
+  // v3: single identity record replacing the old access_token/active_tenant_id pair.
+  dbVersion: 3,
   stores: {
     visitQueue: 'visit-queue',
     authStore: 'auth-store',
   },
   visitQueueStatusIndex: 'status',
-  authKeys: {
-    accessToken: 'access_token',
-    activeTenantId: 'active_tenant_id',
-  },
+  activeIdentityKey: 'active-identity',
+  legacyAuthKeys: ['access_token', 'active_tenant_id'],
+  claimLeaseMs: 60000,
 };

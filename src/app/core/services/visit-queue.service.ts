@@ -4,9 +4,11 @@ import {
   RegisterDepartureDto,
 } from '../../features/routes/models/visit/visit.model';
 import { VisitQueueSyncService } from '../offline/visit-queue-sync.service';
+import { AuthStore } from '../../store/auth.store';
 import type {
   ArrivalQueueItem,
   DepartureQueueItem,
+  QueueItemOwner,
   RouteStatusQueueItem,
 } from '../offline/visit-queue.types';
 
@@ -33,6 +35,7 @@ export type {
 @Injectable({ providedIn: 'root' })
 export class VisitQueueService {
   private readonly sync = inject(VisitQueueSyncService);
+  private readonly auth = inject(AuthStore);
 
   readonly pendingCount = this.sync.pendingCount;
   readonly isSyncing = this.sync.isSyncing;
@@ -42,11 +45,8 @@ export class VisitQueueService {
   /** Encola y envía una visita de llegada */
   enqueueArrival(dto: CreateVisitDto): Promise<void> {
     const item: ArrivalQueueItem = {
-      queueId: crypto.randomUUID(),
+      ...this.newItemBase(),
       type: 'arrival',
-      status: 'pending',
-      retryCount: 0,
-      createdAt: new Date().toISOString(),
       payload: dto,
     };
     return this.sync.enqueue(item);
@@ -55,18 +55,22 @@ export class VisitQueueService {
   /** Encola y envía un registro de salida */
   enqueueDeparture(visitLocalId: string, dto: RegisterDepartureDto): Promise<void> {
     const item: DepartureQueueItem = {
-      queueId: crypto.randomUUID(),
+      ...this.newItemBase(),
       type: 'departure',
-      status: 'pending',
-      retryCount: 0,
-      createdAt: new Date().toISOString(),
       visitLocalId,
       payload: dto,
     };
     return this.sync.enqueue(item);
   }
 
-  /** Encola cambio de status de ejecución de ruta */
+  /**
+   * Encola un cambio de estado de la ejecución de ruta.
+   *
+   * `startTime` sirve para dos cosas distintas según el estado: al ARRANCAR es
+   * el instante que se reporta, y al FINALIZAR es la referencia contra la que
+   * se mide la duración. Un `clientEndTime` en un arranque sería mentira, así
+   * que solo viaja cuando la ruta efectivamente termina.
+   */
   enqueueRouteStatus(
     routeExecutionId: string,
     status: string,
@@ -74,19 +78,20 @@ export class VisitQueueService {
     notes?: string,
   ): Promise<void> {
     const now = new Date();
+    const isCompletion = status !== 'in_progress';
+
     const item: RouteStatusQueueItem = {
-      queueId: crypto.randomUUID(),
+      ...this.newItemBase(),
       type: 'route-status',
-      status: 'pending',
-      retryCount: 0,
-      createdAt: now.toISOString(),
       routeExecutionId,
       payload: {
         status,
-        clientEndTime: now.toISOString(),
-        clientDurationMinutes: startTime
-          ? Math.round((now.getTime() - new Date(startTime).getTime()) / 60000)
-          : undefined,
+        clientStartTime: isCompletion ? startTime : now.toISOString(),
+        clientEndTime: isCompletion ? now.toISOString() : undefined,
+        clientDurationMinutes:
+          isCompletion && startTime
+            ? Math.round((now.getTime() - new Date(startTime).getTime()) / 60000)
+            : undefined,
         notes,
       },
     };
@@ -97,7 +102,39 @@ export class VisitQueueService {
     return this.sync.flush();
   }
 
+  /** Espera a que termine el vaciado en curso (si lo hay). */
+  settled(): Promise<void> {
+    return this.sync.settled();
+  }
+
+  /** ¿Queda trabajo sin sincronizar de esta ejecución? */
+  hasUnsyncedWorkFor(executionId: string): Promise<boolean> {
+    return this.sync.hasUnsyncedWorkFor(executionId);
+  }
+
   retryFailed(): Promise<void> {
     return this.sync.retryFailed();
+  }
+
+  /**
+   * Sella cada ítem con la identidad que lo creó. Se resuelve acá, en el punto
+   * de encolado, y no al enviar: entre una cosa y la otra el usuario puede
+   * haber cambiado de cuenta o de tenant, y el trabajo pertenece a quien lo
+   * hizo, no a quien esté logueado cuando vuelva la señal.
+   */
+  private newItemBase(): QueueItemOwner & {
+    queueId: string;
+    status: 'pending';
+    retryCount: number;
+    createdAt: string;
+  } {
+    return {
+      queueId: crypto.randomUUID(),
+      status: 'pending',
+      retryCount: 0,
+      createdAt: new Date().toISOString(),
+      userId: this.auth.activeAccountId() ?? '',
+      tenantId: this.auth.activeTenantId(),
+    };
   }
 }
