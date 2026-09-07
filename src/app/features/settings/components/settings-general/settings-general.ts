@@ -64,7 +64,8 @@ export class SettingsGeneral {
   });
 
   updateRadius(value: number): void {
-    this.settings.update((s) => (s ? { ...s, validationRadiusMeters: value } : s));
+    const radius = Math.max(10, Math.min(100, Math.trunc(value || 0)));
+    this.settings.update((s) => (s ? { ...s, validationRadiusMeters: radius } : s));
     this.isDirty.set(true);
   }
 
@@ -105,8 +106,8 @@ export class SettingsGeneral {
   }
 
   get radiusCircleSize(): number {
-    const r = this.settings()?.validationRadiusMeters ?? 50;
-    return 40 + ((r - 10) / 190) * 100;
+    const r = Math.max(10, Math.min(100, this.settings()?.validationRadiusMeters ?? 50));
+    return 40 + ((r - 10) / 90) * 100;
   }
   readonly visitMinutePresets = [2, 3, 5];
 

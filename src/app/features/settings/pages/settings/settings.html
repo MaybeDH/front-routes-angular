@@ -2,10 +2,29 @@
   <div class="flex flex-col h-full">
     <!-- Page Header -->
     <div class="mb-6">
-      <h1 class="text-2xl font-bold rt-text-primary">Configuración</h1>
-      <p class="text-sm rt-text-muted mt-1">
-        Administra las preferencias operativas y parámetros de rutas.
-      </p>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold rt-text-primary">Configuración</h1>
+          <p class="text-sm rt-text-muted mt-1">
+            Administra las preferencias operativas y parámetros de rutas.
+          </p>
+        </div>
+        @if (!pwaInstallService.isInstalled() && pwaInstallService.canInstall()) {
+          <div class="pt-3">
+            <button
+            type="button"
+            rt-button
+            variant="secondary"
+            size="md"
+            (click)="pwaInstallService.install()"
+          >
+            <lucide-angular [img]="Download" [size]="16" />
+            Instalar aplicación
+          </button>
+          </div>
+          
+        }
+      </div>
     </div>
 
     <!-- ── Mobile: Tab pills horizontal scroll ── -->

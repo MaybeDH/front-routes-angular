@@ -126,7 +126,7 @@ export class ColabDashboard {
             contactPhone: s.waypoint.contactPhone ?? '',
             address: s.waypoint.address ?? '',
             zone: s.waypoint.zone ?? '',
-            visitFrequency: 'weekly' as any,
+            visitFrequency: (s.waypoint.visitFrequency ?? '') as any,
             status: 'active',
             notes: '',
             location: { type: 'Point', coordinates },

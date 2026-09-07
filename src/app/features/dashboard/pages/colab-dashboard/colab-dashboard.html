@@ -213,7 +213,7 @@
     <!-- Vista Mapa -->
     @if (collaboratorView() === 'map') {
       <rt-card>
-        <div class="relative h-96 overflow-hidden rounded-xl">
+        <div class="relative h-96 overflow-hidden rounded-xl z-0">
           @if (adaptedStops().length === 0) {
             <div class="h-full flex items-center justify-center">
               <p class="text-xs rt-text-muted">Sin paradas disponibles</p>

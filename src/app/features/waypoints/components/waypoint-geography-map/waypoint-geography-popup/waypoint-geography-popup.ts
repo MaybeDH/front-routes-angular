@@ -14,6 +14,13 @@ import {
 
 import { Waypoint } from '../../../../../models/waypoint/waypoint.model';
 
+const FREQUENCY_LABEL: Record<string, string> = {
+  daily: 'Diaria',
+  weekly: 'Semanal',
+  biweekly: 'Quincenal',
+  monthly: 'Mensual',
+};
+
 @Component({
   selector: 'app-waypoint-geography-popup',
   imports: [LucideAngularModule],
@@ -39,14 +46,25 @@ export class WaypointGeographyPopup {
   showOptions = false;
 
   protected frequencyLabel(frequency: Waypoint['visitFrequency']): string {
-    // Reemplaza este cuerpo por la implementación
-    // de frequencyLabel que ya utilizabas.
-    return '';
+    if (!frequency) return '';
+    return FREQUENCY_LABEL[frequency] ?? frequency;
   }
 
   protected lastVisitLabel(lastVisitAt: Waypoint['lastVisitAt']): string {
-    // Reemplaza este cuerpo por la implementación
-    // de lastVisitLabel que ya utilizabas.
-    return '';
+    if (!lastVisitAt) return 'Sin visitas aún';
+
+    const date = new Date(lastVisitAt);
+    const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+
+    if (days <= 0) return 'Hoy';
+    if (days === 1) return 'Ayer';
+    if (days < 7) return `Hace ${days} días`;
+    if (days < 30) return `Hace ${Math.floor(days / 7)} sem`;
+
+    return date.toLocaleDateString('es-BO', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
   }
 }

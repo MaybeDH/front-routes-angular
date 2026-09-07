@@ -14,6 +14,8 @@
         </label>
         <input
           type="number"
+          min="10"
+          max="100"
           class="w-full"
           [value]="settings()?.validationRadiusMeters"
           (input)="updateRadius(+$any($event.target).value)"
@@ -22,7 +24,7 @@
         <input
           type="range"
           min="10"
-          max="200"
+          max="100"
           [value]="settings()?.validationRadiusMeters"
           (input)="updateRadius(+$any($event.target).value)"
           class="mt-4 w-full accent-rt-accent-400 cursor-pointer"

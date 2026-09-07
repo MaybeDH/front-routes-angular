@@ -27,6 +27,13 @@ import {
 } from '../../../../core/constants/map.constants';
 import { RouteStop } from '../../../../models/route/route.model';
 
+const FREQUENCY_LABEL: Record<string, string> = {
+  daily: 'Diaria',
+  weekly: 'Semanal',
+  biweekly: 'Quincenal',
+  monthly: 'Mensual',
+};
+
 // TODO: refactorizar input `stops` para usar MapStop[] en lugar de RouteStop[]
 //       RouteStop es un tipo de dominio de ejecución; el mapa solo necesita coords + datos visuales.
 //       Ver: map-stop.model.ts (pendiente de crear)
@@ -307,7 +314,8 @@ export class RouteMap {
   private buildPopupContent(stop: RouteStop): string {
     const address = stop.waypoint.address || '';
     const zone = stop.waypoint.zone || '';
-    const freq = stop.waypoint.visitFrequency || '';
+    const frequency = stop.waypoint.visitFrequency || '';
+    const freq = FREQUENCY_LABEL[frequency] ?? frequency;
     const sep = zone && freq ? ' · ' : '';
 
     return `

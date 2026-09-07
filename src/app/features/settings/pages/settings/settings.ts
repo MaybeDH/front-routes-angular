@@ -11,11 +11,13 @@ import {
   PackageOpen,
   Check,
   ShieldUser,
+  Download,
 } from 'lucide-angular';
 import { SettingsTenant } from '../../components/settings-tenant/settings-tenant';
 import { Profile } from '../../components/profile/profile';
 import { SettingsGeneral } from '../../components/settings-general/settings-general';
 import { AuthStore } from '../../../../store/auth.store';
+import { PwaInstallService } from '../../../../core/services/pwa-install.service';
 
 type SettingsTab = 'perfil' | 'general' | 'workspace' | 'notificaciones';
 
@@ -32,8 +34,10 @@ export interface TabItem {
 })
 export default class Settings {
   private readonly authStore = inject(AuthStore);
+  protected readonly pwaInstallService: PwaInstallService = inject(PwaInstallService);
 
   protected readonly PackageOpen = PackageOpen;
+  protected readonly Download = Download;
   protected readonly Save = Save;
   protected readonly Check = Check;
   protected readonly isAdmin = computed(() => this.authStore.isAdmin());

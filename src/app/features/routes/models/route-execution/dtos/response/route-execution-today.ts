@@ -35,6 +35,7 @@ export interface RouteStop {
     name: string;
     address: string | null;
     zone: string | null;
+    visitFrequency?: string | null;
     contactName: string | null;
     contactPhone: string | null;
     location: { lat: number; lng: number } | null;
