@@ -24,19 +24,32 @@ export class ReportsApiService {
       .pipe(map((response) => response.data));
   }
 
-  getDocument(
-    reportId: string,
-    filters: Record<string, string>,
-  ): Observable<ReportDocument> {
+  /**
+   * Route runs for the execution picker. Labelled by the backend so the option
+   * text carries the same Spanish dates the report itself prints.
+   */
+  getExecutionOptions(filters: Record<string, string>): Observable<{ id: string; name: string }[]> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) {
       if (value) params = params.set(key, value);
     }
 
     return this.http
-      .get<
-        ApiSuccessResponse<ReportDocument>
-      >(`${baseUrl}/document/${reportId}`, {
+      .get<ApiSuccessResponse<{ id: string; name: string }[]>>(`${baseUrl}/executions`, {
+        params,
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((response) => response.data));
+  }
+
+  getDocument(reportId: string, filters: Record<string, string>): Observable<ReportDocument> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params = params.set(key, value);
+    }
+
+    return this.http
+      .get<ApiSuccessResponse<ReportDocument>>(`${baseUrl}/document/${reportId}`, {
         params,
         context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
       })

@@ -39,17 +39,13 @@ export interface ReportDocument {
 }
 
 export type ReportFilterKey =
-  | 'startDate'
-  | 'endDate'
-  | 'collaboratorId'
-  | 'templateId'
-  | 'waypointId';
+  'startDate' | 'endDate' | 'collaboratorId' | 'templateId' | 'waypointId' | 'executionId';
 
 export interface ReportFilterSpec {
   key: ReportFilterKey;
   label: string;
   type: 'date' | 'select';
-  optionsSource?: 'collaborators' | 'templates' | 'waypoints';
+  optionsSource?: 'collaborators' | 'templates' | 'waypoints' | 'executions';
 }
 
 export interface ReportCatalogEntry {
@@ -66,6 +62,12 @@ export interface ReportCatalogEntry {
    * the user discover the limit through a 400.
    */
   maxRangeDays?: number;
+  /**
+   * Locks the page to `defaultOrientation`. Set on reports whose layout is a
+   * fixed form rather than a flowing table: turning one sideways splits every
+   * page in two instead of widening it, so the preview hides the switch.
+   */
+  fixedOrientation?: boolean;
 }
 
 export interface HydrateOptions {
@@ -74,11 +76,7 @@ export interface HydrateOptions {
 }
 
 /** Replaces page placeholders inside a cloned footer subtree. */
-const replacePageTokens = (
-  node: unknown,
-  currentPage: number,
-  pageCount: number,
-): unknown => {
+const replacePageTokens = (node: unknown, currentPage: number, pageCount: number): unknown => {
   if (typeof node === 'string') {
     return node
       .split(PAGE_TOKEN.current)

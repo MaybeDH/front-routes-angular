@@ -92,10 +92,10 @@ export default class ReportPreview {
   }
 
   protected optionsFor(source: string | undefined): SelectOption[] {
-    if (source === 'collaborators')
-      return this.store.collaborators();
+    if (source === 'collaborators') return this.store.collaborators();
     if (source === 'templates') return this.store.templates();
     if (source === 'waypoints') return this.store.waypointOptions();
+    if (source === 'executions') return this.store.executionOptions();
     return [];
   }
 

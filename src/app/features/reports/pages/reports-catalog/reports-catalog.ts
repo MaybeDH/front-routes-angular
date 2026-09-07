@@ -3,9 +3,13 @@ import { RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
   BarChart3,
+  ClipboardList,
   FileText,
   LucideAngularModule,
+  ListOrdered,
   MapPinHouse,
+  Route,
+  UserRound,
 } from 'lucide-angular';
 import type { LucideIconData } from 'lucide-angular/src/icons';
 import { RtCard } from '../../../../shared/components/rt-card/rt-card';
@@ -16,6 +20,10 @@ import { ReportsApiService } from '../../services/reports-api.service';
 const ICONS: Record<string, LucideIconData> = {
   chart: BarChart3,
   map: MapPinHouse,
+  clipboard: ClipboardList,
+  route: Route,
+  user: UserRound,
+  timeline: ListOrdered,
 };
 
 @Component({

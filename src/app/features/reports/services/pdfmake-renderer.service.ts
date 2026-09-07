@@ -4,6 +4,7 @@ import {
   HydrateOptions,
   ReportDocument,
 } from '../models/report-document';
+import { REPORT_TABLE_LAYOUTS } from '../models/report-table-layouts';
 
 /**
  * Minimal shape of the pdfmake browser build (0.2.x).
@@ -19,7 +20,10 @@ interface PdfMakeStatic {
     string,
     { normal: string; bold: string; italics: string; bolditalics: string }
   >;
-  createPdf(documentDefinition: unknown): {
+  createPdf(
+    documentDefinition: unknown,
+    tableLayouts?: Record<string, unknown>,
+  ): {
     getBlob(cb: (blob: Blob) => void): void;
     download(defaultFileName: string, cb?: () => void): void;
   };
@@ -75,7 +79,7 @@ export class PdfmakeRendererService {
     const pdfMake = await this.load();
     const definition = hydrate(document, options);
     return new Promise<Blob>((resolve) => {
-      pdfMake.createPdf(definition).getBlob(resolve);
+      pdfMake.createPdf(definition, REPORT_TABLE_LAYOUTS).getBlob(resolve);
     });
   }
 
@@ -88,7 +92,7 @@ export class PdfmakeRendererService {
     const definition = hydrate(document, options);
     return new Promise<void>((resolve) => {
       pdfMake
-        .createPdf(definition)
+        .createPdf(definition, REPORT_TABLE_LAYOUTS)
         .download(`${filename ?? document.filename}.pdf`, resolve);
     });
   }

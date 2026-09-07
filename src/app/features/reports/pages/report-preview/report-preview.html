@@ -119,6 +119,8 @@
           </div>
         </div>
 
+        <!-- Los formatos con grilla fija se rompen al rotarlos, así que ni ofrecemos la opción -->
+        @if (!store.orientationLocked()) {
         <div class="rounded-lg border rt-border-light rt-bg-surface-secondary p-4">
           <p class="font-semibold">Orientación</p>
           <div class="mt-3 flex gap-2" role="group" aria-label="Orientación de la página">
@@ -136,6 +138,7 @@
             }
           </div>
         </div>
+        }
       </aside>
 
       <!-- Vista previa -->

@@ -1,12 +1,4 @@
-import {
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  Injectable,
-  signal,
-  untracked,
-} from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { map } from 'rxjs';
@@ -113,12 +105,16 @@ export class ReportPreviewStore {
       .map((section) => section.key)
       .filter((key) => !this.excludedSections().includes(key)),
   );
-  readonly orientation = computed<ReportOrientation>(
-    () =>
-      this.orientationOverride() ??
-      this.document()?.pageOrientation ??
-      'landscape',
-  );
+  /**
+   * A report built as a fixed form owns its orientation: rotating it splits every
+   * page in two instead of widening it, so the switch is hidden and ignored.
+   */
+  readonly orientationLocked = computed(() => !!this.entry()?.fixedOrientation);
+  readonly orientation = computed<ReportOrientation>(() => {
+    const entry = this.entry();
+    if (entry?.fixedOrientation) return entry.defaultOrientation;
+    return this.orientationOverride() ?? this.document()?.pageOrientation ?? 'landscape';
+  });
   readonly activeFilterCount = computed(
     () =>
       Object.entries(this.filterValues()).filter(
@@ -132,12 +128,8 @@ export class ReportPreviewStore {
    * selectable. The clamp in `setFilter` still runs — these only stop the user
    * from aiming at a date that would be corrected anyway.
    */
-  readonly startDateMax = computed(
-    () => this.filterValues()['endDate'] || undefined,
-  );
-  readonly endDateMin = computed(
-    () => this.filterValues()['startDate'] || undefined,
-  );
+  readonly startDateMax = computed(() => this.filterValues()['endDate'] || undefined);
+  readonly endDateMin = computed(() => this.filterValues()['startDate'] || undefined);
   readonly endDateMax = computed(() => {
     const start = this.filterValues()['startDate'];
     const max = this.maxRangeDays();
@@ -147,40 +139,52 @@ export class ReportPreviewStore {
 
   readonly collaboratorsResource = rxResource<SelectOption[], void>({
     stream: () =>
-      this.users
-        .getMembers()
-        .pipe(
-          map((items) =>
-            items.map((item) => ({
-              id: item.userTenantId,
-              name: item.fullName,
-            })),
-          ),
+      this.users.getMembers().pipe(
+        map((items) =>
+          items.map((item) => ({
+            id: item.userTenantId,
+            name: item.fullName,
+          })),
         ),
+      ),
   });
   readonly templatesResource = rxResource<SelectOption[], void>({
     stream: () =>
       this.templateService
         .findAllRouteTemplatesLite()
-        .pipe(
-          map((response) =>
-            response.data.map((item) => ({ id: item.id, name: item.name })),
-          ),
-        ),
+        .pipe(map((response) => response.data.map((item) => ({ id: item.id, name: item.name })))),
   });
   readonly waypointsResource = rxResource<SelectOption[], void>({
     stream: () =>
       this.waypointService
         .getAll()
-        .pipe(
-          map((response) =>
-            response.data.map((item) => ({ id: item.id, name: item.name })),
-          ),
-        ),
+        .pipe(map((response) => response.data.map((item) => ({ id: item.id, name: item.name })))),
+  });
+
+  /**
+   * The only option list that follows the filters, and the only one gated on the
+   * report needing it: a tenant piles up route runs far faster than clients or
+   * collaborators, so an unfiltered select stops being usable within a month —
+   * and every other report would pay for a request it never reads.
+   */
+  readonly executionsResource = rxResource({
+    params: () => {
+      const usesExecutions = this.entry()?.filters.some(
+        (filter) => filter.optionsSource === 'executions',
+      );
+      if (!usesExecutions) return undefined;
+      const values = this.filterValues();
+      return {
+        startDate: values['startDate'] ?? '',
+        endDate: values['endDate'] ?? '',
+      };
+    },
+    stream: ({ params }) => this.api.getExecutionOptions(params),
   });
 
   /** Option lists a failing lookup must not be able to crash the screen with. */
   readonly collaborators = resourceList(this.collaboratorsResource);
+  readonly executionOptions = resourceList(this.executionsResource);
   readonly templates = resourceList(this.templatesResource);
   readonly waypointOptions = resourceList(this.waypointsResource);
 
@@ -225,17 +229,13 @@ export class ReportPreviewStore {
     // update callback, which must remain a pure computation.
     const next = { ...this.filterValues(), [key]: value };
     this.filterValues.set(
-      key === 'startDate' || key === 'endDate'
-        ? this.clampRange(next, key)
-        : next,
+      key === 'startDate' || key === 'endDate' ? this.clampRange(next, key) : next,
     );
   }
 
   toggleSection(key: string): void {
     this.excludedSections.update((current) =>
-      current.includes(key)
-        ? current.filter((item) => item !== key)
-        : [...current, key],
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
     );
   }
 
@@ -260,10 +260,7 @@ export class ReportPreviewStore {
         includeSections: this.includedSections(),
         orientation: this.orientation(),
       });
-      this.toast.success(
-        'Reporte descargado',
-        'El PDF es exactamente el que estabas viendo.',
-      );
+      this.toast.success('Reporte descargado', 'El PDF es exactamente el que estabas viendo.');
     } catch {
       this.toast.error('No se pudo generar el PDF', 'Intentá nuevamente.');
     } finally {
@@ -358,15 +355,11 @@ export class ReportPreviewStore {
     }
     // Incoming query params come from another screen and are not trusted to
     // respect this report's limit.
-    return values['startDate'] && values['endDate']
-      ? this.clampRange(values, 'startDate')
-      : values;
+    return values['startDate'] && values['endDate'] ? this.clampRange(values, 'startDate') : values;
   }
 
   private today(): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(
-      new Date(),
-    );
+    return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
   }
 
   private firstDayOfMonth(): string {
@@ -382,8 +375,8 @@ export class ReportPreviewStore {
   }
 
   private backendMessage(): string | null {
-    const body = (this.documentResource.error() as HttpErrorResponse | undefined)
-      ?.error as { message?: string } | undefined;
+    const body = (this.documentResource.error() as HttpErrorResponse | undefined)?.error as
+      { message?: string } | undefined;
     return body?.message ?? null;
   }
 }
