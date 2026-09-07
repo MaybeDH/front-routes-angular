@@ -155,7 +155,7 @@
                 <span>Llegada</span>
               </div>
               <span class="text-xs font-semibold">{{
-                data.timeline.arrivalTimestamp | date: 'dd/MM/yy, h:mm a'
+                data.timeline.arrivalTimestamp | date: 'dd/MM/yy, h:mm:ss a'
               }}</span>
             </div>
 
@@ -166,7 +166,7 @@
                   <span>Salida</span>
                 </div>
                 <span class="text-xs font-semibold">{{
-                  data.timeline.departureTimestamp | date: 'dd/MM/yy, h:mm a'
+                  data.timeline.departureTimestamp | date: 'dd/MM/yy, h:mm:ss a'
                 }}</span>
               </div>
             }
@@ -177,7 +177,7 @@
                 <span>Duración</span>
               </div>
               @if (durationMinutes() !== null) {
-                <span class="text-xs font-semibold">{{ durationMinutes() }} min</span>
+                <span class="text-xs font-semibold">{{ durationMinutes() }}</span>
               } @else {
                 <span class="text-xs font-semibold rt-text-muted">En curso</span>
               }

@@ -59,7 +59,7 @@
             <span
               class="block w-full rounded-t bg-neutral-500 transition-colors group-hover:bg-neutral-700 dark:bg-neutral-400 dark:group-hover:bg-neutral-200"
               [class.bg-neutral-900]="selectedDate() === day.date"
-              [class.]="selectedDate() === day.date"
+              [class.dark:bg-neutral-50]="selectedDate() === day.date"
               [style.height.px]="barHeight(day)"
             ></span>
           </button>

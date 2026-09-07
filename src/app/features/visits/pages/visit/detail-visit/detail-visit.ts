@@ -39,7 +39,15 @@ interface ValidationCheck {
 
 @Component({
   selector: 'app-detail-visit',
-  imports: [DatePipe, NgClass, LucideAngularModule, RtButton, VisitAuditMap, RtSkeleton, DistancePipe],
+  imports: [
+    DatePipe,
+    NgClass,
+    LucideAngularModule,
+    RtButton,
+    VisitAuditMap,
+    RtSkeleton,
+    DistancePipe,
+  ],
   templateUrl: './detail-visit.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col flex-1 min-h-0 overflow-y-auto' },
@@ -89,7 +97,19 @@ export default class DetailVisit {
     if (!data?.timeline?.arrivalTimestamp || !data?.timeline?.departureTimestamp) return null;
     const arrival = new Date(data.timeline.arrivalTimestamp).getTime();
     const departure = new Date(data.timeline.departureTimestamp).getTime();
-    return Math.round((departure - arrival) / 60000);
+    const totalSeconds = Math.max(0, Math.floor((departure - arrival) / 1000));
+
+    if (totalSeconds < 60) {
+      return `${totalSeconds} segundo${totalSeconds === 1 ? '' : 's'}`;
+    }
+
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const minuteText = `${minutes} minuto${minutes === 1 ? '' : 's'}`;
+
+    return seconds === 0
+      ? minuteText
+      : `${minuteText} y ${seconds} segundo${seconds === 1 ? '' : 's'}`;
   });
 
   protected readonly validationChecks = computed<ValidationCheck[]>(() => {
