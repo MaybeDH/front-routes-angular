@@ -6,4 +6,5 @@ export const environment = {
   defaultMapZoom: 13,
   validationRadiusMeters: 100,
   syncIntervalMs: 30000, // 30 segundos
+  version: '1.0.0', // version del frontend, para mostrar en el footer
 };
