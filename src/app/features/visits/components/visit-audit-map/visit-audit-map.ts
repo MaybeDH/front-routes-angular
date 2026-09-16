@@ -7,8 +7,16 @@ import {
   input,
   signal,
 } from '@angular/core';
-import * as L from 'leaflet';
 import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
+import {
+  MapAreaHandle,
+  MapLineHandle,
+  MapMarkerHandle,
+  MapPopupHandle,
+  MapProvider,
+  MarkerIcon,
+  Unsubscribe,
+} from '../../../../shared/components/maps/map-provider/map-provider';
 import { AuditMap } from '../../models/request/audit-map';
 import { CheckCircle, LucideAngularModule, Ruler, XCircle } from 'lucide-angular';
 import { NgClass } from '@angular/common';
@@ -31,12 +39,13 @@ export class VisitAuditMap {
 
   readonly auditData = input.required<AuditMap>();
 
-  private map: L.Map | null = null;
-  private clientMarker: L.Marker | null = null;
-  private collabMarker: L.Marker | null = null;
-  private radiusCircle: L.Circle | null = null;
-  private polyline: L.Polyline | null = null;
-  private distancePopup: L.Popup | null = null;
+  private map: MapProvider | null = null;
+  private clientMarker: MapMarkerHandle | null = null;
+  private collabMarker: MapMarkerHandle | null = null;
+  private radiusArea: MapAreaHandle | null = null;
+  private line: MapLineHandle | null = null;
+  private distancePopup: MapPopupHandle | null = null;
+  private distancePopupClosed: Unsubscribe | null = null;
 
   //#region MEMBER RESOURCE
 
@@ -59,8 +68,8 @@ export class VisitAuditMap {
   protected togglePopup(): void {
     const next = !this.popupVisible();
     this.popupVisible.set(next);
-    if (!this.map || !this.distancePopup) return;
-    next ? this.distancePopup.openOn(this.map) : this.distancePopup.close();
+    if (!this.distancePopup) return;
+    next ? this.distancePopup.open() : this.distancePopup.close();
   }
 
   constructor() {
@@ -71,7 +80,7 @@ export class VisitAuditMap {
     });
   }
 
-  onMapReady(map: L.Map): void {
+  onMapReady(map: MapProvider): void {
     this.map = map;
     const data = this.auditData();
     if (data) {
@@ -80,24 +89,29 @@ export class VisitAuditMap {
   }
 
   private renderMarkers(data: AuditMap): void {
-    if (!this.map) return;
+    const map = this.map;
+    if (!map) return;
 
     this.clientMarker?.remove();
     this.collabMarker?.remove();
-    this.radiusCircle?.remove();
-    this.polyline?.remove();
+    this.radiusArea?.remove();
+    this.line?.remove();
+    this.distancePopupClosed?.();
     this.distancePopup?.remove();
 
-    const clientLat = data.geoData.clientOfficialLocation.lat;
-    const clientLng = data.geoData.clientOfficialLocation.lng;
-    const collabLat = data.geoData.collaboratorActualLocation.lat;
-    const collabLng = data.geoData.collaboratorActualLocation.lng;
+    const client = {
+      lat: data.geoData.clientOfficialLocation.lat,
+      lng: data.geoData.clientOfficialLocation.lng,
+    };
+    const collab = {
+      lat: data.geoData.collaboratorActualLocation.lat,
+      lng: data.geoData.collaboratorActualLocation.lng,
+    };
     const radius = data.geoData.tenantValidationRadiusMeters;
 
-    const clientIcon = L.divIcon({
-      className: '',
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
+    const clientIcon: MarkerIcon = {
+      size: [32, 32],
+      anchor: [16, 16],
       html: `<div style="
         width:32px;height:32px;border-radius:50%;
         background:rgba(59,130,246,0.2);border:2px solid #3b82f6;
@@ -105,13 +119,12 @@ export class VisitAuditMap {
         box-shadow:0 2px 8px rgba(0,0,0,0.3);">
         <div style="width:10px;height:10px;border-radius:50%;background:#3b82f6;"></div>
       </div>`,
-    });
+    };
 
     const collabColor = data.isWithinRadius ? '#22c55e' : '#ef4444';
-    const collabIcon = L.divIcon({
-      className: '',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+    const collabIcon: MarkerIcon = {
+      size: [28, 28],
+      anchor: [14, 14],
       html: `<div style="
         width:28px;height:28px;border-radius:50%;
         background:rgba(${data.isWithinRadius ? '34,197,94' : '239,68,68'},0.2);
@@ -122,63 +135,46 @@ export class VisitAuditMap {
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
         </svg>
       </div>`,
+    };
+
+    this.clientMarker = map.addMarker(client, { icon: clientIcon });
+    this.clientMarker.attachPopup({
+      html: `<b>Ubicación del cliente</b><br>${data.waypoint.name ?? ''}${data.waypoint.address ? '<br>' + data.waypoint.address : ''}`,
     });
 
-    this.clientMarker = L.marker([clientLat, clientLng], { icon: clientIcon })
-      .addTo(this.map)
-      .bindPopup(
-        `<b>Ubicación del cliente</b><br>${data.waypoint.name ?? ''}${data.waypoint.address ? '<br>' + data.waypoint.address : ''}`,
-      );
+    this.collabMarker = map.addMarker(collab, { icon: collabIcon });
+    this.collabMarker.attachPopup({
+      html: `<b>Ubicación del colaborador</b>${data.collaborator.name ? '<br>' + data.collaborator.name : ''}<br>Distancia: ${data.distanceCalculatedMeters.toFixed(1)} m`,
+    });
 
-    this.collabMarker = L.marker([collabLat, collabLng], { icon: collabIcon })
-      .addTo(this.map)
-      .bindPopup(
-        `<b>Ubicación del colaborador</b>${data.collaborator.name ? '<br>' + data.collaborator.name : ''}<br>Distancia: ${data.distanceCalculatedMeters.toFixed(1)} m`,
-      );
-
-    this.radiusCircle = L.circle([clientLat, clientLng], {
-      radius,
+    this.radiusArea = map.addRadiusArea(client, radius, {
       color: '#3b82f6',
       fillColor: '#3b82f6',
       fillOpacity: 0.08,
       weight: 2,
       dashArray: '6 4',
-    }).addTo(this.map);
-
-    this.polyline = L.polyline(
-      [
-        [clientLat, clientLng],
-        [collabLat, collabLng],
-      ],
-      {
-        color: '#94a3b8',
-        weight: 2,
-        dashArray: '6 4',
-      },
-    ).addTo(this.map);
-
-    const midLat = (clientLat + collabLat) / 2;
-    const midLng = (clientLng + collabLng) / 2;
-
-    this.distancePopup = L.popup({
-      className: 'audit-distance-popup',
-      closeOnClick: true,
-    })
-      .setLatLng([midLat, midLng])
-      .setContent(
-        `<div style="text-align:center;font-size:12px;font-weight:600;padding:2px 6px;">${data.distanceCalculatedMeters.toFixed(1)} m</div>`,
-      )
-      .openOn(this.map);
-    this.map.on('popupclose', (e) => {
-      if (e.popup === this.distancePopup) {
-        this.popupVisible.set(false);
-      }
     });
 
-    const bounds = L.latLngBounds([
-      [clientLat, clientLng],
-      [collabLat, collabLng],
-    ]);
-    this.map.fitBounds(bounds.pad(0.5));
+    this.line = map.addLine([client, collab], {
+      color: '#94a3b8',
+      weight: 2,
+      dashArray: '6 4',
+    });
+
+    const midpoint = {
+      lat: (client.lat + collab.lat) / 2,
+      lng: (client.lng + collab.lng) / 2,
+    };
+
+    this.distancePopup = map.openPopup(
+      midpoint,
+      {
+        html: `<div style="text-align:center;font-size:12px;font-weight:600;padding:2px 6px;">${data.distanceCalculatedMeters.toFixed(1)} m</div>`,
+      },
+      { className: 'audit-distance-popup', closeOnClick: true },
+    );
+    this.distancePopupClosed = this.distancePopup.onClose(() => this.popupVisible.set(false));
+
+    map.fitToPoints([client, collab], { expandRatio: 0.5 });
   }
 }

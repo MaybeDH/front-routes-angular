@@ -4,28 +4,34 @@ import {
   ElementRef,
   OnDestroy,
   afterNextRender,
+  inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
-import type * as L from 'leaflet';
-
-export interface MapOptions {
-  center?: L.LatLngExpression;
-  zoom?: number;
-}
+import { LeafletMapProvider } from '../map-provider/leaflet-map-provider';
+import { MapProvider, MapViewOptions } from '../map-provider/map-provider';
 
 /**
  * Componente primitivo de mapa.
  *
- * Responsabilidad única: inicializar Leaflet en el DOM y emitir la instancia
- * `L.Map` al padre vía `mapReady`. Toda la lógica de negocio (markers,
- * polylines, popups) vive en el componente consumidor.
+ * Responsabilidad única: montar un `MapProvider` sobre el DOM y entregarlo al
+ * padre vía `ready`. Toda la lógica de negocio (markers, polylines, popups)
+ * vive en el componente consumidor.
  *
- * Leaflet se importa dinámicamente dentro de `afterNextRender` para garantizar:
- *  - Que el DOM existe antes de que Leaflet toque el elemento.
- *  - Que el bundle de Leaflet quede en el chunk lazy del componente cuando el
- *    padre lo carga con `@defer`.
+ * ── QUÉ PROVEEDOR USA ──────────────────────────────────────────────────────
+ * Por defecto, Leaflet. Una pantalla puede usar otro sin tocar este archivo,
+ * declarándolo en sus propios `providers`:
+ *
+ * ```ts
+ * @Component({
+ *   providers: [{ provide: MapProvider, useClass: MapLibreMapProvider }],
+ * })
+ * ```
+ *
+ * Como la resolución sube por el injector de elementos, cada pantalla elige su
+ * proveedor de forma independiente y pueden convivir distintos durante la
+ * migración.
  */
 @Component({
   selector: 'app-map-container',
@@ -34,66 +40,57 @@ export interface MapOptions {
   template: `<div #mapEl style="height:100%;width:100%"></div>`,
 })
 export class MapContainer implements OnDestroy {
-  readonly options = input<MapOptions>({});
-  readonly mapReady = output<L.Map>();
+  readonly options = input<MapViewOptions>({});
+
+  /** Mapa listo, expuesto a través del puerto. */
+  readonly ready = output<MapProvider>();
 
   // ── Estado interno ─────────────────────────────────────────────────────────
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
-  private map: L.Map | null = null;
+
+  /**
+   * Proveedor de la pantalla, o Leaflet como default de la aplicación.
+   *
+   * Es el ÚNICO punto del código compartido que nombra una librería concreta.
+   * Para cambiar el default de toda la app se cambia esta línea; para cambiarlo
+   * en una sola pantalla, esa pantalla declara `MapProvider` en sus `providers`.
+   */
+  private readonly provider = inject(MapProvider, { optional: true }) ?? new LeafletMapProvider();
   private resizeObserver?: ResizeObserver;
+  private destroyed = false;
 
   // ── Ciclo de vida ──────────────────────────────────────────────────────────
 
   constructor() {
     afterNextRender(async () => {
-      // Importación dinámica: Leaflet solo se descarga cuando el componente
-      // es realmente necesario (especialmente útil con @defer en el padre).
-      const leafletModule = await import('leaflet');
-      const L = (leafletModule.default ?? leafletModule) as typeof import('leaflet');
-      this.initMap(L);
+      await this.provider.mount(this.mapEl().nativeElement, this.options());
+
+      // `mount()` es asíncrono (carga diferida de la librería y, en el caso de
+      // MapLibre, espera del estilo), así que el componente puede haberse
+      // destruido mientras tanto. Sin esta guarda quedaría vivo un mapa que ya
+      // nadie va a destruir, y se emitiría `ready` sobre un componente muerto.
+      if (this.destroyed) {
+        this.provider.destroy();
+        return;
+      }
+
+      this.ready.emit(this.provider);
+
       this.setupResizeObserver();
     });
   }
 
   ngOnDestroy(): void {
-    // Leaflet no se limpia solo — esto previene memory leaks.
+    this.destroyed = true;
     this.resizeObserver?.disconnect();
-    this.map?.remove();
-    this.map = null;
+    this.provider.destroy();
   }
 
-  // ── Inicialización ─────────────────────────────────────────────────────────
-
-  private initMap(L: typeof import('leaflet')): void {
-    const iconDefault = L.icon({
-      iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-      shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-      popupAnchor: [1, -34],
-    });
-    L.Marker.prototype.options.icon = iconDefault;
-
-    const { center, zoom } = this.options();
-
-    this.map = L.map(this.mapEl().nativeElement, {
-      center: center ?? [-17.3895, -66.1568],
-      zoom: zoom ?? 13,
-      zoomControl: true,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(this.map);
-
-    this.mapReady.emit(this.map as unknown as L.Map);
-  }
+  // ── Interno ────────────────────────────────────────────────────────────────
 
   private setupResizeObserver(): void {
-    this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+    this.resizeObserver = new ResizeObserver(() => this.provider.resize());
     this.resizeObserver.observe(this.mapEl().nativeElement);
   }
 }

@@ -1,12 +1,24 @@
-import { afterNextRender, Component, computed, effect, inject, input, signal } from '@angular/core';
-import type * as LType from 'leaflet';
-import { GeoPoint, HistoryVisit, HistoryWaypoint } from '../waypoint-history.model';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  GeoPoint as GeoJsonPoint,
+  HistoryVisit,
+  HistoryWaypoint,
+} from '../waypoint-history.model';
 import { MapContainer } from '../../../../../../shared/components/maps/map-container/map-container';
+import {
+  GeoPoint,
+  MapProvider,
+  MarkerIcon,
+} from '../../../../../../shared/components/maps/map-provider/map-provider';
+import { destinationPoint } from '../../../../../../core/services/geolocation.service';
 import { UserService } from '../../../../../tenant/service/user.service';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 
-type LatLng = [number, number];
+/** Cualquier capa dibujada por este componente: se limpian todas igual. */
+interface DrawnLayer {
+  remove(): void;
+}
 
 // Colores de overlay del mapa: van sobre los tiles, no sobre la UI, así que
 // se leen bien tanto en tema claro como oscuro. Son semánticos (estado).
@@ -25,10 +37,9 @@ export class WaypointHistoryMap {
   readonly visits = input.required<HistoryVisit[]>();
   readonly selected = input.required<HistoryVisit | null>();
 
-  private readonly map = signal<LType.Map | null>(null);
-  private readonly L = signal<typeof import('leaflet') | null>(null);
+  private readonly map = signal<MapProvider | null>(null);
 
-  private layers: LType.Layer[] = [];
+  private layers: DrawnLayer[] = [];
 
   protected readonly radiusState = computed<'inside' | 'outside' | null>(() => {
     const wp = this.waypoint();
@@ -39,21 +50,16 @@ export class WaypointHistoryMap {
     if (!Number.isFinite(meters)) return null;
     return meters <= radius ? 'inside' : 'outside';
   });
-  constructor() {
-    // Mismo patrón que MapContainer: Leaflet dinámico (no rompe SSR y comparte
-    // el chunk lazy). No usar `import * as L` estático en el componente.
-    afterNextRender(async () => {
-      const mod = await import('leaflet');
-      this.L.set((mod.default ?? mod) as typeof import('leaflet'));
-    });
 
-    // Redibuja cuando cambie el mapa, Leaflet, el waypoint o la visita elegida.
+  constructor() {
+    // Redibuja cuando cambie el mapa, el waypoint o la visita elegida.
     effect(() => this.draw());
   }
 
-  protected onMapReady(map: LType.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map.set(map);
   }
+
   private readonly memberResource = rxResource({
     params: () => {
       const id = this.selected()?.collaboratorId;
@@ -62,6 +68,7 @@ export class WaypointHistoryMap {
     stream: ({ params }) =>
       this.userService.getMemberId(params.id).pipe(catchError(() => of(null))),
   });
+
   protected readonly collaboratorLabel = computed(() => {
     if (this.memberResource.isLoading()) return 'Colaborador…';
     const member = this.memberResource.value();
@@ -86,15 +93,15 @@ export class WaypointHistoryMap {
     }
     return items;
   });
+
   private draw(): void {
-    const L = this.L();
     const map = this.map();
     const wp = this.waypoint();
     const visit = this.selected();
-    if (!L || !map) return;
+    if (!map) return;
 
     // Limpia lo anterior.
-    this.layers.forEach((l) => l.remove());
+    this.layers.forEach((layer) => layer.remove());
     this.layers = [];
 
     const pdv = this.coord(wp?.location);
@@ -103,17 +110,12 @@ export class WaypointHistoryMap {
     const radiusMeters = wp?.radiusMeters ?? 100;
 
     // Punto de venta + radio válido.
-    this.add(
-      map,
-      L.marker(pdv, { icon: this.dot(L, C_PDV) }).bindTooltip(wp!.name, {
-        direction: 'top',
-        offset: [0, -12],
-      }),
-    );
-    this.add(
-      map,
-      L.circle(pdv, {
-        radius: radiusMeters,
+    const pdvMarker = map.addMarker(pdv, { icon: this.dot(C_PDV) });
+    pdvMarker.attachTooltip(wp!.name, { direction: 'top', offsetPx: [0, -12] });
+    this.layers.push(pdvMarker);
+
+    this.layers.push(
+      map.addRadiusArea(pdv, radiusMeters, {
         color: C_PDV,
         weight: 1.5,
         dashArray: '6 6',
@@ -125,45 +127,36 @@ export class WaypointHistoryMap {
     // Colaborador de la visita seleccionada.
     const collab = this.collabLatLng(pdv, visit);
     if (collab && visit) {
-      this.add(
-        map,
-        L.marker(collab, { icon: this.dot(L, C_DIST) }).bindTooltip('Colaborador', {
-          direction: 'top',
-          offset: [0, -12],
-        }),
-      );
+      const collabMarker = map.addMarker(collab, { icon: this.dot(C_DIST) });
+      collabMarker.attachTooltip('Colaborador', { direction: 'top', offsetPx: [0, -12] });
+      this.layers.push(collabMarker);
+
       const inside = parseFloat(visit.distanceToClientMeters) <= radiusMeters;
       if (!inside) {
-        this.add(
-          map,
-          L.polyline([pdv, collab], { color: C_OUT, weight: 2, dashArray: '5 7', opacity: 0.85 }),
+        this.layers.push(
+          map.addLine([pdv, collab], { color: C_OUT, weight: 2, dashArray: '5 7', opacity: 0.85 }),
         );
       }
 
-      map.fitBounds(L.latLngBounds([pdv, collab]).pad(0.4));
+      map.fitToPoints([pdv, collab], { expandRatio: 0.4 });
     } else {
-      map.setView(pdv, 15);
+      map.moveTo(pdv, { zoom: 15 });
     }
 
     // El contenedor puede haber cambiado de tamaño; asegura tiles/markers.
-    setTimeout(() => map.invalidateSize(), 0);
+    setTimeout(() => map.resize(), 0);
   }
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
-  private add(map: LType.Map, layer: LType.Layer): void {
-    layer.addTo(map);
-    this.layers.push(layer);
-  }
-
-  /** GeoJSON [lng, lat] → [lat, lng], validando que sea un punto real. */
-  private coord(point?: GeoPoint): LatLng | null {
+  /** GeoJSON [lng, lat] → punto del mapa, validando que sea un punto real. */
+  private coord(point?: GeoJsonPoint): GeoPoint | null {
     const c = point?.coordinates;
     if (!c) return null;
     const [lng, lat] = c;
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
     if (lat === 0 && lng === 0) return null;
-    return [lat, lng];
+    return { lat, lng };
   }
 
   /**
@@ -171,31 +164,14 @@ export class WaypointHistoryMap {
    * no lo envía, lo aproxima a partir de la distancia registrada (rumbo estable
    * por id) para que el mapa siempre muestre la relación con el punto de venta.
    */
-  private collabLatLng(pdv: LatLng, visit: HistoryVisit | null): LatLng | null {
+  private collabLatLng(pdv: GeoPoint, visit: HistoryVisit | null): GeoPoint | null {
     if (!visit) return null;
     const real = this.coord(visit.location);
     if (real) return real;
 
     const meters = parseFloat(visit.distanceToClientMeters);
     if (!Number.isFinite(meters) || meters <= 0) return null;
-    return this.offset(pdv, meters, this.bearingFromId(visit.id));
-  }
-
-  /** Destino a `meters` y rumbo `brg` desde un origen (haversine directo). */
-  private offset([lat, lng]: LatLng, meters: number, brg: number): LatLng {
-    const R = 6378137;
-    const d = meters / R;
-    const br = (brg * Math.PI) / 180;
-    const la = (lat * Math.PI) / 180;
-    const lo = (lng * Math.PI) / 180;
-    const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(br));
-    const lo2 =
-      lo +
-      Math.atan2(
-        Math.sin(br) * Math.sin(d) * Math.cos(la),
-        Math.cos(d) - Math.sin(la) * Math.sin(la2),
-      );
-    return [(la2 * 180) / Math.PI, (lo2 * 180) / Math.PI];
+    return destinationPoint(pdv.lat, pdv.lng, meters, this.bearingFromId(visit.id));
   }
 
   /** Rumbo 0..359 determinístico a partir del id (solo para el fallback). */
@@ -205,12 +181,11 @@ export class WaypointHistoryMap {
     return h % 360;
   }
 
-  private dot(L: typeof import('leaflet'), fill: string): LType.DivIcon {
-    return L.divIcon({
-      className: '',
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
+  private dot(fill: string): MarkerIcon {
+    return {
       html: `<span style="display:block;width:18px;height:18px;border-radius:9999px;background:${fill};border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span>`,
-    });
+      size: [22, 22],
+      anchor: [11, 11],
+    };
   }
 }

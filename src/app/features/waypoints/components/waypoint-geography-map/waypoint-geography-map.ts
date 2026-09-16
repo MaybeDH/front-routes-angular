@@ -15,9 +15,15 @@ import {
   signal,
 } from '@angular/core';
 
-import * as L from 'leaflet';
-
 import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
+
+import {
+  GeoPoint,
+  MapMarkerHandle,
+  MapProvider,
+  MarkerIcon,
+} from '../../../../shared/components/maps/map-provider/map-provider';
+import { MapLibreMapProvider } from '../../../../shared/components/maps/map-provider/maplibre-map-provider';
 
 import {
   DEFAULT_MAP_OPTIONS,
@@ -36,6 +42,9 @@ import { LocateFixed, LucideAngularModule, MapPinned } from 'lucide-angular';
   templateUrl: './waypoint-geography-map.html',
   styles: ':host { display: block; height: 100%; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Segunda pantalla en MapLibre. Es la que monta un componente Angular vivo
+  // como contenido del popup, así que es la prueba real del puerto.
+  providers: [{ provide: MapProvider, useClass: MapLibreMapProvider }],
 })
 export class WaypointGeographyMap {
   readonly waypoints = input<Waypoint[]>([]);
@@ -55,11 +64,11 @@ export class WaypointGeographyMap {
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
 
-  private map: L.Map | null = null;
+  private map: MapProvider | null = null;
 
-  private markers: L.Marker[] = [];
+  private markers: MapMarkerHandle[] = [];
 
-  private myLocationMarker: L.Marker | null = null;
+  private myLocationMarker: MapMarkerHandle | null = null;
 
   private popupComponents: ComponentRef<WaypointGeographyPopup>[] = [];
 
@@ -76,7 +85,7 @@ export class WaypointGeographyMap {
     });
   }
 
-  protected onMapReady(map: L.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map = map;
 
     this.renderMarkers(map, this.waypoints());
@@ -93,23 +102,21 @@ export class WaypointGeographyMap {
 
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const coordinates: L.LatLngExpression = [coords.latitude, coords.longitude];
-        const icon = L.divIcon({
-          className: '',
+        const coordinates: GeoPoint = { lat: coords.latitude, lng: coords.longitude };
+        const icon: MarkerIcon = {
           html: '<div style="width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#2563eb;box-shadow:0 0 0 5px rgba(37,99,235,.25),0 2px 5px rgba(0,0,0,.3)"></div>',
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-        });
+          size: [18, 18],
+          anchor: [9, 9],
+        };
 
         if (this.myLocationMarker) {
-          this.myLocationMarker.setLatLng(coordinates).setIcon(icon);
+          this.myLocationMarker.setPosition(coordinates);
+          this.myLocationMarker.setIcon(icon);
         } else if (this.map) {
-          this.myLocationMarker = L.marker(coordinates, { icon, zIndexOffset: 1000 }).addTo(
-            this.map,
-          );
+          this.myLocationMarker = this.map.addMarker(coordinates, { icon, elevation: 1000 });
         }
 
-        this.map?.flyTo(coordinates, 16, { animate: true, duration: 1.2 });
+        this.map?.moveTo(coordinates, { zoom: 16, animation: 'fly', durationMs: 1200 });
         this.gpsLoading.set(false);
       },
       (error) => {
@@ -133,23 +140,21 @@ export class WaypointGeographyMap {
     this.fitWaypoints(this.map, visibleWaypoints);
   }
 
-  private renderMarkers(map: L.Map, waypoints: Waypoint[]): void {
+  private renderMarkers(map: MapProvider, waypoints: Waypoint[]): void {
     this.destroyPopupComponents();
 
-    this.markers.forEach((marker) => marker.removeFrom(map));
+    this.markers.forEach((marker) => marker.remove());
 
     this.markers = [];
 
     const visibleWaypoints = waypoints.filter((waypoint) => this.hasCoordinates(waypoint));
 
     visibleWaypoints.forEach((waypoint) => {
-      const coordinates = this.coordinatesOf(waypoint);
-
-      const marker = L.marker(coordinates).addTo(map);
+      const marker = map.addMarker(this.coordinatesOf(waypoint));
 
       const popupElement = this.createPopup(map, waypoint);
 
-      marker.bindPopup(popupElement);
+      marker.attachPopup({ element: popupElement });
 
       this.markers.push(marker);
     });
@@ -157,19 +162,18 @@ export class WaypointGeographyMap {
     this.fitWaypoints(map, visibleWaypoints);
   }
 
-  private fitWaypoints(map: L.Map, waypoints: Waypoint[]): void {
+  private fitWaypoints(map: MapProvider, waypoints: Waypoint[]): void {
     if (waypoints.length === 1) {
-      map.setView(this.coordinatesOf(waypoints[0]), 15, { animate: true });
+      map.moveTo(this.coordinatesOf(waypoints[0]), { zoom: 15, animation: 'ease' });
     } else if (waypoints.length > 1) {
-      map.fitBounds(L.latLngBounds(waypoints.map((waypoint) => this.coordinatesOf(waypoint))), {
-        padding: [32, 32],
-        maxZoom: 15,
-        animate: true,
-      });
+      map.fitToPoints(
+        waypoints.map((waypoint) => this.coordinatesOf(waypoint)),
+        { paddingPx: 32, maxZoom: 15, animate: true },
+      );
     }
   }
 
-  private createPopup(map: L.Map, waypoint: Waypoint): HTMLElement {
+  private createPopup(map: MapProvider, waypoint: Waypoint): HTMLElement {
     const hostElement = document.createElement('div');
 
     const popupRef = createComponent(WaypointGeographyPopup, {
@@ -192,7 +196,7 @@ export class WaypointGeographyMap {
         }),
 
         outputBinding('locate', () => {
-          map.setView(this.coordinatesOf(waypoint), 15);
+          map.moveTo(this.coordinatesOf(waypoint), { zoom: 15 });
         }),
       ],
     });
@@ -216,11 +220,11 @@ export class WaypointGeographyMap {
     this.popupComponents = [];
   }
 
-  private coordinatesOf(waypoint: Waypoint): L.LatLngExpression {
-    return [
-      waypoint.location.coordinates[GEOJSON_LAT_INDEX],
-      waypoint.location.coordinates[GEOJSON_LNG_INDEX],
-    ];
+  private coordinatesOf(waypoint: Waypoint): GeoPoint {
+    return {
+      lat: waypoint.location.coordinates[GEOJSON_LAT_INDEX],
+      lng: waypoint.location.coordinates[GEOJSON_LNG_INDEX],
+    };
   }
 
   private hasCoordinates(waypoint: Waypoint): boolean {

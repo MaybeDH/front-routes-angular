@@ -7,7 +7,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
 import {
   Crosshair,
@@ -18,15 +17,22 @@ import {
   Map as MapIcon,
   Route as RouteIcon,
 } from 'lucide-angular';
+import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
 import {
-  MapContainer,
-  MapOptions,
-} from '../../../../shared/components/maps/map-container/map-container';
+  GeoPoint,
+  MapAreaHandle,
+  MapLineHandle,
+  MapMarkerHandle,
+  MapProvider,
+  MapViewOptions,
+  MarkerIcon,
+} from '../../../../shared/components/maps/map-provider/map-provider';
 import {
   DEFAULT_MAP_OPTIONS,
   GEOJSON_LAT_INDEX,
   GEOJSON_LNG_INDEX,
 } from '../../../../core/constants/map.constants';
+import { haversineDistance } from '../../../../core/services/geolocation.service';
 import { RouteStop } from '../../../../models/route/route.model';
 
 const FREQUENCY_LABEL: Record<string, string> = {
@@ -35,6 +41,18 @@ const FREQUENCY_LABEL: Record<string, string> = {
   biweekly: 'Quincenal',
   monthly: 'Mensual',
 };
+
+/** Cualquier capa dibujada por la ruta: se limpian todas igual. */
+interface DrawnLayer {
+  remove(): void;
+}
+
+/** Orden de apilado de los marcadores superpuestos. */
+const POSITION_MARKER_ELEVATION = 1000;
+const DRIVER_MARKER_ELEVATION = 900;
+
+/** Parte del ícono del conductor que gira con el rumbo. */
+const HEADING_ARROW_SELECTOR = '.driver-heading-arrow';
 
 // TODO: refactorizar input `stops` para usar MapStop[] en lugar de RouteStop[]
 //       RouteStop es un tipo de dominio de ejecución; el mapa solo necesita coords + datos visuales.
@@ -64,9 +82,9 @@ export class RouteMap {
 
   //#region INPUTS
   stops = input<RouteStop[]>([]);
-  
+
   geometry = input<any>(null);
-  mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
+  mapOptions = input<MapViewOptions>(DEFAULT_MAP_OPTIONS);
   currentPosition = input<GeolocationCoordinates | null>(null);
   /** false = solo markers, sin trazar línea entre paradas */
   showPolyline = input<boolean>(true);
@@ -102,26 +120,24 @@ export class RouteMap {
 
   // #region Follow / rumbo / breadcrumb — estado
   readonly followMode = signal(true); // el mapa sigue al conductor
-  // private driverMarker?: L.Marker; // marcador con flecha de rumbo
   private lastHeading = 0; // último rumbo conocido (deg)
-  private breadcrumb: L.LatLng[] = []; // traza real recorrida
-  private breadcrumbLine?: L.Polyline;
-  private lastCrumb?: L.LatLng; // para throttling por distancia
+  private breadcrumb: GeoPoint[] = []; // traza real recorrida
+  private breadcrumbLine: MapLineHandle | null = null;
+  private lastCrumb: GeoPoint | null = null; // para throttling por distancia
   private readonly MIN_CRUMB_METERS = 8; // no guardar puntos muy juntos
-
-  /** Estilos globales inyectados una sola vez (keyframes + clases de icono). */
-  private static globalStylesInjected = false;
   // #endregion
 
   //#region STATE
-  private readonly map = signal<L.Map | null>(null);
+  private readonly map = signal<MapProvider | null>(null);
 
-  private layers: L.Layer[] = [];
-  private positionMarker: L.Marker | null = null;
-  private accuracyCircle: L.Circle | null = null;
+  private layers: DrawnLayer[] = [];
+  /** Marcador de cada parada, por id, para poder abrir su popup al enfocarla. */
+  private stopMarkers = new Map<string, MapMarkerHandle>();
+  private positionMarker: MapMarkerHandle | null = null;
+  private accuracyArea: MapAreaHandle | null = null;
   //#endregion STATE
   /** Markers por userId para modo observador */
-  private driverMarkers = new Map<string, L.Marker>();
+  private driverMarkers = new Map<string, MapMarkerHandle>();
 
   //#region EFFECTS
   constructor() {
@@ -142,11 +158,11 @@ export class RouteMap {
 
       const pos = this.currentPosition();
       if (!pos) {
-        this.removePositionMarker(currentMap);
+        this.removePositionMarker();
         return;
       }
 
-      this.updatePositionMarker(currentMap, pos); // flecha + círculo de precisión
+      this.updatePositionMarker(currentMap, pos); // flecha + área de precisión
       this.pushBreadcrumb(pos); // traza real recorrida
     });
     // Follow: el mapa sigue al conductor sin pelear con el usuario
@@ -156,7 +172,10 @@ export class RouteMap {
       if (!currentMap || !pos || !this.followMode()) return;
 
       this.programmaticMove = true;
-      currentMap.panTo([pos.latitude, pos.longitude], { animate: true, duration: 0.4 });
+      currentMap.moveTo(
+        { lat: pos.latitude, lng: pos.longitude },
+        { animation: 'ease', durationMs: 400 },
+      );
       setTimeout(() => (this.programmaticMove = false), 450);
     });
     effect(() => {
@@ -167,14 +186,8 @@ export class RouteMap {
       const stop = this.stops().find((s) => s.id === stopId);
       if (!stop) return;
 
-      const [lat, lng] = [
-        stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX],
-        stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX],
-      ];
-      const latlng = L.latLng(lat, lng);
-
-      currentMap.setView(latlng, 18, { animate: true });
-      this.openPopupAt(latlng);
+      currentMap.moveTo(this.coordinatesOf(stop), { zoom: 18, animation: 'ease' });
+      this.stopMarkers.get(stopId)?.showPopup();
       // Actualiza los markers multi-conductor (modo watch)
     });
 
@@ -188,7 +201,7 @@ export class RouteMap {
   //#endregion EFFECTS
 
   //#region MAP READY
-  protected onMapReady(map: L.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map.set(map);
     this.wireFollowGuards(map);
   }
@@ -196,15 +209,12 @@ export class RouteMap {
 
   //#region DRAW ROUTE
   private drawRoute(
-    map: L.Map,
+    map: MapProvider,
     stops: RouteStop[],
     geometry: string | null,
     showPolyline: boolean,
   ): void {
-    const coords: L.LatLngExpression[] = stops.map((s) => [
-      s.waypoint.location.coordinates[GEOJSON_LAT_INDEX],
-      s.waypoint.location.coordinates[GEOJSON_LNG_INDEX],
-    ]);
+    const coords: GeoPoint[] = stops.map((stop) => this.coordinatesOf(stop));
 
     if (showPolyline) {
       geometry
@@ -215,21 +225,21 @@ export class RouteMap {
     stops.forEach((stop, i) => {
       const completedIds = this.completedStopIds();
       const isCompleted = completedIds.has(stop.id);
-      const marker = L.marker(coords[i] as L.LatLngExpression, {
-        icon: this.buildNumberedIconInternal(stop.stopOrder ?? i + 1, stop.status, isCompleted),
-      })
-        .bindPopup(this.buildPopupContent(stop))
-        .addTo(map);
+      const marker = map.addMarker(coords[i], {
+        icon: this.buildNumberedIcon(stop.stopOrder ?? i + 1, stop.status, isCompleted),
+      });
+      marker.attachPopup({ html: this.buildPopupContent(stop) });
       this.layers.push(marker);
+      this.stopMarkers.set(stop.id, marker);
     });
 
     // Si hay un foco explícito, centrar ese punto en lugar de ajustar bounds.
     if (!this.focusStopId()) {
-      map.fitBounds(L.latLngBounds(coords), { padding: [40, 40], animate: false });
+      map.fitToPoints(coords, { paddingPx: 40, animate: false });
     }
   }
 
-  private drawOsrmPolyline(map: L.Map, coords: L.LatLngExpression[], geometry: string): void {
+  private drawOsrmPolyline(map: MapProvider, coords: GeoPoint[], geometry: string): void {
     const decoded = polylineDecoder.decode(geometry);
     const completedIds = this.completedStopIds();
     const stops = this.stops();
@@ -241,10 +251,10 @@ export class RouteMap {
 
     let splitAt = 0;
     if (lastCompletedIdx >= 0) {
-      const lastCoord = coords[lastCompletedIdx] as [number, number];
+      const lastCoord = coords[lastCompletedIdx];
       let minDist = Infinity;
       decoded.forEach(([lat, lng], i) => {
-        const d = Math.hypot(lat - lastCoord[0], lng - lastCoord[1]);
+        const d = Math.hypot(lat - lastCoord.lat, lng - lastCoord.lng);
         if (d < minDist) {
           minDist = d;
           splitAt = i;
@@ -252,45 +262,40 @@ export class RouteMap {
       });
     }
 
+    const toPoints = (pairs: [number, number][]): GeoPoint[] =>
+      pairs.map(([lat, lng]) => ({ lat, lng }));
+
     if (splitAt > 0) {
       this.layers.push(
-        L.polyline(decoded.slice(0, splitAt + 1), {
+        map.addLine(toPoints(decoded.slice(0, splitAt + 1)), {
           color: '#6B7280',
           weight: 3,
           opacity: 0.5,
-        }).addTo(map),
+        }),
       );
     }
     this.layers.push(
-      L.polyline(decoded.slice(splitAt), { color: '#3B82F6', weight: 3, opacity: 0.9 }).addTo(map),
+      map.addLine(toPoints(decoded.slice(splitAt)), {
+        color: '#3B82F6',
+        weight: 3,
+        opacity: 0.9,
+      }),
     );
   }
 
-  private drawFallbackPolyline(map: L.Map, coords: L.LatLngExpression[]): void {
+  private drawFallbackPolyline(map: MapProvider, coords: GeoPoint[]): void {
     this.layers.push(
-      L.polyline(coords, { color: '#FACC15', weight: 3, dashArray: '8, 8', opacity: 0.9 }).addTo(
-        map,
-      ),
+      map.addLine(coords, { color: '#FACC15', weight: 3, dashArray: '8, 8', opacity: 0.9 }),
     );
   }
   //#endregion DRAW ROUTE
 
   //#region MARKERS
-  private openPopupAt(latlng: L.LatLng): void {
-    this.layers.forEach((layer) => {
-      if (!(layer instanceof L.Marker)) return;
-      const ml = layer.getLatLng();
-      if (Math.abs(ml.lat - latlng.lat) < 0.0001 && Math.abs(ml.lng - latlng.lng) < 0.0001) {
-        layer.openPopup();
-      }
-    });
-  }
-
-  private buildNumberedIcon(number: number): L.DivIcon {
-    return this.buildNumberedIconInternal(number, 'pending', false);
-  }
-
-  private buildNumberedIconInternal(number: number, status: 'pending' | 'visited' | 'skipped' | string, completed = false): L.DivIcon {
+  private buildNumberedIcon(
+    number: number,
+    status: 'pending' | 'visited' | 'skipped' | string,
+    completed = false,
+  ): MarkerIcon {
     // Estilos por estado — colores amigables para mapa de ejecución
     let bg = '#FACC15';
     let border = '#92400E';
@@ -306,8 +311,7 @@ export class RouteMap {
       color = '#92400E';
     }
 
-    return L.divIcon({
-      className: '',
+    return {
       html: `
         <div style="
           width:32px;height:32px;background:${bg};
@@ -316,10 +320,10 @@ export class RouteMap {
           font-size:13px;font-weight:700;color:${color};
           box-shadow:0 2px 6px rgba(0,0,0,0.15);
         ">${number}</div>`,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
+      size: [32, 32],
+      anchor: [16, 16],
       popupAnchor: [0, -18],
-    });
+    };
   }
 
   private buildPopupContent(stop: RouteStop): string {
@@ -337,6 +341,13 @@ export class RouteMap {
         ${stop.waypoint.notes ? `<br/><em style="color:#9CA3AF;">${stop.waypoint.notes}</em>` : ''}
       </div>`;
   }
+
+  private coordinatesOf(stop: RouteStop): GeoPoint {
+    return {
+      lat: stop.waypoint.location.coordinates[GEOJSON_LAT_INDEX],
+      lng: stop.waypoint.location.coordinates[GEOJSON_LNG_INDEX],
+    };
+  }
   //#endregion MARKERS
 
   // #region Follow mode
@@ -347,7 +358,10 @@ export class RouteMap {
 
     this.followMode.set(true);
     this.programmaticMove = true;
-    map.setView([pos.latitude, pos.longitude], Math.max(map.getZoom(), 17), { animate: true });
+    map.moveTo(
+      { lat: pos.latitude, lng: pos.longitude },
+      { zoom: Math.max(map.getZoom(), 17), animation: 'ease' },
+    );
     setTimeout(() => (this.programmaticMove = false), 700);
   }
 
@@ -374,32 +388,34 @@ export class RouteMap {
   }
 
   /** Se llama una vez en onMapReady para detectar arrastre/zoom del usuario. */
-  private wireFollowGuards(map: L.Map): void {
-    // dragstart SOLO se dispara por gesto humano, no por panTo/setView.
-    map.on('dragstart', () => this.followMode.set(false));
-    map.on('zoomstart', () => {
-      if (!this.programmaticMove) this.followMode.set(false);
+  private wireFollowGuards(map: MapProvider): void {
+    map.onUserInteraction((kind) => {
+      // El arrastre siempre es humano. El zoom puede venir de un movimiento
+      // hecho por código, y en ese caso no debe apagar el seguimiento.
+      if (kind === 'pan' || !this.programmaticMove) {
+        this.followMode.set(false);
+      }
     });
   }
   private programmaticMove = false;
   // #endregion
   //#region POSITION MARKER
-  private updatePositionMarker(map: L.Map, coords: GeolocationCoordinates): void {
-    const latlng = L.latLng(coords.latitude, coords.longitude);
+  private updatePositionMarker(map: MapProvider, coords: GeolocationCoordinates): void {
+    const position: GeoPoint = { lat: coords.latitude, lng: coords.longitude };
     const accuracy = coords.accuracy ?? 0;
 
-    // círculo de precisión (igual que antes)
-    if (this.accuracyCircle) {
-      this.accuracyCircle.setLatLng(latlng).setRadius(accuracy);
+    // área de precisión (igual que antes)
+    if (this.accuracyArea) {
+      this.accuracyArea.setCenter(position);
+      this.accuracyArea.setRadius(accuracy);
     } else if (accuracy > 0) {
-      this.accuracyCircle = L.circle(latlng, {
-        radius: accuracy,
+      this.accuracyArea = map.addRadiusArea(position, accuracy, {
         color: '#6AA4E6',
         fillColor: '#6AA4E6',
         fillOpacity: 0.12,
         weight: 1,
         dashArray: '4 4',
-      }).addTo(map);
+      });
     }
 
     // rumbo: GPS si viene; si no, lo calculo por el breadcrumb
@@ -407,42 +423,35 @@ export class RouteMap {
     if (coords.heading != null && !Number.isNaN(coords.heading)) {
       heading = coords.heading;
     } else if (this.lastCrumb) {
-      heading = this.computeBearing(this.lastCrumb, latlng);
+      heading = this.computeBearing(this.lastCrumb, position);
     }
     this.lastHeading = heading;
 
     // marcador flecha (reusa positionMarker: no recrea el icono en cada tick)
     if (!this.positionMarker) {
-      this.positionMarker = L.marker(latlng, {
+      this.positionMarker = map.addMarker(position, {
         icon: this.driverIcon(),
-        zIndexOffset: 1000,
+        elevation: POSITION_MARKER_ELEVATION,
         interactive: false,
-      }).addTo(map);
+      });
     } else {
-      this.positionMarker.setLatLng(latlng);
+      this.positionMarker.setPosition(position);
     }
 
-    const arrow = this.positionMarker
-      .getElement()
-      ?.querySelector<HTMLElement>('.driver-heading-arrow');
-    if (arrow) arrow.style.transform = `rotate(${heading}deg)`;
+    this.positionMarker.setRotation(heading);
   }
 
-  private removePositionMarker(map: L.Map): void {
-    if (this.positionMarker) {
-      map.removeLayer(this.positionMarker);
-      this.positionMarker = null;
-    }
-    if (this.accuracyCircle) {
-      map.removeLayer(this.accuracyCircle);
-      this.accuracyCircle = null;
-    }
+  private removePositionMarker(): void {
+    this.positionMarker?.remove();
+    this.positionMarker = null;
+    this.accuracyArea?.remove();
+    this.accuracyArea = null;
   }
 
   // ── Markers multi-conductor (modo watch) ──────────────────────────────────
 
   private syncDriverMarkers(
-    map: L.Map,
+    map: MapProvider,
     drivers: ReadonlyArray<{
       userId: string;
       latitude: number;
@@ -455,17 +464,17 @@ export class RouteMap {
 
     drivers.forEach((d) => {
       seen.add(d.userId);
-      const latlng = L.latLng(d.latitude, d.longitude);
+      const position: GeoPoint = { lat: d.latitude, lng: d.longitude };
       const existing = this.driverMarkers.get(d.userId);
       if (existing) {
-        existing.setLatLng(latlng);
-        if (d.label) existing.bindTooltip(d.label, { permanent: false, direction: 'top' });
+        existing.setPosition(position);
+        if (d.label) existing.attachTooltip(d.label, { permanent: false, direction: 'top' });
       } else {
-        const marker = L.marker(latlng, {
+        const marker = map.addMarker(position, {
           icon: this.buildDriverIcon(d.userId),
-          zIndexOffset: 900,
-        }).addTo(map);
-        if (d.label) marker.bindTooltip(d.label, { permanent: false, direction: 'top' });
+          elevation: DRIVER_MARKER_ELEVATION,
+        });
+        if (d.label) marker.attachTooltip(d.label, { permanent: false, direction: 'top' });
         this.driverMarkers.set(d.userId, marker);
       }
     });
@@ -473,7 +482,7 @@ export class RouteMap {
     // Limpiar conductores que ya no están en la lista
     for (const [userId, marker] of this.driverMarkers.entries()) {
       if (!seen.has(userId)) {
-        map.removeLayer(marker);
+        marker.remove();
         this.driverMarkers.delete(userId);
       }
     }
@@ -487,10 +496,9 @@ export class RouteMap {
     return palette[Math.abs(hash) % palette.length];
   }
 
-  private buildDriverIcon(userId: string): L.DivIcon {
+  private buildDriverIcon(userId: string): MarkerIcon {
     const color = this.colorForUserId(userId);
-    return L.divIcon({
-      className: '',
+    return {
       html: `
         <div style="position:relative;width:22px;height:22px;">
           <div style="
@@ -512,17 +520,16 @@ export class RouteMap {
           }
         </style>
       `,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-    });
+      size: [22, 22],
+      anchor: [11, 11],
+    };
   }
 
-  private driverIcon(): L.DivIcon {
-    // estilos inline + <style> porque Leaflet inyecta el DOM fuera de Angular
+  private driverIcon(): MarkerIcon {
+    // estilos inline + <style> porque el mapa inyecta el DOM fuera de Angular
     // (la encapsulación Emulated no alcanzaría a estos elementos).
     // Es un único marcador, así que el keyframe se inyecta una sola vez.
-    return L.divIcon({
-      className: '',
+    return {
       html: `
       <div style="position:relative;width:40px;height:40px;display:grid;place-items:center;">
         <span style="
@@ -547,12 +554,14 @@ export class RouteMap {
           100%{transform:scale(1.6);opacity:0}
         }
       </style>`,
-      iconSize: [40, 40],
-      iconAnchor: [20, 20],
-    });
+      size: [40, 40],
+      anchor: [20, 20],
+      // Solo gira la aguja: el halo que late debe quedarse quieto.
+      rotationTargetSelector: HEADING_ARROW_SELECTOR,
+    };
   }
 
-  private computeBearing(from: L.LatLng, to: L.LatLng): number {
+  private computeBearing(from: GeoPoint, to: GeoPoint): number {
     const toRad = (d: number) => (d * Math.PI) / 180;
     const toDeg = (r: number) => (r * 180) / Math.PI;
     const dLon = toRad(to.lng - from.lng);
@@ -566,41 +575,46 @@ export class RouteMap {
   private pushBreadcrumb(coords: GeolocationCoordinates): void {
     const map = this.map();
     if (!map) return;
-    const latlng = L.latLng(coords.latitude, coords.longitude);
+    const position: GeoPoint = { lat: coords.latitude, lng: coords.longitude };
 
     // throttling: ignora ruido de GPS (puntos casi idénticos)
-    if (this.lastCrumb && this.lastCrumb.distanceTo(latlng) < this.MIN_CRUMB_METERS) return;
-    this.lastCrumb = latlng;
-    this.breadcrumb.push(latlng);
+    if (
+      this.lastCrumb &&
+      haversineDistance(this.lastCrumb.lat, this.lastCrumb.lng, position.lat, position.lng) <
+        this.MIN_CRUMB_METERS
+    ) {
+      return;
+    }
+    this.lastCrumb = position;
+    this.breadcrumb.push(position);
 
     if (!this.breadcrumbLine) {
-      this.breadcrumbLine = L.polyline(this.breadcrumb, {
+      this.breadcrumbLine = map.addLine(this.breadcrumb, {
         color: '#2563eb',
         weight: 3,
         opacity: 0.55,
         dashArray: '4 6', // punteado, para distinguirlo de la ruta planificada
         interactive: false,
-      }).addTo(map);
+      });
     } else {
-      this.breadcrumbLine.setLatLngs(this.breadcrumb);
+      this.breadcrumbLine.setPoints(this.breadcrumb);
     }
   }
 
   /** Llamar al reiniciar/terminar la ejecución de la ruta. */
   clearBreadcrumb(): void {
     this.breadcrumb = [];
-    this.lastCrumb = undefined;
+    this.lastCrumb = null;
     this.breadcrumbLine?.remove();
-    this.breadcrumbLine = undefined;
+    this.breadcrumbLine = null;
   }
   //#endregion POSITION MARKER
 
   //#region HELPERS
   private clearLayers(): void {
-    const currentMap = this.map();
-    if (!currentMap) return;
-    this.layers.forEach((l) => currentMap.removeLayer(l));
+    this.layers.forEach((layer) => layer.remove());
     this.layers = [];
+    this.stopMarkers.clear();
   }
   //#endregion HELPERS
 }

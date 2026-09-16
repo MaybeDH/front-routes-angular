@@ -1,4 +1,4 @@
-<app-map-container [options]="mapOptions" (mapReady)="onMapReady($event)" />
+<app-map-container [options]="mapOptions" (ready)="onMapReady($event)" />
 
 <div class="absolute bottom-4 right-4 z-1000 flex flex-col items-end gap-2">
   @if (gpsError(); as error) {

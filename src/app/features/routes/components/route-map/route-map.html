@@ -13,7 +13,7 @@
   <!-- Mapa base — siempre montado para no destruir/recrear Leaflet -->
   <app-map-container
     [options]="mapOptions()"
-    (mapReady)="onMapReady($event)"
+    (ready)="onMapReady($event)"
     class="w-full h-full"
   />
   <details

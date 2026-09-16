@@ -1,8 +1,14 @@
 import {
   ChangeDetectionStrategy, Component, effect, input, signal,
 } from '@angular/core';
-import * as L from 'leaflet';
-import { MapContainer, MapOptions } from '../../../../shared/components/maps/map-container/map-container';
+import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
+import {
+  MapMarkerHandle,
+  MapProvider,
+  MapViewOptions,
+  MarkerIcon,
+} from '../../../../shared/components/maps/map-provider/map-provider';
+import { MapLibreMapProvider } from '../../../../shared/components/maps/map-provider/maplibre-map-provider';
 import { CollaboratorLive } from '../../../routes/models/route-execution/dtos/request/collaborators-live';
 import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
 
@@ -12,13 +18,16 @@ import { DEFAULT_MAP_OPTIONS } from '../../../../core/constants/map.constants';
   templateUrl: './feed-map.html',
   styles: [`:host { display: block; height: 100%; }`],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Pantalla piloto de MapLibre. El resto de la app sigue en Leaflet: los dos
+  // proveedores conviven porque cada pantalla resuelve el suyo.
+  providers: [{ provide: MapProvider, useClass: MapLibreMapProvider }],
 })
 export class FeedMap {
   collaborators = input<CollaboratorLive[]>([]);
-  mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
+  mapOptions = input<MapViewOptions>(DEFAULT_MAP_OPTIONS);
 
-  private readonly map = signal<L.Map | null>(null);
-  private markers: L.Marker[] = [];
+  private readonly map = signal<MapProvider | null>(null);
+  private markers: MapMarkerHandle[] = [];
 
   constructor() {
     effect(() => {
@@ -29,30 +38,31 @@ export class FeedMap {
     });
   }
 
-  protected onMapReady(map: L.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map.set(map);
   }
 
-  private drawCollaborators(map: L.Map, collaborators: CollaboratorLive[]): void {
+  private drawCollaborators(map: MapProvider, collaborators: CollaboratorLive[]): void {
     const valid = collaborators.filter((c) => c.lastLat !== null && c.lastLng !== null);
 
     valid.forEach((collaborator) => {
-      const marker = L.marker(
-        [collaborator.lastLat!, collaborator.lastLng!],
+      const marker = map.addMarker(
+        { lat: collaborator.lastLat!, lng: collaborator.lastLng! },
         { icon: this.buildCollaboratorIcon(collaborator) },
-      )
-        .bindPopup(this.buildPopupContent(collaborator))
-        .addTo(map);
+      );
+      marker.attachPopup({ html: this.buildPopupContent(collaborator) });
       this.markers.push(marker);
     });
 
     if (valid.length > 0) {
-      const bounds = L.latLngBounds(valid.map((c) => [c.lastLat!, c.lastLng!]));
-      map.fitBounds(bounds, { padding: [40, 40], animate: false });
+      map.fitToPoints(
+        valid.map((c) => ({ lat: c.lastLat!, lng: c.lastLng! })),
+        { paddingPx: 40, animate: false },
+      );
     }
   }
 
-  private buildCollaboratorIcon(collaborator: CollaboratorLive): L.DivIcon {
+  private buildCollaboratorIcon(collaborator: CollaboratorLive): MarkerIcon {
     const colors: Record<CollaboratorLive['status'], { bg: string; border: string; text: string }> = {
       in_radius:     { bg: '#22c55e', border: '#16a34a', text: '#fff' },
       out_of_radius: { bg: '#ef4444', border: '#dc2626', text: '#fff' },
@@ -60,8 +70,7 @@ export class FeedMap {
     };
     const { bg, border, text } = colors[collaborator.status];
 
-    return L.divIcon({
-      className: '',
+    return {
       html: `
         <div style="
           width:32px;height:32px;
@@ -71,10 +80,10 @@ export class FeedMap {
           font-size:10px;font-weight:700;color:${text};
           box-shadow:0 2px 6px rgba(0,0,0,0.3);
         ">${collaborator.initials}</div>`,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
+      size: [32, 32],
+      anchor: [16, 16],
       popupAnchor: [0, -18],
-    });
+    };
   }
 
   private buildPopupContent(collaborator: CollaboratorLive): string {
@@ -92,9 +101,7 @@ export class FeedMap {
   }
 
   private clearMarkers(): void {
-    const currentMap = this.map();
-    if (!currentMap) return;
-    this.markers.forEach((m) => currentMap.removeLayer(m));
+    this.markers.forEach((marker) => marker.remove());
     this.markers = [];
   }
 }

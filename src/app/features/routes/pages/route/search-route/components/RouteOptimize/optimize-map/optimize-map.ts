@@ -1,12 +1,26 @@
 import { ChangeDetectionStrategy, Component, effect, input, signal } from '@angular/core';
-import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
+import { MapContainer } from '../../../../../../../../shared/components/maps/map-container/map-container';
 import {
-  MapContainer,
-  MapOptions,
-} from '../../../../../../../../shared/components/maps/map-container/map-container';
+  GeoPoint,
+  MapProvider,
+  MapViewOptions,
+  MarkerIcon,
+} from '../../../../../../../../shared/components/maps/map-provider/map-provider';
 import { DEFAULT_MAP_OPTIONS } from '../../../../../../../../core/constants/map.constants';
 import { OptimizeOrderStop } from '../../../../../../models/dtos/route-optimized-response.dto';
+
+/** Cualquier capa dibujada por este componente: se limpian todas igual. */
+interface DrawnLayer {
+  remove(): void;
+}
+
+/**
+ * Orden de apilado de los dos recorridos superpuestos. El propuesto va siempre
+ * arriba; la pestaña activa se distingue por opacidad, no por orden.
+ */
+const CURRENT_ROUTE_ELEVATION = 1;
+const PROPOSED_ROUTE_ELEVATION = 2;
 
 @Component({
   selector: 'app-optimize-map',
@@ -29,12 +43,12 @@ export class OptimizeMap {
   currentGeometry = input<string | null>(null);
   warehouseStop = input<{ name: string; address: string; lat: number; lng: number } | null>(null);
   activeTab = input<'proposed' | 'prev'>('proposed');
-  mapOptions = input<MapOptions>(DEFAULT_MAP_OPTIONS);
+  mapOptions = input<MapViewOptions>(DEFAULT_MAP_OPTIONS);
   //#endregion
 
   //#region STATE
-  private readonly map = signal<L.Map | null>(null);
-  private layers: L.Layer[] = [];
+  private readonly map = signal<MapProvider | null>(null);
+  private layers: DrawnLayer[] = [];
   //#endregion
 
   //#region EFFECTS
@@ -49,58 +63,56 @@ export class OptimizeMap {
   //#endregion
 
   //#region MAP READY
-  protected onMapReady(map: L.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map.set(map);
   }
   //#endregion
 
   //#region DRAW
-  private draw(map: L.Map): void {
+  private draw(map: MapProvider): void {
     const stops = this.stops();
     const proposed = this.proposedGeometry();
     const current = this.currentGeometry();
     const warehouse = this.warehouseStop();
     const tab = this.activeTab();
 
-    const allCoords: L.LatLngExpression[] = [];
+    const allCoords: GeoPoint[] = [];
 
     if (warehouse) {
-      const whCoord: L.LatLngExpression = [warehouse.lat, warehouse.lng];
-      allCoords.push(whCoord);
+      allCoords.push({ lat: warehouse.lat, lng: warehouse.lng });
       this.drawWarehouseMarker(map, warehouse);
     }
 
     if (current) {
-      const decoded = polylineDecoder.decode(current) as [number, number][];
-      const coords: L.LatLngExpression[] = decoded.map(([lat, lng]) => L.latLng(lat, lng));
-      const proposedOnTop = tab === 'proposed';
-      const polyline = L.polyline(coords, {
-        color: '#94a3b8',
-        weight: 2,
-        dashArray: '6,4',
-        opacity: proposedOnTop ? 0.5 : 1,
-      }).addTo(map);
-      this.layers.push(polyline);
-      if (!proposedOnTop) polyline.bringToFront();
+      const coords = this.decode(current);
+      this.layers.push(
+        map.addLine(coords, {
+          color: '#94a3b8',
+          weight: 2,
+          dashArray: '6,4',
+          opacity: tab === 'proposed' ? 0.5 : 1,
+          elevation: CURRENT_ROUTE_ELEVATION,
+        }),
+      );
       allCoords.push(...coords);
     }
 
     if (proposed) {
-      const decoded = polylineDecoder.decode(proposed) as [number, number][];
-      const coords: L.LatLngExpression[] = decoded.map(([lat, lng]) => L.latLng(lat, lng));
-      const prevOnTop = tab === 'prev';
-      const polyline = L.polyline(coords, {
-        color: '#2563eb',
-        weight: 3,
-        opacity: prevOnTop ? 0.4 : 1,
-      }).addTo(map);
-      this.layers.push(polyline);
-      if (!prevOnTop) polyline.bringToFront();
+      const coords = this.decode(proposed);
+      this.layers.push(
+        map.addLine(coords, {
+          color: '#2563eb',
+          weight: 3,
+          opacity: tab === 'prev' ? 0.4 : 1,
+          elevation: PROPOSED_ROUTE_ELEVATION,
+        }),
+      );
       allCoords.push(...coords);
     }
+
     const isProposed = tab === 'proposed';
     stops.forEach((stop) => {
-      const coord: L.LatLngExpression = [stop.latitude, stop.longitude];
+      const coord: GeoPoint = { lat: stop.latitude, lng: stop.longitude };
       allCoords.push(coord);
 
       // Propuesta: número = newOrder, color según moved (verde si se movió, azul si no).
@@ -108,28 +120,33 @@ export class OptimizeMap {
       const number = isProposed ? stop.newOrder : stop.currentOrder;
       const color = isProposed ? (stop.moved ? '#16a34a' : '#2563eb') : '#94a3b8';
 
-      const marker = L.marker(coord, {
+      const marker = map.addMarker(coord, {
         icon: this.buildNumberedIcon(number, color),
-        zIndexOffset: 100,
-      })
-        .bindTooltip(`${stop.name}`, { direction: 'top', offset: [0, -18] })
-        .addTo(map);
+        elevation: 100,
+      });
+      marker.attachTooltip(`${stop.name}`, { direction: 'top', offsetPx: [0, -18] });
       this.layers.push(marker);
     });
 
     if (allCoords.length > 0) {
-      map.fitBounds(L.latLngBounds(allCoords), { padding: [40, 40], animate: false });
+      map.fitToPoints(allCoords, { paddingPx: 40, animate: false });
     }
+  }
+
+  private decode(geometry: string): GeoPoint[] {
+    return (polylineDecoder.decode(geometry) as [number, number][]).map(([lat, lng]) => ({
+      lat,
+      lng,
+    }));
   }
   //#endregion
 
   //#region MARKERS
   private drawWarehouseMarker(
-    map: L.Map,
+    map: MapProvider,
     wh: { name: string; address: string; lat: number; lng: number },
   ): void {
-    const icon = L.divIcon({
-      className: '',
+    const icon: MarkerIcon = {
       html: `
         <div style="
           width:34px;height:34px;background:#7c3aed;
@@ -143,20 +160,18 @@ export class OptimizeMap {
             <path d="M2 20h20"/>
           </svg>
         </div>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      size: [34, 34],
+      anchor: [17, 17],
       tooltipAnchor: [0, -20],
-    });
+    };
 
-    const marker = L.marker([wh.lat, wh.lng], { icon, zIndexOffset: 200 })
-      .bindTooltip(wh.name, { permanent: true, direction: 'top', offset: [0, -20] })
-      .addTo(map);
+    const marker = map.addMarker({ lat: wh.lat, lng: wh.lng }, { icon, elevation: 200 });
+    marker.attachTooltip(wh.name, { permanent: true, direction: 'top', offsetPx: [0, -20] });
     this.layers.push(marker);
   }
 
-  private buildNumberedIcon(number: number, color: string): L.DivIcon {
-    return L.divIcon({
-      className: '',
+  private buildNumberedIcon(number: number, color: string): MarkerIcon {
+    return {
       html: `
         <div style="
           width:32px;height:32px;background:${color};
@@ -165,18 +180,16 @@ export class OptimizeMap {
           font-size:13px;font-weight:700;color:#fff;
           box-shadow:0 2px 6px rgba(0,0,0,0.3);
         ">${number}</div>`,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
+      size: [32, 32],
+      anchor: [16, 16],
       tooltipAnchor: [0, -18],
-    });
+    };
   }
   //#endregion
 
   //#region HELPERS
   private clearLayers(): void {
-    const currentMap = this.map();
-    if (!currentMap) return;
-    this.layers.forEach((l) => currentMap.removeLayer(l));
+    this.layers.forEach((layer) => layer.remove());
     this.layers = [];
   }
   //#endregion

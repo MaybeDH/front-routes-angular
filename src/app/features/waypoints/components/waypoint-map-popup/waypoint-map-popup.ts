@@ -1,8 +1,10 @@
 import { Component, input, effect } from '@angular/core';
-import * as L from 'leaflet';
 import { MapContainer } from '../../../../shared/components/maps/map-container/map-container';
+import {
+  MapMarkerHandle,
+  MapProvider,
+} from '../../../../shared/components/maps/map-provider/map-provider';
 import { CommonModule } from '@angular/common';
-import { Waypoint } from '../../../../models/waypoint/waypoint.model';
 
 @Component({
   selector: 'app-waypoint-map-popup',
@@ -12,30 +14,31 @@ import { Waypoint } from '../../../../models/waypoint/waypoint.model';
 export class WaypointMapPopup {
   readonly waypoint = input.required<any>();
 
-  private map: L.Map | null = null;
-  private marker: L.Marker | null = null;
+  private map: MapProvider | null = null;
+  private marker: MapMarkerHandle | null = null;
 
   constructor() {
     effect(() => {
       const waypoint = this.waypoint();
-      console.log(waypoint);
 
       if (!this.map || !waypoint) return;
 
-      if (this.marker) {
-        this.marker.remove();
-      }
+      this.marker?.remove();
 
       const [lng, lat] = waypoint.location.coordinates;
+      const position = { lat, lng };
 
-      this.marker = L.marker([lat, lng]).addTo(this.map);
+      this.marker = this.map.addMarker(position);
+      this.marker.attachPopup({
+        html: `<b>${waypoint.name}</b>${waypoint.address ? '<br>' + waypoint.address : ''}`,
+      });
+      this.marker.showPopup();
 
-      this.marker.bindPopup(`<b>${waypoint.name}</b>${waypoint.address ? '<br>' + waypoint.address : ''}`).openPopup();
-      this.map.setView([lat, lng], 15);
+      this.map.moveTo(position, { zoom: 15 });
     });
   }
 
-  onMapReady(map: L.Map) {
+  onMapReady(map: MapProvider) {
     this.map = map;
   }
 }

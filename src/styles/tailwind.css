@@ -750,3 +750,26 @@
   cursor: not-allowed;
   filter: grayscale(1);
 }
+
+
+/* ==============================================
+   SECCIÓN 12: TOOLTIPS DE MAPA (MAPLIBRE)
+   ============================================== */
+
+/* MapLibre no tiene tooltips: el adaptador los arma con un Popup sin botón de
+   cierre. Estas reglas le sacan el aspecto de popup para que se lea como la
+   etiqueta chica que el puerto promete, equivalente al tooltip de Leaflet. */
+.map-tooltip .maplibregl-popup-content {
+  padding: 3px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2937;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+
+.map-tooltip .maplibregl-popup-tip {
+  display: none;
+}

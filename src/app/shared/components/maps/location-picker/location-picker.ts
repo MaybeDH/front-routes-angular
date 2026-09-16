@@ -10,17 +10,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import * as L from 'leaflet';
 import { MapContainer } from '../map-container/map-container';
 import { RtButton } from '../../rt-button/rt-button';
 import { LucideAngularModule, ChevronDown, ChevronUp, Info, MapPin, X } from 'lucide-angular';
 import { DecimalPipe } from '@angular/common';
 import { ToastService } from '../../../../core/services/toast.service';
+import { GeoPoint, MapMarkerHandle, MapProvider } from '../map-provider/map-provider';
+import { COCHABAMBA_CENTER } from '../../../../core/constants/map.constants';
 
-export interface LatLng {
-  lat: number;
-  lng: number;
-}
+/**
+ * @deprecated Usar `GeoPoint` del puerto de mapas. Se mantiene como alias para
+ * no romper los imports existentes.
+ */
+export type LatLng = GeoPoint;
 
 /**
  * Selector de ubicación geográfica sobre un mapa Leaflet.
@@ -55,9 +57,9 @@ export class LocationPicker {
 
   // ── Computed ───────────────────────────────────────────────────────────────
 
-  protected readonly initialCenter = computed((): L.LatLngExpression => {
+  protected readonly initialCenter = computed((): GeoPoint => {
     const loc = this.initialLocation();
-    return loc ? [loc.lat, loc.lng] : [-17.3895, -66.1568];
+    return loc ?? COCHABAMBA_CENTER;
   });
 
   // ── Referencias al DOM ─────────────────────────────────────────────────────
@@ -74,22 +76,20 @@ export class LocationPicker {
 
   private toast = inject(ToastService);
 
-  // ── Estado Leaflet (sin signal: referencias imperativas de la librería) ────
+  // ── Estado del mapa (sin signal: referencias imperativas) ──────────────────
 
-  private map: L.Map | null = null;
-  private marker: L.Marker | null = null;
+  private map: MapProvider | null = null;
+  private marker: MapMarkerHandle | null = null;
 
   // ── Callbacks del mapa ─────────────────────────────────────────────────────
 
-  protected onMapReady(map: L.Map): void {
+  protected onMapReady(map: MapProvider): void {
     this.map = map;
 
     const initial = this.initialLocation();
     if (initial) this.placeMarker(initial.lat, initial.lng, false);
 
-    map.on('click', (e: L.LeafletMouseEvent) => {
-      this.placeMarker(e.latlng.lat, e.latlng.lng, true);
-    });
+    map.onMapClick((point) => this.placeMarker(point.lat, point.lng, true));
   }
 
   // ── Acciones ───────────────────────────────────────────────────────────────
@@ -142,7 +142,10 @@ export class LocationPicker {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         this.placeMarker(coords.latitude, coords.longitude, true);
-        this.map?.flyTo([coords.latitude, coords.longitude], 17, { animate: true, duration: 1.2 });
+        this.map?.moveTo(
+          { lat: coords.latitude, lng: coords.longitude },
+          { zoom: 17, animation: 'fly', durationMs: 1200 },
+        );
         this.gpsLoading.set(false);
       },
       (error) => {
@@ -159,7 +162,7 @@ export class LocationPicker {
   }
 
   flyTo(lat: number, lng: number, zoom = 16): void {
-    this.map?.flyTo([lat, lng], zoom, { animate: true, duration: 1 });
+    this.map?.moveTo({ lat, lng }, { zoom, animation: 'fly', durationMs: 1000 });
   }
 
   // ── Helpers privados ───────────────────────────────────────────────────────
@@ -168,12 +171,10 @@ export class LocationPicker {
     const location: LatLng = { lat, lng };
 
     if (this.marker) {
-      this.marker.setLatLng([lat, lng]);
+      this.marker.setPosition(location);
     } else {
-      this.marker = L.marker([lat, lng], { draggable: true }).addTo(this.map!);
-      this.marker.on('dragend', (e: L.DragEndEvent) => {
-        const pos = (e.target as L.Marker).getLatLng();
-        const dragged: LatLng = { lat: pos.lat, lng: pos.lng };
+      this.marker = this.map!.addMarker(location, { draggable: true });
+      this.marker.onDragEnd((dragged) => {
         this.selectedLocation.set(dragged);
         this.locationSelected.emit(dragged);
       });

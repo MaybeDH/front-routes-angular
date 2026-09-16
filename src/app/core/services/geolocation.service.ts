@@ -20,6 +20,38 @@ export function haversineDistance(
 }
 
 /**
+ * Punto que queda a `meters` de distancia y `bearingDegrees` de rumbo desde el
+ * origen, siguiendo la curvatura de la Tierra.
+ *
+ * Es la operación inversa de `haversineDistance`. Se usa para aproximar
+ * posiciones y para dibujar áreas circulares con radio en metros reales.
+ */
+export function destinationPoint(
+  lat: number,
+  lng: number,
+  meters: number,
+  bearingDegrees: number,
+): { lat: number; lng: number } {
+  const angularDistance = meters / EARTH_RADIUS_METERS;
+  const bearing = (bearingDegrees * Math.PI) / 180;
+  const latRad = (lat * Math.PI) / 180;
+  const lngRad = (lng * Math.PI) / 180;
+
+  const destLat = Math.asin(
+    Math.sin(latRad) * Math.cos(angularDistance) +
+      Math.cos(latRad) * Math.sin(angularDistance) * Math.cos(bearing),
+  );
+  const destLng =
+    lngRad +
+    Math.atan2(
+      Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(latRad),
+      Math.cos(angularDistance) - Math.sin(latRad) * Math.sin(destLat),
+    );
+
+  return { lat: (destLat * 180) / Math.PI, lng: (destLng * 180) / Math.PI };
+}
+
+/**
  * Wrappea `navigator.geolocation.watchPosition()` con throttling signal-based.
  *
  * Solo actualiza `currentPosition` si el dispositivo se movió más de 20m
