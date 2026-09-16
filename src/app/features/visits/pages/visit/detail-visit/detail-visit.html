@@ -1,0 +1,285 @@
+<div class="flex flex-col h-full">
+  @if (isLoading()) {
+    <div class="flex flex-col h-full">
+      <!-- Header skeleton -->
+      <div class="flex items-center gap-3 px-4 py-3 border-b rt-border-light shrink-0">
+        <rt-skeleton width="2rem" height="2rem" />
+        <div class="flex flex-col gap-1.5">
+          <rt-skeleton variant="text" width="10rem" height="0.875rem" />
+          <rt-skeleton variant="text" width="7rem" height="0.75rem" />
+        </div>
+      </div>
+
+      <!-- Body skeleton -->
+      <div class="flex flex-col lg:flex-row flex-1 overflow-hidden">
+        <!-- Panel lateral skeleton -->
+        <div
+          class="order-first w-full lg:order-first lg:w-80 flex flex-col gap-0 divide-y divide-(--rt-border-light) rt-bg-surface border-r rt-border-light"
+        >
+          <!-- Waypoint -->
+          <div class="p-4 flex items-start gap-3">
+            <rt-skeleton variant="rect" width="2.25rem" height="2.25rem" />
+            <div class="flex flex-col gap-1.5 flex-1">
+              <rt-skeleton variant="text" width="60%" height="0.875rem" />
+              <rt-skeleton variant="text" width="80%" height="0.75rem" />
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="p-4 flex flex-col gap-2">
+            <rt-skeleton variant="text" width="4rem" height="0.625rem" />
+            <rt-skeleton variant="text" width="100%" height="0.875rem" />
+            <rt-skeleton variant="text" width="100%" height="0.875rem" />
+            <rt-skeleton variant="text" width="100%" height="0.875rem" />
+          </div>
+
+          <!-- Geo -->
+          <div class="p-4 flex flex-col gap-3">
+            <rt-skeleton variant="text" width="4rem" height="0.625rem" />
+            <div class="grid grid-cols-2 gap-2">
+              <rt-skeleton variant="rect" width="100%" height="3.5rem" />
+              <rt-skeleton variant="rect" width="100%" height="3.5rem" />
+            </div>
+            <rt-skeleton variant="text" width="50%" height="0.75rem" />
+          </div>
+
+          <!-- Notas -->
+          <div class="p-4 flex flex-col gap-2">
+            <rt-skeleton variant="text" width="3rem" height="0.625rem" />
+            <rt-skeleton variant="text" width="100%" height="0.75rem" [lines]="3" />
+          </div>
+
+          <!-- Botón -->
+          <div class="p-4">
+            <rt-skeleton variant="rect" width="100%" height="2.25rem" />
+          </div>
+        </div>
+
+        <!-- Mapa skeleton -->
+        <div class="order-last flex-1 min-h-64 lg:order-last lg:min-h-0">
+          <rt-skeleton variant="rect" width="100%" height="100%" />
+        </div>
+      </div>
+    </div>
+  } @else if (hasError()) {
+    <div class="flex flex-col items-center justify-center flex-1 gap-2 py-10 text-center">
+      <p class="text-sm rt-text-muted">No se pudo cargar el detalle de la visita.</p>
+      <rt-button variant="secondary" size="sm" (click)="onRetry()">Reintentar</rt-button>
+    </div>
+  } @else if (auditMap(); as data) {
+    <!-- Header -->
+    <div class="flex items-center gap-3 px-4 py-3 shrink-0">
+      <button
+        type="button"
+        (click)="onBack()"
+        class="flex items-center justify-center w-8 h-8 rounded-lg hover:rt-bg-surface-secondary transition-colors"
+      >
+        <lucide-angular [img]="ArrowLeft" [size]="18" />
+      </button>
+      <div>
+        <h1 class="text-base font-semibold">Detalle de Visita</h1>
+
+        <div class="mt-1">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset"
+            [ngClass]="statusConfig().badge"
+          >
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="statusConfig().color"></span>
+            {{ statusConfig().label }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden border-t rt-border-default">
+      <!-- Mapa -->
+      <!-- Panel lateral -->
+      <div class="order-first w-full lg:order-first lg:w-80 flex flex-col overflow-y-auto border-r rt-border-light">
+        <!-- Cliente / Waypoint -->
+        <div class="p-4">
+          <div class="flex items-start gap-3">
+            <div
+              class="w-9 h-9 rounded-lg rt-bg-surface-secondary flex items-center justify-center shrink-0 mt-0.5"
+            >
+              <lucide-angular [img]="Store" [size]="16" class="rt-text-muted" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold truncate">{{ data.waypoint.name || 'Sin nombre' }}</p>
+              <p class="text-xs rt-text-muted mt-0.5 leading-relaxed">
+                {{ data.waypoint.address || 'Sin referencia de dirección registrada' }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resultado de la validación -->
+        @if (validationChecks().length > 0) {
+          <div class="p-4">
+            <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
+              Resultado de la validación
+            </p>
+            <div class="flex flex-col gap-2">
+              @for (check of validationChecks(); track check.title) {
+                <div
+                  class="flex items-start gap-2.5 rounded-lg border px-3 py-2.5"
+                  [ngClass]="check.containerClass"
+                >
+                  <lucide-angular
+                    [img]="check.icon"
+                    [size]="14"
+                    class="shrink-0 mt-0.5"
+                    [ngClass]="check.iconClass"
+                  />
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold">{{ check.title }}</p>
+                    <p class="text-[11px] rt-text-muted mt-0.5 leading-relaxed">
+                      {{ check.description }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Timeline -->
+        <div class="p-4">
+          <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
+            Horario
+          </p>
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs rt-text-muted">
+                <lucide-angular [img]="Clock" [size]="13" class="text-rt-accent-500 shrink-0" />
+                <span>Llegada</span>
+              </div>
+              <span class="text-xs font-semibold">{{
+                data.timeline.arrivalTimestamp | date: 'dd/MM/yy, h:mm:ss a'
+              }}</span>
+            </div>
+
+            @if (data.timeline.departureTimestamp) {
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs rt-text-muted">
+                  <lucide-angular [img]="Clock" [size]="13" class="text-rt-info-500 shrink-0" />
+                  <span>Salida</span>
+                </div>
+                <span class="text-xs font-semibold">{{
+                  data.timeline.departureTimestamp | date: 'dd/MM/yy, h:mm:ss a'
+                }}</span>
+              </div>
+            }
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs rt-text-muted">
+                <lucide-angular [img]="Timer" [size]="13" class="text-rt-warning-500 shrink-0" />
+                <span>Duración</span>
+              </div>
+              @if (durationMinutes() !== null) {
+                <span class="text-xs font-semibold">{{ durationMinutes() }}</span>
+              } @else {
+                <span class="text-xs font-semibold rt-text-muted">En curso</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Geolocalización -->
+        <div class="p-4">
+          <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted mb-3">
+            Geolocalización
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
+                Distancia
+              </p>
+              <p class="text-sm font-bold">{{ data.distanceCalculatedMeters | distance }}</p>
+            </div>
+            <div class="rt-bg-surface-secondary rounded-lg px-3 py-2.5">
+              <p class="text-[10px] font-semibold uppercase tracking-widest rt-text-muted mb-1">
+                Radio válido
+              </p>
+              <p class="text-sm font-bold">{{ data.geoData.tenantValidationRadiusMeters }} m</p>
+            </div>
+          </div>
+
+          <!-- Barra de progreso distancia/radio -->
+          <div class="mb-3">
+            <div class="flex justify-between text-[10px] rt-text-muted mb-1">
+              <span>0 m</span>
+              <span>{{ data.geoData.tenantValidationRadiusMeters }} m</span>
+            </div>
+            <div class="w-full h-1.5 bg-rt-neutral-200 rounded-full overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all"
+                [ngClass]="data.isWithinRadius ? 'bg-rt-success-500' : 'bg-rt-danger-500'"
+                [style.width.%]="
+                  Math.min(
+                    (data.distanceCalculatedMeters / data.geoData.tenantValidationRadiusMeters) *
+                      100,
+                    100
+                  )
+                "
+              ></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs rt-text-muted">
+            @if (data.createdOffline) {
+              <lucide-angular [img]="WifiOff" [size]="12" />
+              <span>Registrada sin conexión</span>
+            } @else {
+              <lucide-angular [img]="Wifi" [size]="12" />
+              <span>Registrada en línea</span>
+            }
+          </div>
+
+          @if (data.collaborator.name) {
+            <div class="mt-2 flex items-center gap-2 text-xs rt-text-muted">
+              <lucide-angular [img]="Store" [size]="12" />
+              <span class="truncate">{{ data.collaborator.name }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Notas -->
+        @if (data.failureReason) {
+          <div class="p-4 flex-1">
+            <div class="flex items-center gap-2 mb-2">
+              <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
+              <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted">Motivo</p>
+            </div>
+            <p class="text-sm rt-text-muted leading-relaxed">
+              {{ data.failureReason || 'Sin motivo registrado' }}
+            </p>
+          </div>
+        }
+        <!-- <div class="p-4  flex-1">
+          <div class="flex items-center gap-2 mb-2">
+            <lucide-angular [img]="FileText" [size]="13" class="rt-text-muted" />
+            <p class="text-[10px] font-bold uppercase tracking-widest rt-text-muted">Notas</p>
+          </div>
+          <p class="text-sm rt-text-muted leading-relaxed">
+            {{ data.notes || 'Sin notas registradas.' }}
+          </p>
+        </div> -->
+        <!-- Acciones -->
+        <!-- <div class="p-4">
+          <rt-button variant="secondary" class="w-full" (click)="onDownloadReport()">
+            <lucide-angular [img]="Download" [size]="15" />
+            Generar Reporte
+          </rt-button>
+        </div> -->
+      </div>
+
+      <!-- Mapa -->
+      <div class="order-last lg:order-last lg:flex-1 rounded-rt-xl h-140 lg:h-auto relative z-0">
+        <!-- Mapa Leaflet -->
+        <app-visit-audit-map [auditData]="data" />
+      </div>
+    </div>
+  }
+</div>

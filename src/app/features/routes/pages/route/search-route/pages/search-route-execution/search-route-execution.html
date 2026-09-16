@@ -1,0 +1,474 @@
+<section class="w-full h-full flex flex-col px-rt-md sm:px-rt-lg lg:px-rt-xl">
+  <div class="flex flex-col gap-3 mb-4 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">Ejecución de Rutas</h1>
+      <p class="text-sm text-(--rt-text-muted)">Asigna y controla las rutas</p>
+    </div>
+
+    <div class="flex flex-col gap-2 md:flex-row md:items-center">
+      <rt-button variant="primary" (click)="navigateToRoute()" class="w-full md:w-auto shrink-0">
+        <lucide-angular [img]="Plus" [size]="16" />
+        Nueva ejecución
+      </rt-button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-5">
+    <div class="flex-1">
+      <rt-input
+        type="text"
+        placeholder="Buscar por nombre"
+        class="w-full"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+      <div class="relative flex-1 sm:flex-auto">
+        <select
+          class="w-full appearance-none bg-(--rt-bg-surface) border border-(--rt-border-default) rounded-rt-xl pl-4 pr-9 py-2.5 text-[length:--font-size-rt-base] text-(--rt-text-primary) focus:outline-none focus:border-(--rt-border-focus) focus:[box-shadow:--rt-ring-focus] transition cursor-pointer"
+          (change)="onStatusChange($any($event.target).value)"
+        >
+          <option>Todos los estados</option>
+          <option value="planned">Planificada</option>
+          <option value="in_progress">En progreso</option>
+          <option value="completed">Completada</option>
+          <option value="cancelled">Cancelada</option>
+        </select>
+        <lucide-angular
+          [img]="ChevronDown"
+          [size]="16"
+          class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--rt-text-muted)"
+        />
+      </div>
+      <!-- Fecha programada. Sin chevron decorativo: rt-datepicker ya dibuja su
+           propio icono de calendario y los dos se superponían. -->
+      <div class="flex-1 sm:flex-auto">
+        <rt-datepicker
+          placeholder="Fecha programada"
+          (dateChange)="onDateChange($any($event.value) ?? '')"
+          (cleared)="onDateChange('')"
+        />
+      </div>
+      <button
+        (click)="onFilter()"
+        class="w-full sm:w-auto bg-(--rt-bg-surface) border border-(--rt-border-default) hover:bg-(--rt-bg-surface-hover) text-(--rt-text-primary) text-[length:--font-size-rt-base] font-[number:--font-weight-rt-semibold] px-5 py-2.5 rounded-rt-xl transition"
+      >
+        Filtrar
+      </button>
+    </div>
+  </div>
+
+  <div class="flex-1 mb-5">
+    @let isLoading = searchRouteExecutionService.routeExecutionResource.isLoading();
+
+    <!-- Mobile View (Cards) -->
+    <div class="block sm:hidden space-y-3">
+      @if (isLoading) {
+        <div
+          class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <h3
+                class="font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) truncate text-sm"
+              >
+                <rt-skeleton width="75%" height="1rem" />
+              </h3>
+              <div class="mt-1.5">
+                <rt-skeleton width="25%" height="1rem" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <rt-skeleton width="2rem" height="2rem" />
+              <rt-skeleton width="2rem" height="2rem" />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <p
+                class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+              >
+                Asignado a
+              </p>
+              <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                <rt-skeleton width="50%" height="1rem" />
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Paradas
+                </p>
+                <p
+                  class="text-[length:--font-size-rt-base] text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  <rt-skeleton width="25%" height="1rem" />
+                </p>
+              </div>
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Programada
+                </p>
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  <rt-skeleton width="25%" height="1rem" />
+                </p>
+              </div>
+            </div>
+            <div class="w-full">
+              <rt-skeleton width="100%" height="2.5rem" />
+            </div>
+          </div>
+          <div class="w-full">
+            <rt-skeleton width="100%" height="2.5rem" />
+          </div>
+        </div>
+      }
+
+      @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
+        <div
+          class="bg-(--rt-bg-surface) border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm p-3 space-y-3"
+        >
+          <div class="flex flex-col items-start justify-between gap-4 md:flex-row">
+            <div class="w-full flex justify-between items-center">
+              <h3
+                class="font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) truncate text-lg"
+              >
+                {{ item.templateName }}
+              </h3>
+              <div class="mt-1.5">
+                <rt-badge [variant]="statusVariant(item.status)">
+                  {{ RouteStatusLabels[item.status] }}
+                </rt-badge>
+              </div>
+            </div>
+            <div
+              class="w-full flex items-center justify-evenly gap-5 shrink-0 md:w-auto md:justify-end"
+            >
+              @if (item.status == RouteStatus.PLANNED) {
+                <button
+                  (click)="addNote(item.id)"
+                  class="w-full rounded-rt-md border border-(--rt-border-light) hover:bg-(--rt-bg-surface-hover) flex items-center justify-center text-rt-accent-600 transition"
+                >
+                  <lucide-angular [img]="Pencil" [size]="30" />
+                  <span class="ml-1"> Agregar nota </span>
+                </button>
+              }
+
+              @if (item.status == RouteStatus.IN_PROGRESS) {
+                <button
+                  (click)="cancelRoute(item.id)"
+                  class="w-full rounded-rt-md border border-rt-danger-500 hover:bg-rt-danger-600 flex items-center justify-center text-rt-danger-600 transition p-2"
+                >
+                  <lucide-angular [img]="Pause" [size]="25" />
+                  <span class="ml-1"> Cancelar ruta </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <p
+                class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+              >
+                Asignado a
+              </p>
+              @if (assignedCollaborators(item.collaborators).length) {
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  {{ assignedCollaborators(item.collaborators) }}
+                </p>
+              } @else {
+                <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
+                  Asignar
+                </rt-button>
+              }
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Paradas
+                </p>
+                <p
+                  class="text-[length:--font-size-rt-base] text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.stopsCount }}
+                </p>
+              </div>
+              <div>
+                <p
+                  class="text-[length:--font-size-rt-xs] text-(--rt-text-muted) uppercase tracking-wide mb-0.5"
+                >
+                  Programada
+                </p>
+                <p class="text-[length:--font-size-rt-base] text-(--rt-text-secondary)">
+                  {{ item.scheduledDate | date: 'dd/MM' }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          @if (item.status == RouteStatus.PLANNED || item.status == RouteStatus.IN_PROGRESS) {
+            <button
+              (click)="routeControlNavigate(item.id)"
+              class="flex w-full items-center justify-center gap-1.5 rounded-rt-md bg-(--rt-bg-highlight) px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus)"
+            >
+              Ejecutar ruta
+            </button>
+          }
+
+          @if (canWatch() && item.status === RouteStatus.IN_PROGRESS) {
+            <button
+              (click)="navigateToWatch(item.id)"
+              class="w-full flex items-center justify-center gap-1.5 bg-(--rt-bg-surface) border border-rt-secondary-500 hover:bg-rt-secondary-950 text-rt-secondary-300 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] px-3 py-2 rounded-rt-md transition"
+            >
+              <lucide-angular [img]="Eye" [size]="13" />
+              Monitorizar la ejecución
+            </button>
+          }
+
+          @if (item.status == RouteStatus.COMPLETED) {
+            <button
+              (click)="routeControlNavigate(item.id)"
+              class="cursor-pointer w-full flex items-center justify-center gap-1.5 rounded-rt-md bg-rt-success-100 px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-success-800 transition dark:bg-rt-success-950 dark:text-rt-success-200"
+            >
+              <lucide-angular [img]="Check" [size]="13" />
+              La ruta fue completada
+            </button>
+          }
+
+          @if (item.status == RouteStatus.CANCELLED) {
+            <div
+              class="w-full flex items-center justify-center gap-1.5 rounded-rt-md bg-rt-danger-100 px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-800 transition dark:bg-rt-danger-950 dark:text-rt-danger-200"
+            >
+              <lucide-angular [img]="Pause" [size]="13" />
+              La ruta fue cancelada
+            </div>
+          }
+        </div>
+      } @empty {
+        @if (isLoading) {
+          <tr>
+            <td colspan="6" class="px-5 py-4 text-(--rt-text-muted)">Cargando rutas...</td>
+          </tr>
+        }
+
+        @if (!isLoading && searchRouteExecutionService.filteredItems().length === 0) {
+          <div class="text-center py-8 text-(--rt-text-muted)">
+            No se encontraron rutas. Intenta ajustar tus filtros. O bien, crea una nueva ejecución
+            de ruta.
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Desktop View (Table) -->
+    <div
+      class="hidden sm:block overflow-visible rounded-rt-2xl border border-(--rt-border-light) bg-(--rt-bg-surface) shadow-rt-sm"
+    >
+      <div class="overflow-x-auto overflow-y-visible">
+        <table class="w-full text-[length:--font-size-rt-base]">
+          <thead>
+            <tr class="border-b border-(--rt-border-light) bg-(--rt-bg-surface-secondary)">
+              <th
+                class="text-left px-5 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Nombre de la ruta
+              </th>
+              <th
+                class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Estado
+              </th>
+              <th
+                class="text-left px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Asignado a:
+              </th>
+              <th
+                class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Paradas
+              </th>
+              <th
+                class="text-center px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Fecha programada:
+              </th>
+              <th
+                class="text-right px-4 py-3.5 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-muted) uppercase tracking-wide whitespace-nowrap"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-(--rt-border-light)">
+            @if (isLoading) {
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <tr>
+                  <td class="px-5 py-4"><rt-skeleton width="75%" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="5rem" height="1.5rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="65%" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="2rem" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="5rem" height="1rem" /></td>
+                  <td class="px-4 py-4"><rt-skeleton width="7rem" height="2rem" /></td>
+                </tr>
+              }
+            }
+
+            @for (item of searchRouteExecutionService.filteredItems(); track item.id) {
+              <tr class="transition-colors hover:bg-(--rt-bg-surface-secondary)">
+                <td
+                  class="px-5 py-4 font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) whitespace-nowrap"
+                >
+                  {{ item.templateName }}
+                </td>
+                <td class="px-4 py-4">
+                  <rt-badge [variant]="statusVariant(item.status)">
+                    {{ RouteStatusLabels[item.status] }}
+                  </rt-badge>
+                </td>
+                <td class="px-4 py-4 text-(--rt-text-secondary)">
+                  @if (assignedCollaborators(item.collaborators).length) {
+                    {{ assignedCollaborators(item.collaborators) }}
+                  } @else {
+                    <rt-button variant="secondary" size="sm" (click)="openDialog(item.id)">
+                      Asignar
+                    </rt-button>
+                  }
+                </td>
+                <td
+                  class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.stopsCount }}
+                </td>
+                <td
+                  class="px-4 py-4 text-center text-(--rt-text-secondary) font-[number:--font-weight-rt-medium]"
+                >
+                  {{ item.scheduledDate | date: 'dd/MM/yyyy' }}
+                </td>
+                <td class="px-4 py-4">
+                  <details
+                    #actionMenu
+                    name="route-actions"
+                    data-route-actions
+                    class="relative flex justify-end"
+                  >
+                    <summary
+                      class="flex size-8 cursor-pointer list-none items-center justify-center rounded-rt-md border border-(--rt-border-light) bg-(--rt-bg-surface) text-(--rt-text-primary) transition hover:bg-(--rt-bg-surface-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus) [&::-webkit-details-marker]:hidden"
+                      aria-label="Abrir acciones de {{ item.templateName }}"
+                    >
+                      <lucide-angular [img]="EllipsisVertical" [size]="16" />
+                      <span class="sr-only">Acciones</span>
+                    </summary>
+
+                    <div
+                      class="absolute right-0 top-full z-20 mt-1.5 min-w-52 rounded-rt-md border border-(--rt-border-light) bg-(--rt-bg-surface) p-1 shadow-rt-md"
+                    >
+                      @if (
+                        item.status == RouteStatus.PLANNED || item.status == RouteStatus.IN_PROGRESS
+                      ) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md bg-(--rt-bg-highlight) px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--rt-border-focus)"
+                        >
+                          <lucide-angular [img]="Pencil" [size]="14" />
+                          Ejecutar ruta
+                        </button>
+                      }
+
+                      @if (canWatch() && item.status === RouteStatus.IN_PROGRESS) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); navigateToWatch(item.id)"
+                          title="Observar en vivo"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-secondary-300 transition hover:bg-rt-secondary-950"
+                        >
+                          <lucide-angular [img]="Eye" [size]="13" />
+                          Monitorizar la ejecución
+                        </button>
+                      }
+
+                      @if (item.status == RouteStatus.PLANNED) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); addNote(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-accent-600 transition hover:bg-(--rt-bg-surface-hover)"
+                        >
+                          <lucide-angular [img]="Pencil" [size]="14" />
+                          Agregar nota
+                        </button>
+                      }
+
+                      @if (item.status == RouteStatus.IN_PROGRESS) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); cancelRoute(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-600 transition hover:bg-rt-danger-600 hover:text-white"
+                        >
+                          <lucide-angular [img]="Pause" [size]="14" />
+                          Cancelar ruta
+                        </button>
+                      }
+
+                      @if (item.status == RouteStatus.COMPLETED) {
+                        <button
+                          type="button"
+                          (click)="closeActionMenu(actionMenu); routeControlNavigate(item.id)"
+                          class="flex w-full items-center gap-2 rounded-rt-md bg-rt-success-100 px-3 py-2 text-left text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-success-800 transition hover:bg-rt-success-200 dark:bg-rt-success-950 dark:text-rt-success-200 dark:hover:bg-rt-success-900"
+                        >
+                          <lucide-angular [img]="Check" [size]="13" />
+                          La ruta fue completada
+                        </button>
+                      }
+
+                      @if (item.status == RouteStatus.CANCELLED) {
+                        <div
+                          class="flex items-center gap-2 rounded-rt-md bg-rt-danger-100 px-3 py-2 text-[length:--font-size-rt-xs] font-[number:--font-weight-rt-semibold] text-rt-danger-800 dark:bg-rt-danger-950 dark:text-rt-danger-200"
+                        >
+                          <lucide-angular [img]="Pause" [size]="13" />
+                          La ruta fue cancelada
+                        </div>
+                      }
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            } @empty {
+              @if (isLoading) {
+                <tr>
+                  <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
+                    Cargando rutas...
+                  </td>
+                </tr>
+              }
+
+              @if (!isLoading && searchRouteExecutionService.filteredItems().length === 0) {
+                <tr>
+                  <td colspan="6" class="px-5 py-4 text-center text-(--rt-text-muted)">
+                    No se encontraron rutas. Intenta ajustar tus filtros. O bien, crea una nueva
+                    ejecución de ruta.
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <rt-paginator
+    [pagination]="searchRouteExecutionService.routeExecutionResource.value()"
+    (pageChange)="onPageChange($event)"
+  />
+</section>

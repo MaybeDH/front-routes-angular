@@ -1,0 +1,272 @@
+<div class="w-full max-w-3xl mx-auto space-y-4">
+  <!-- Código de invitación (caso 2) -->
+  <rt-card>
+    <div class="p-4 sm:p-6">
+      <p class="text-sm font-semibold uppercase tracking-widest rt-text-muted mb-2">
+        Código de invitación
+      </p>
+      <p class="text-xs rt-text-muted mb-4">
+        Comparte este código para que nuevos colaboradores se unan a la empresa.
+      </p>
+
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div
+          class="flex-1 font-mono text-lg font-semibold tracking-widest rt-bg-surface border border-(--rt-border-light) rounded-rt-md px-4 py-3 text-center"
+        >
+          {{ invitationCode() ?? '—' }}
+        </div>
+        <rt-button variant="ghost" (click)="copyCode()" [disabled]="!invitationCode()">
+          <lucide-angular [img]="Copy" [size]="16" />
+          {{ copied() ? 'Copiado' : 'Copiar' }}
+        </rt-button>
+      </div>
+
+      <!-- Acciones: compartir por WhatsApp / unirse a otra empresa -->
+      <div class="flex flex-col sm:flex-row gap-2 mt-3">
+        <button
+          type="button"
+          (click)="shareWhatsApp()"
+          [disabled]="!invitationCode()"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-rt-md text-sm font-semibold text-white border-none cursor-pointer transition-colors bg-[#25d366] hover:bg-[#1da851] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <lucide-angular [img]="MessageCircle" [size]="16" />
+          Compartir por WhatsApp
+        </button>
+
+        <rt-button variant="secondary" (click)="openJoinDialog()">
+          <lucide-angular [img]="Ticket" [size]="16" />
+          Unirme a otra empresa
+        </rt-button>
+      </div>
+
+      @if (joinSuccess()) {
+        <rt-alert variant="success" [title]="joinSuccess()!" class="mt-3" />
+      }
+
+      @if (isAdmin()) {
+        <div class="mt-4">
+          @if (!confirmRegen()) {
+            <rt-button variant="danger" size="sm" (click)="confirmRegen.set(true)">
+              <lucide-angular [img]="RefreshCw" [size]="16" />
+              Regenerar código
+            </rt-button>
+          } @else {
+            <rt-alert variant="warning" title="¿Regenerar el código?" class="mb-2">
+              El código actual dejará de funcionar de inmediato. Los colaboradores ya vinculados no
+              se ven afectados.
+            </rt-alert>
+            <div class="flex gap-2">
+              <rt-button
+                variant="danger"
+                size="sm"
+                [loading]="isRegenerating()"
+                [disabled]="isRegenerating()"
+                (click)="regenerateCode()"
+              >
+                Sí, regenerar
+              </rt-button>
+              <rt-button variant="ghost" size="sm" (click)="confirmRegen.set(false)">
+                Cancelar
+              </rt-button>
+            </div>
+          }
+        </div>
+      }
+
+      @if (codeError()) {
+        <rt-alert variant="danger" [title]="codeError()!" class="mt-2" />
+      }
+    </div>
+  </rt-card>
+
+  <rt-card>
+    <div class="p-4 sm:p-6">
+      <p class="text-sm font-semibold uppercase tracking-widest rt-text-muted mb-4">
+        Quick Actions
+      </p>
+      <p class="text-sm font-medium mb-2">Invitar nuevo colaborador</p>
+      @if (isAdmin()) {
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="flex-1">
+            <input
+              type="email"
+              placeholder="ejemplo@empresa.com"
+              size="md"
+              class="w-full"
+              [value]="inviteEmail()"
+              (input)="inviteEmail.set($any($event.target).value)"
+              (keyup.enter)="addCollaborator()"
+            />
+          </div>
+          <rt-button variant="accent" (click)="addCollaborator()">
+            <lucide-angular [img]="UserPlus" [size]="16" />
+            {{ isAdding() ? 'Agregando...' : 'Agregar por correo' }}
+          </rt-button>
+        </div>
+        @if (emailError()) {
+          <rt-alert variant="danger" [title]="emailError()!" class="mt-2" />
+        }
+        @if (inviteSuccess()) {
+          <rt-alert variant="success" [title]="inviteSuccess()!" class="mt-2" />
+        }
+        <p class="mt-2 text-xs rt-text-muted">
+          * Rol asignado por defecto: <span class="font-medium">Colaborador</span>
+        </p>
+      } @else {
+        <p class="text-xs rt-text-muted">
+          Solo el Usuario Principal (administrador) puede invitar nuevos colaboradores.
+        </p>
+      }
+    </div>
+  </rt-card>
+
+  <rt-card>
+    <!-- ✅ @let con el array directo del resource -->
+    @let collaborators = collaboratorsResource.value() ?? [];
+
+    <!-- Desktop -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b rt-border-light">
+            <th
+              class="text-left px-5 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Nombre
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Correo
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Rol
+            </th>
+            <th
+              class="text-left px-4 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Estado
+            </th>
+            <th
+              class="text-right px-5 py-3 text-xs font-semibold tracking-wider uppercase rt-text-muted"
+            >
+              Acciones
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (collab of collaborators; track collab.id) {
+            <tr
+              class="border-b rt-border-light last:border-0 hover:rt-bg-surface-secondary transition-colors"
+            >
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  <rt-avatar [name]="collab.fullName" size="sm" />
+                  <span class="font-medium">{{ collab.fullName }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-3.5 rt-text-muted">{{ collab.email }}</td>
+              <td class="px-4 py-3.5">
+                <rt-badge [variant]="roleVariant(collab.role)" size="sm">{{ roleLabel(collab.role) }}</rt-badge>
+              </td>
+              <td class="px-4 py-3.5">
+                <!-- ✅ status es boolean -->
+                <rt-badge [variant]="collab.status ? 'success' : 'neutral'" size="sm">
+                  {{ collab.status ? 'Activo' : 'Inactivo' }}
+                </rt-badge>
+              </td>
+              <td class="px-5 py-3.5 text-right">
+                <div class="flex items-center justify-end gap-1">
+                  @if (isAdmin() && !isAdminRole(collab.role)) {
+                    <rt-button
+                      variant="ghost"
+                      size="sm"
+                      [rtTooltip]="collab.status ? 'Desactivar' : 'Activar'"
+                      rtTooltipPosition="top"
+                      (click)="toggleStatus(collab.userTenantId, collab.status)"
+                    >
+                      @if (collab.status) {
+                        <lucide-angular [img]="Ban" [size]="16" class="text-red-500" />
+                      } @else {
+                        <lucide-angular [img]="CircleCheckBig" [size]="16" class="text-green-500" />
+                      }
+                    </rt-button>
+                    <rt-button
+                      variant="danger"
+                      size="sm"
+                      rtTooltip="Eliminar"
+                      rtTooltipPosition="top"
+                      (click)="removeCollaborator(collab.userTenantId)"
+                    >
+                      <lucide-angular [img]="Trash2" [size]="16" />
+                    </rt-button>
+                  } @else {
+                    <span class="rt-text-muted text-xs">—</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile -->
+    <div class="md:hidden divide-y divide-(--rt-border-light)">
+      <div class="px-4 py-3 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider rt-text-muted"
+          >Colaboradores</span
+        >
+        <!-- ✅ .length sobre el @let, no sobre un signal inexistente -->
+        <rt-badge variant="neutral" size="sm">{{ collaborators.length }}</rt-badge>
+      </div>
+
+      @for (collab of collaborators; track collab.id) {
+        <div class="px-4 py-3.5 flex items-center gap-3">
+          <rt-avatar [name]="collab.fullName" size="md" />
+          <!-- ✅ fullName -->
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="font-semibold text-sm truncate">{{ collab.fullName }}</p>
+              <rt-badge [variant]="roleVariant(collab.role)" size="sm">{{ roleLabel(collab.role) }}</rt-badge>
+            </div>
+            <p class="text-xs rt-text-muted truncate mt-0.5">{{ collab.email }}</p>
+            <div class="mt-1">
+              <rt-badge [variant]="collab.status ? 'success' : 'neutral'" size="sm">
+                {{ collab.status ? 'Activo' : 'Inactivo' }}
+              </rt-badge>
+            </div>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            @if (isAdmin() && !isAdminRole(collab.role)) {
+              <rt-button
+                variant="ghost"
+                size="sm"
+                rtTooltipPosition="top"
+                (click)="toggleStatus(collab.userTenantId, collab.status)"
+              >
+                @if (collab.status) {
+                  <lucide-angular [img]="Ban" [size]="16" class="text-red-500" />
+                } @else {
+                  <lucide-angular [img]="CircleCheckBig" [size]="16" class="text-green-500" />
+                }
+              </rt-button>
+              <rt-button variant="danger" size="sm" (click)="removeCollaborator(collab.userTenantId)">
+                <lucide-angular [img]="Trash2" [size]="16" />
+              </rt-button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </rt-card>
+
+  <rt-alert variant="warning" title="Nota">
+    Al desactivar un colaborador, su acceso se revoca pero sus datos permanecen en el sistema (<code
+      class="text-xs font-mono bg-amber-100 px-1 py-0.5 rounded"
+      >is_active: false</code
+    >) para garantizar la trazabilidad histórica de sus visitas y registros.
+  </rt-alert>
+</div>

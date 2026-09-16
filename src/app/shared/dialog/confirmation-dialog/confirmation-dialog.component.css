@@ -1,0 +1,36 @@
+@reference "../../../../styles/tailwind.css";
+
+.rt-confirm {
+  @apply flex flex-col min-w-0 sm:min-w-80
+    p-(--spacing-rt-md) sm:p-(--spacing-rt-lg);
+}
+
+.rt-confirm__header {
+  @apply mb-(--spacing-rt-sm) sm:mb-(--spacing-rt-md);
+}
+
+.rt-confirm__title {
+  font-size: var(--font-size-rt-lg);
+  font-weight: var(--font-weight-rt-semibold);
+  color: var(--rt-text-primary);
+  @apply m-0;
+}
+
+.rt-confirm__body {
+  @apply mb-(--spacing-rt-md) sm:mb-(--spacing-rt-lg);
+}
+
+.rt-confirm__message {
+  font-size: var(--font-size-rt-base);
+  color: var(--rt-text-secondary);
+  @apply m-0 leading-relaxed;
+}
+
+.rt-confirm__footer {
+  @apply flex flex-col-reverse sm:flex-row sm:justify-end
+    gap-(--spacing-rt-sm);
+
+  & button[rt-button] {
+    @apply w-full md:w-auto;
+  }
+}

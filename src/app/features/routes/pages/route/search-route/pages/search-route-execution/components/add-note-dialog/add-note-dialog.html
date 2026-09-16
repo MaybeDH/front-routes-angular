@@ -1,0 +1,31 @@
+<div class="relative w-full rounded-2xl bg-(--rt-bg-surface) p-6 shadow-(--shadow-rt-xl)">
+  <button
+    class="absolute top-5 right-5 text-(--rt-text-muted) transition-colors hover:text-(--rt-text-secondary)"
+    (click)="dialogRef.close()"
+  >
+    <lucide-angular [img]="XIcon" />
+  </button>
+
+  <h2 class="mb-5 text-xl font-semibold text-(--rt-text-primary)">Agregar nota</h2>
+
+  <rt-textarea placeholder="Escribe una nota..." size="lg" [formField]="noteForm.notes" />
+
+  <!-- Footer -->
+  <div class="flex gap-3">
+    <button rt-button variant="secondary" size="md" fullWidth (click)="dialogRef.close()">
+      Cancelar
+    </button>
+    <button
+      rt-button
+      variant="primary"
+      size="md"
+      fullWidth
+      [disabled]="saving() || model().notes.trim() === ''"
+      [loading]="saving()"
+      (click)="save()"
+      offlineDisabled
+    >
+      Guardar
+    </button>
+  </div>
+</div>

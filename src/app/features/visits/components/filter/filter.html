@@ -1,0 +1,46 @@
+<div class="rounded-xl p-6 shadow-sm">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <!-- Nuevo: fecha específica (default) -->
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-medium rt-text-secondary">Fecha específica</label>
+      <rt-datepicker
+        placeholder="Elegí una fecha"
+        [(value)]="filter.specificDate"
+        (dateChange)="onSpecificDateChange()"
+        (cleared)="onSpecificDateChange()"
+      />
+    </div>
+    <rt-select
+      label="Rango de Fechas *"
+      [options]="dateRangeOptions"
+      [(value)]="filter.dateRange"
+      (valueChange)="onFilterChange()"
+    />
+
+    <!-- Deshabilitado — sin soporte backend aún -->
+    <rt-select
+      label="Colaborador"
+      [options]="collaboratorOptions()"
+      [(value)]="filter.collaborator"
+      (valueChange)="onFilterChange()"
+    />
+
+    <rt-select
+      label="Estado de Visita"
+      [options]="visitStatusOptions"
+      [(value)]="filter.visitStatus"
+      (valueChange)="onFilterChange()"
+    />
+  </div>
+
+  <div class="flex justify-end mt-5">
+    <rt-button variant="secondary" (click)="clearFilters()">
+      <lucide-angular [img]="X" [size]="16" />
+      Limpiar
+    </rt-button>
+    <rt-button variant="primary" (click)="onGenerateReport()">
+      <lucide-angular [img]="FileText" [size]="16" />
+      Aplicar Filtros
+    </rt-button>
+  </div>
+</div>

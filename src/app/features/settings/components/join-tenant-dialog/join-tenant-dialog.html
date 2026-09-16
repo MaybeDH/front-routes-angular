@@ -1,0 +1,78 @@
+<div class="p-rt-lg">
+  <!-- Paso 1: ingresar código -->
+  @if (step() === 'code') {
+    <p class="text-rt-sm rt-text-secondary mb-rt-md">
+      Ingresa el código de invitación de la empresa a la que quieres unirte.
+    </p>
+
+    <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
+      Código de invitación
+    </label>
+    <input
+      type="text"
+      [ngModel]="code()"
+      (ngModelChange)="code.set($event)"
+      (keyup.enter)="validate()"
+      placeholder="RT-4X9KL"
+      autocomplete="off"
+      class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm font-mono tracking-widest bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) placeholder:font-sans placeholder:tracking-normal focus:border-(--rt-border-focus)"
+    />
+
+    @if (error()) {
+      <div
+        class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mt-rt-md"
+      >
+        <lucide-angular [img]="TriangleAlert" [size]="16" />
+        <span class="text-rt-sm">{{ error() }}</span>
+      </div>
+    }
+
+    <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg">
+      <rt-button
+        variant="primary"
+        fullWidth
+        [loading]="isLoading()"
+        [disabled]="isLoading()"
+        (click)="validate()"
+      >
+        Continuar
+      </rt-button>
+      <rt-button variant="ghost" fullWidth (click)="cancel()">Cancelar</rt-button>
+    </div>
+  }
+
+  <!-- Paso 2: confirmar empresa -->
+  @if (step() === 'confirm') {
+    <div class="text-center">
+      <div class="flex justify-center mb-3">
+        <span class="rt-text-primary"><lucide-angular [img]="Building2" [size]="40" /></span>
+      </div>
+      <p class="rt-text-secondary text-rt-sm mb-1">Te vas a unir a</p>
+      <h3 class="text-rt-2xl font-rt-bold rt-text-primary mb-rt-md">{{ tenantName() }}</h3>
+
+      @if (error()) {
+        <div
+          class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md text-left"
+        >
+          <lucide-angular [img]="TriangleAlert" [size]="16" />
+          <span class="text-rt-sm">{{ error() }}</span>
+        </div>
+      }
+
+      <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg">
+        <rt-button
+          variant="primary"
+          fullWidth
+          [loading]="isLoading()"
+          [disabled]="isLoading()"
+          (click)="join()"
+        >
+          Unirme
+        </rt-button>
+        <rt-button variant="ghost" fullWidth [disabled]="isLoading()" (click)="back()">
+          Usar otro código
+        </rt-button>
+      </div>
+    </div>
+  }
+</div>

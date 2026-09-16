@@ -1,0 +1,101 @@
+<div #container class="relative">
+  <button
+    type="button"
+    class="relative flex items-center justify-center rounded-rt-md p-rt-xs text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) hover:text-(--rt-text-primary) cursor-pointer border-none bg-transparent transition-colors"
+    [class.text-(--rt-text-accent)]="hasUnread()"
+    [attr.aria-label]="
+      hasUnread() ? 'Tienes ' + unreadCount() + ' notificaciones nuevas' : 'Notificaciones'
+    "
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle()"
+  >
+    <lucide-angular [img]="hasUnread() ? BellRing : Bell" [size]="18" />
+
+    @if (hasUnread()) {
+      <span
+        class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-(--color-rt-danger-600) rounded-full"
+        aria-hidden="true"
+      >
+        {{ badgeLabel() }}
+      </span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div
+      class="absolute right-0 top-full mt-2 w-96 max-h-[480px] flex flex-col bg-(--rt-bg-surface) border border-solid rt-border-default  rounded-xl shadow-xl z-50"
+      role="dialog"
+      aria-label="Notificaciones"
+    >
+      <header
+        class="flex items-center justify-between p-3 border-b border-solid rt-border-default "
+      >
+        <h3 class="text-sm font-semibold text-(--rt-text-primary)">Notificaciones</h3>
+
+        @if (hasUnread()) {
+          <button
+            type="button"
+            class="flex items-center gap-1 text-xs text-(--rt-text-accent) hover:underline"
+            (click)="onMarkAllRead()"
+            offlineDisabled
+          >
+            <lucide-angular [img]="CheckCheck" size="14"></lucide-angular>
+            Marcar todas como leídas
+          </button>
+        }
+      </header>
+
+      @if (loadedFromCache()) {
+        <div
+          class="mx-2 mt-2 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+        >
+          <lucide-angular
+            [img]="AlertTriangle"
+            size="14"
+            class="text-rt-accent-400 shrink-0 mt-0.5"
+          ></lucide-angular>
+          <p class="text-rt-accent-300 font-medium leading-snug">
+            Cargado sin conexión — pueden faltar notificaciones nuevas
+          </p>
+        </div>
+      }
+
+      <ul class="flex-1 overflow-y-auto p-2 space-y-1">
+        @for (n of items(); track n.id) {
+          <app-notification-item
+            [notification]="n"
+            (read)="onRead($event)"
+            (archive)="onArchive($event)"
+            (click)="onNotificationClick(n.id)"
+            class="cursor-pointer"
+          />
+        } @empty {
+          <li class="p-6 text-center text-sm text-(--rt-text-muted)">
+            @if (isLoading()) {
+              Cargando...
+            } @else {
+              No tenés notificaciones
+            }
+          </li>
+        }
+      </ul>
+
+      <footer
+        class="p-2 border-t border-solid rt-border-default  flex items-center justify-between"
+      >
+        @if (hasMore()) {
+          <button
+            type="button"
+            class="text-xs text-(--rt-text-secondary) hover:underline"
+            (click)="onLoadMore()"
+            [disabled]="isLoading()"
+          >
+            Cargar más
+          </button>
+        } @else {
+          <span></span>
+        }
+      </footer>
+    </div>
+  }
+</div>

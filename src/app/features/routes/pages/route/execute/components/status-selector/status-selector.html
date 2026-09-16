@@ -1,0 +1,68 @@
+@if (isArrived() && departureReady() && state() === 'hidden') {
+  <button
+    (click)="show.emit()"
+    class="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:rt-text-secondary transition-colors"
+  >
+    <lucide-angular [img]="circleAlertIcon" [size]="13" />
+    ¿No se pudo realizar? Marcar estado
+  </button>
+}
+
+@if (state() === 'visible') {
+  <p class="text-xs rt-text-muted text-center mb-1">¿Qué ocurrió en esta parada?</p>
+  <div class="flex flex-col gap-2">
+    <button
+      (click)="confirm.emit('completed')"
+      [disabled]="isProcessing()"
+      class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rt-success-950 border border-rt-success-700 text-rt-success-300 text-xs font-medium hover:bg-rt-success-900 transition-colors"
+    >
+      <lucide-angular [img]="circleCheckIcon" [size]="14" />
+      Visita completada
+    </button>
+
+    <button
+      (click)="confirm.emit('failed_other')"
+      [disabled]="isProcessing()"
+      class="flex items-center gap-2 px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-secondary text-xs font-medium hover:bg-(--rt-bg-surface-secondary) transition-colors"
+    >
+      <lucide-angular [img]="circleAlertIcon" [size]="14" />
+      Otro motivo
+    </button>
+    <button
+      (click)="dismiss.emit()"
+      [disabled]="isProcessing()"
+      class="text-xs rt-text-muted text-center py-1 hover:rt-text-secondary transition-colors"
+    >
+      Cancelar
+    </button>
+  </div>
+}
+
+@if (state() === 'failed_other_input') {
+  <p class="text-xs rt-text-muted text-center mb-1">Describe el motivo (opcional)</p>
+  <textarea
+    #failedOtherTextarea
+    class="w-full text-xs rounded-lg px-3 py-2 bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-primary resize-none focus:outline-none focus:border-rt-secondary-500"
+    rows="2"
+    placeholder="Ej: no había nadie, referencia de dirección incorrecta…"
+    [value]="failureReasonDraft()"
+    (input)="onFailureReasonInput($any($event.target).value)"
+    [disabled]="isProcessing()"
+  ></textarea>
+  <div class="flex gap-2">
+    <button
+      (click)="confirmOther.emit()"
+      [disabled]="isProcessing()"
+      class="flex-1 px-3 py-2 rounded-lg bg-rt-secondary-950 border border-rt-secondary-700 text-rt-secondary-300 text-xs font-medium hover:bg-rt-secondary-900 transition-colors"
+    >
+      Confirmar
+    </button>
+    <button
+      (click)="dismiss.emit()"
+      [disabled]="isProcessing()"
+      class="px-3 py-2 rounded-lg bg-(--rt-bg-surface) border border-(--rt-border-default) rt-text-muted text-xs hover:bg-(--rt-bg-surface-secondary) transition-colors"
+    >
+      Cancelar
+    </button>
+  </div>
+}

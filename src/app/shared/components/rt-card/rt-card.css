@@ -1,0 +1,51 @@
+/* src/app/shared/components/rt-card/rt-card.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-light);
+  border-radius: var(--radius-rt-lg);
+  box-shadow: var(--shadow-rt-sm);
+  overflow: hidden;
+  transition: box-shadow var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:not(.rt-card--static):hover {
+    box-shadow: var(--shadow-rt-md);
+  }
+}
+
+.rt-card--static {
+  transition: none;
+}
+
+.rt-card--accent {
+  border-top: 3px solid var(--color-rt-accent-400);
+}
+
+.rt-card__header {
+  @apply px-rt-md py-rt-sm;
+  background-color: var(--rt-interactive-default);
+  color: var(--rt-text-inverse);
+  font-weight: var(--font-weight-rt-semibold);
+
+  &.rt-card__header--accent {
+    background-color: var(--color-rt-accent-400);
+    color: var(--color-rt-accent-950);
+  }
+}
+
+.rt-card__body {
+  @apply p-rt-md;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rt-card__footer {
+  @apply px-rt-md py-rt-sm;
+  background-color: var(--rt-bg-surface-secondary);
+  border-top: 1px solid var(--rt-border-light);
+}

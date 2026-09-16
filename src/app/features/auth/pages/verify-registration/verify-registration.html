@@ -1,0 +1,82 @@
+<div class="w-full max-w-md">
+  <div class="rt-bg-surface border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm">
+    <div class="p-rt-xl flex flex-col">
+      <div class="text-center mb-rt-xl">
+        <div class="flex justify-center mb-4">
+          <span class="rt-text-primary"><lucide-angular [img]="MailCheck" [size]="40" /></span>
+        </div>
+        <h2 class="text-rt-3xl font-rt-bold rt-text-primary mb-3">Verifica tu correo</h2>
+        <p class="rt-text-secondary text-rt-sm">
+          Enviamos un código de 6 dígitos a
+          <strong class="rt-text-primary">{{ email }}</strong>.
+          Expira en 10 minutos.
+        </p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="mb-rt-lg flex flex-col items-center">
+          <rt-input
+            label="Código de verificación"
+            placeholder="000000"
+            type="text"
+            size="lg"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            [maxlength]="6"
+            formControlName="code"
+          />
+          @if (form.get('code')?.invalid && form.get('code')?.touched) {
+            <span class="text-rt-danger-600 text-rt-xs mt-rt-xs self-start">
+              Ingresa el código de 6 dígitos
+            </span>
+          }
+        </div>
+
+        @if (hasError()) {
+          <div
+            class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md"
+          >
+            <lucide-angular [img]="TriangleAlert" />
+            <span class="text-rt-sm">{{ hasError() }}</span>
+          </div>
+        }
+
+        <rt-button
+          [loading]="isPosting()"
+          [disabled]="isPosting()"
+          type="submit"
+          variant="primary"
+          fullWidth
+        >
+          Verificar cuenta
+        </rt-button>
+      </form>
+
+      <div class="text-center mt-rt-md flex flex-col gap-rt-sm">
+        <button
+          type="button"
+          (click)="resend()"
+          [disabled]="cooldownSeconds() > 0 || isResending()"
+          class="text-rt-sm font-rt-semibold transition-colors"
+          [class.rt-text-primary]="cooldownSeconds() === 0 && !isResending()"
+          [class.rt-text-muted]="cooldownSeconds() > 0 || isResending()"
+        >
+          @if (isResending()) {
+            <span class="flex items-center justify-center gap-1">
+              <lucide-angular [img]="RefreshCw" [size]="14" />
+              Reenviando...
+            </span>
+          } @else if (cooldownSeconds() > 0) {
+            Reenviar código en {{ cooldownSeconds() }}s
+          } @else {
+            Reenviar código
+          }
+        </button>
+
+        <a routerLink="/auth/register" class="rt-text-muted text-rt-sm">
+          Volver al registro
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

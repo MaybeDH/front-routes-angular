@@ -1,0 +1,88 @@
+<article
+  class="rounded-xl border rt-border-light p-4 "
+  aria-labelledby="trend-title"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h3 id="trend-title" class="font-bold">Evolución diaria</h3>
+      <p class="mt-1 text-sm rt-text-muted">{{ description() }}</p>
+    </div>
+    <div
+      class="flex gap-1 rounded-lg bg-neutral-100 p-1 "
+      aria-label="Métrica de tendencia"
+    >
+      @for (option of ['operationalCompliance', 'successRate', 'punctuality']; track option) {
+        <button
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium"
+          [class.rt-bg-surface]="metric() === option"
+          [class.shadow-sm]="metric() === option"
+          [class.dark:bg-neutral-700]="metric() === option"
+          (click)="
+            selectMetric(
+              option === 'operationalCompliance'
+                ? 'operationalCompliance'
+                : option === 'successRate'
+                  ? 'successRate'
+                  : 'punctuality'
+            )
+          "
+        >
+          {{
+            option === 'operationalCompliance'
+              ? 'Cumplimiento'
+              : option === 'successRate'
+                ? 'Éxito'
+                : 'Puntualidad'
+          }}
+        </button>
+      }
+    </div>
+  </div>
+  <div class="mt-5 overflow-x-auto">
+    @if (hasAvailableData()) {
+      <div
+        class="flex h-40 min-w-[560px] items-end gap-1 border-b rt-border-light px-1 "
+      >
+        @for (day of days(); track day.date) {
+          <button
+            type="button"
+            class="group flex h-full min-w-3 flex-1 items-end focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+            [attr.aria-label]="
+              formatDate(day.date) + ': ' + (value(day) === null ? 'sin datos' : value(day) + '%')
+            "
+            [title]="
+              formatDate(day.date) + ': ' + (value(day) === null ? 'Sin datos' : value(day) + '%')
+            "
+            (click)="selectDay(day)"
+          >
+            <span
+              class="block w-full rounded-t bg-neutral-500 transition-colors group-hover:bg-neutral-700 dark:bg-neutral-400 dark:group-hover:bg-neutral-200"
+              [class.bg-neutral-900]="selectedDate() === day.date"
+              [class.dark:bg-neutral-50]="selectedDate() === day.date"
+              [style.height.px]="barHeight(day)"
+            ></span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p
+        class="border-y rt-border-light py-8 text-center text-sm rt-text-muted "
+      >
+        No hay datos suficientes para calcular una métrica diaria en este período.
+      </p>
+    }
+  </div>
+  <div class="mt-3 text-sm" aria-live="polite">
+    @if (selectedDay(); as day) {
+      <strong>{{ formatDate(day.date) }}</strong
+      >: {{ value(day) === null ? 'sin datos suficientes' : value(day) + '%' }}.
+    } @else {
+      Seleccioná una barra para ver el valor exacto.
+    }
+  </div>
+  <p class="mt-2 text-xs rt-text-muted">
+    Cada barra representa un día. No compara metas: muestra el resultado observado con los filtros
+    actuales.
+  </p>
+</article>

@@ -1,0 +1,52 @@
+/* src/app/shared/components/rt-avatar/rt-avatar.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-avatar {
+  @apply inline-flex items-center justify-center rounded-rt-full;
+  background-color: var(--color-rt-primary-100);
+  color: var(--color-rt-primary-700);
+  font-weight: var(--font-weight-rt-semibold);
+  overflow: hidden;
+  flex-shrink: 0;
+
+  .dark & {
+    background-color: var(--color-rt-primary-900);
+    color: var(--color-rt-primary-200);
+  }
+}
+
+.rt-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rt-avatar__initials {
+  line-height: 1;
+  user-select: none;
+}
+
+/* --- Tamaños --- */
+.rt-avatar--sm {
+  width: var(--rt-size-avatar-sm);
+  height: var(--rt-size-avatar-sm);
+  font-size: var(--font-size-rt-xs);
+}
+
+.rt-avatar--md {
+  width: var(--rt-size-avatar-md);
+  height: var(--rt-size-avatar-md);
+  font-size: var(--font-size-rt-sm);
+}
+
+.rt-avatar--lg {
+  width: var(--rt-size-avatar-lg);
+  height: var(--rt-size-avatar-lg);
+  font-size: var(--font-size-rt-md);
+}
+
+.rt-avatar--xl {
+  width: var(--rt-size-avatar-xl);
+  height: var(--rt-size-avatar-xl);
+  font-size: var(--font-size-rt-xl);
+}

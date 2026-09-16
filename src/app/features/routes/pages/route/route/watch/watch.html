@@ -1,0 +1,144 @@
+@if (store.uiState() === 'loading') {
+  <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8">
+    <lucide-angular [img]="LoaderCircle" [size]="36" class="text-rt-secondary-400 animate-spin" />
+    <p class="rt-text-muted text-sm">Cargando ruta…</p>
+  </div>
+} @else if (store.uiState() === 'error') {
+  <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8 text-center">
+    <lucide-angular [img]="CircleAlert" [size]="36" class="text-rt-danger-400" />
+    <p class="rt-text-secondary font-semibold">No se pudo cargar la ejecución</p>
+    <p class="rt-text-muted text-sm">{{ store.errorMessage() }}</p>
+  </div>
+} @else {
+  <section class="flex flex-col h-full lg:flex-row gap-5">
+    <!-- Panel izquierdo -->
+    <article class="flex flex-col gap-4 lg:w-80 xl:w-96 shrink-0">
+      <!-- Header -->
+      <div class="px-4 pt-4">
+        <div class="flex items-center gap-2 mb-2">
+          <lucide-angular [img]="Eye" [size]="14" class="text-rt-secondary-400" />
+          <span class="text-xs uppercase tracking-wider text-rt-secondary-400 font-semibold">
+            Modo observador
+          </span>
+        </div>
+        <p class="rt-text-primary font-bold text-base mb-0.5 truncate">
+          {{ store.session()?.templateName ?? 'Ruta en ejecución' }}
+        </p>
+        <p class="rt-text-muted text-xs mb-3">
+          {{ store.completedCount() }} de {{ store.totalStops() }} completadas
+        </p>
+
+        <!-- Progreso -->
+        <div class="bg-(--rt-bg-surface-hover) rounded-full h-1.5">
+          <div
+            class="bg-rt-accent-400 h-1.5 rounded-full transition-all duration-500"
+            [style.width.%]="store.progressPercent()"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Estado WS y conductores conectados -->
+      <div class="flex items-center gap-3 px-4 text-xs">
+        @if (store.socketStatus() === 'connected') {
+          <span class="flex items-center gap-1.5 text-rt-success-400">
+            <lucide-angular [img]="Wifi" [size]="12" />
+            En vivo
+          </span>
+        } @else {
+          <span class="flex items-center gap-1.5 rt-text-muted">
+            <lucide-angular [img]="WifiOff" [size]="12" />
+            Sin conexión WS
+          </span>
+        }
+        <span class="rt-text-muted">
+          · {{ store.driverPositionsList().length }} conductor(es)
+        </span>
+      </div>
+
+      @if (store.uiState() === 'done') {
+        <div class="mx-4 bg-rt-success-950 border border-rt-success-500/40 rounded-xl p-3">
+          <p class="text-rt-success-300 text-sm font-semibold mb-0.5">Ruta finalizada</p>
+          <p class="rt-text-muted text-xs">
+            {{ store.completedCount() }} de {{ store.totalStops() }} paradas completadas
+          </p>
+        </div>
+      }
+
+      <!-- Volver -->
+      <div class="px-4">
+        <a
+          [routerLink]="['/route/search-route-execution']"
+          class="rt-button rt-button-secondary flex items-center gap-2 w-fit"
+        >
+          <lucide-angular [img]="ArrowLeft" [size]="14" />
+          Volver
+        </a>
+      </div>
+
+      <!-- Lista de paradas -->
+      @defer (on viewport) {
+        @if (store.session()?.stops?.length) {
+          <div class="hidden px-3 pb-5 sm:flex sm:flex-col gap-2">
+            @for (stop of store.session()!.stops; track stop.id) {
+              <div
+                class="rounded-xl p-3 flex items-start justify-between transition-colors duration-300"
+                [class]="
+                  stopStatus(stop.id) === 'completed'
+                    ? 'bg-(--rt-bg-surface-secondary)'
+                    : stopStatus(stop.id) === 'in_progress'
+                      ? 'bg-rt-accent-950 border border-rt-accent-400/50'
+                      : 'bg-(--rt-bg-surface-secondary) opacity-60'
+                "
+              >
+                <div class="flex items-start gap-3">
+                  <div class="mt-0.5 shrink-0">
+                    @if (stopStatus(stop.id) === 'completed') {
+                      <lucide-angular [img]="CircleCheckBig" [size]="15" class="text-rt-success-400" />
+                    } @else if (stopStatus(stop.id) === 'in_progress') {
+                      <span class="w-3 h-3 block rounded-full bg-rt-accent-400 animate-pulse"></span>
+                    } @else {
+                      <lucide-angular [img]="CircleDashed" [size]="15" class="rt-text-muted opacity-60" />
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <p
+                      class="text-sm font-semibold line-clamp-2 mb-0.5 wrap-break-words"
+                      [class]="
+                        stopStatus(stop.id) === 'completed'
+                          ? 'text-rt-success-400'
+                          : stopStatus(stop.id) === 'in_progress'
+                            ? 'text-rt-accent-400'
+                            : 'rt-text-secondary'
+                      "
+                    >
+                      {{ stop.name }}
+                    </p>
+                    <p class="rt-text-muted text-xs line-clamp-2 wrap-break-words">
+                      {{ stop.address }}
+                    </p>
+                  </div>
+                </div>
+                <span class="rt-text-muted text-xs shrink-0 ml-2 mt-0.5">#{{ stop.stopOrder }}</span>
+              </div>
+            }
+          </div>
+        }
+      } @placeholder {
+        <small></small>
+      }
+    </article>
+
+    <!-- Mapa -->
+    <article class="flex-1 h-64 lg:h-full min-h-0">
+      @defer (on viewport; prefetch on idle) {
+        <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
+          <app-route-map [stops]="mapStops()" [driverPositions]="driverMarkers()" />
+        </div>
+      } @placeholder {
+        <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+      } @error {
+        <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
+      }
+    </article>
+  </section>
+}

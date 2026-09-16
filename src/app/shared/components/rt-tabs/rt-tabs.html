@@ -1,0 +1,16 @@
+<div class="rt-tabs" role="tablist" aria-orientation="horizontal" (keydown)="onKeydown($event)">
+  @for (tab of tabs(); track tab.id) {
+    <button
+      class="rt-tabs__tab"
+      [class.rt-tabs__tab--active]="activeTab() === tab.id"
+      role="tab"
+      [attr.aria-selected]="activeTab() === tab.id"
+      [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
+      [id]="'rt-tab-' + tab.id"
+      (click)="selectTab(tab.id)"
+      type="button"
+    >
+      {{ tab.label }}
+    </button>
+  }
+</div>

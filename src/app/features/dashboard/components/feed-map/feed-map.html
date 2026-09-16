@@ -1,0 +1,7 @@
+<div class="relative w-full h-full rounded-xl overflow-hidden" style="isolation: isolate; contain: layout;">
+  <app-map-container
+    [options]="mapOptions()"
+    (mapReady)="onMapReady($event)"
+    class="w-full h-full"
+  />
+</div>

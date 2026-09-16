@@ -1,0 +1,98 @@
+@reference "../../../../../styles/tailwind.css";
+
+/* --- Sidebar Drawer para Mobile --- */
+.rt-sidebar {
+  /* En mobile, es un drawer que se desliza desde la izquierda */
+  @apply lg:relative lg:translate-x-0 lg:z-auto;
+  overflow: visible;
+
+  /* Altura completa en mobile */
+  height: 100vh;
+
+  /* Animación de entrada y salida */
+  transition:
+    transform var(--rt-duration-normal) var(--rt-ease-default),
+    width var(--rt-duration-normal) var(--rt-ease-default),
+    box-shadow var(--rt-duration-normal) var(--rt-ease-default);
+}
+
+@media (min-width: 1024px) {
+  .rt-sidebar {
+    z-index: var(--z-index-rt-sidebar);
+    height: auto;
+  }
+}
+
+/* --- Link de navegación --- */
+.rt-sidebar__link {
+  @apply flex items-center justify-center gap-0 rounded-rt-md px-0 py-rt-sm;
+  color: var(--rt-text-secondary);
+  font-size: var(--font-size-rt-base);
+  font-weight: var(--font-weight-rt-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  /* Expandido: alineación normal */
+  @variant sidebar {
+    justify-content: flex-start;
+    gap: var(--spacing-rt-sm);
+    padding-inline: var(--spacing-rt-sm);
+  }
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+.rt-sidebar__link--active {
+  background-color: color-mix(in srgb, var(--color-rt-primary-600) 12%, transparent);
+  color: var(--rt-interactive-default);
+  font-weight: var(--font-weight-rt-semibold);
+
+  .dark & {
+    background-color: color-mix(in srgb, var(--color-rt-primary-400) 15%, transparent);
+    color: var(--color-rt-primary-300);
+  }
+}
+
+/* --- Botón toggle sidebar --- */
+.rt-sidebar__btn {
+  @apply flex items-center justify-center rounded-rt-md p-rt-sm;
+  color: var(--rt-text-muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:hover {
+    background-color: var(--rt-bg-surface-hover);
+    color: var(--rt-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+}
+
+/* --- Shadow para drawer abierto en mobile --- */
+.rt-sidebar[data-sidebar="true"] {
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+
+  .dark & {
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  }
+}

@@ -5,6 +5,8 @@
 /tmp
 /out-tsc
 /bazel-out
+/.atl
+/.codex
 
 # Node
 /node_modules
@@ -42,3 +44,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+.angular
+
+# Índice local de CodeGraph
+/.codegraph/

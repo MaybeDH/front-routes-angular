@@ -1,0 +1,303 @@
+<div class="min-h-screen rt-bg-page">
+  <header class="sticky top-0 z-10 rt-bg-surface border-b border-(--rt-border-light) backdrop-blur">
+    <div class="max-w-6xl mx-auto px-rt-lg h-16 flex items-center justify-between">
+      <a routerLink="/auth/login" class="flex items-center gap-rt-sm rt-text-primary">
+        <lucide-angular [img]="Caravan" [size]="28" />
+        <span class="font-rt-bold text-lg">TrueRoute</span>
+      </a>
+      <a
+        routerLink="/auth/login"
+        class="flex items-center gap-rt-xs rt-text-secondary hover:rt-text-primary text-rt-sm transition-colors"
+      >
+        <lucide-angular [img]="ArrowLeft" [size]="18" />
+        Volver al inicio de sesión
+      </a>
+    </div>
+  </header>
+
+  <div class="max-w-6xl mx-auto px-rt-lg py-rt-2xl grid lg:grid-cols-[260px_1fr] gap-rt-2xl">
+    <nav class="hidden lg:block">
+      <div class="sticky top-24">
+        <p class="rt-text-muted text-rt-xs uppercase tracking-wide mb-rt-md">
+          Vigente desde {{ lastUpdated }}
+        </p>
+        <ul class="flex flex-col gap-rt-xs">
+          @for (section of sections; track section.id) {
+            <li>
+              <a
+                [attr.href]="router.url + '#' + section.id"
+                class="block rt-text-secondary hover:rt-text-primary text-rt-sm py-rt-xs transition-colors"
+              >
+                {{ section.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </nav>
+
+    <article class="max-w-3xl">
+      <p class="rt-text-muted text-rt-sm mb-rt-sm lg:hidden">Vigente desde {{ lastUpdated }}</p>
+      <h1 class="text-4xl font-rt-bold rt-text-primary mb-rt-md">Términos y Condiciones</h1>
+      <p class="rt-text-secondary leading-relaxed mb-rt-2xl">
+        Estos Términos y Condiciones («los Términos») regulan el acceso y uso de la plataforma
+        TrueRoute («la Plataforma», «el Servicio») por parte de los usuarios. Al registrarse o
+        utilizar el Servicio, el usuario acepta quedar vinculado por los presentes Términos. Si no
+        está de acuerdo, no deberá utilizar la Plataforma.
+      </p>
+
+      <section id="aceptacion" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          1. Aceptación de los términos
+        </h2>
+        <p class="rt-text-secondary leading-relaxed">
+          La utilización del Servicio implica la aceptación plena de estos Términos y de la Política
+          de Privacidad, la cual se incorpora por referencia. El Servicio se ofrece únicamente a
+          personas con capacidad legal para celebrar contratos. En el caso de usuarios que actúen en
+          representación de una organización, declaran contar con la autoridad necesaria para
+          vincularla.
+        </p>
+      </section>
+
+      <section id="definiciones" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">2. Definiciones</h2>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs">
+          <li>
+            <span class="font-rt-medium rt-text-primary">Plataforma</span>: la aplicación SaaS
+            TrueRoute de gestión y seguimiento de rutas, visitas y personal de campo.
+          </li>
+          <li>
+            <span class="font-rt-medium rt-text-primary">Tenant</span>: cada organización cliente
+            que dispone de un espacio aislado dentro de la Plataforma.
+          </li>
+          <li>
+            <span class="font-rt-medium rt-text-primary">Usuario</span>: toda persona que acceda a
+            la Plataforma, incluidos administradores de tenant y personal asignado a rutas.
+          </li>
+          <li>
+            <span class="font-rt-medium rt-text-primary">Waypoint</span>: punto de visita o cliente
+            registrado en la Plataforma.
+          </li>
+          <li>
+            <span class="font-rt-medium rt-text-primary">Prueba de visita</span>: evidencia
+            (incluida la geolocalización y las fotografías) que acredita la realización de una
+            visita.
+          </li>
+        </ul>
+      </section>
+
+      <section id="cuenta" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">3. Cuenta y registro</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          El Usuario es responsable de mantener la confidencialidad de sus credenciales y de toda
+          actividad realizada con su cuenta. Deberá proporcionar información veraz y mantenerla
+          actualizada. TrueRoute se reserva el derecho de suspender o cancelar cuentas en caso de
+          uso indebido, incumplimiento de estos Términos o riesgo para la seguridad del Servicio.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          La sesión se gestiona mediante tokens con expiración; el Usuario acepta los mecanismos de
+          autenticación y renovación de sesión implementados por la Plataforma.
+        </p>
+      </section>
+
+      <section id="tenants" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          4. Organizaciones y responsabilidades
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Cada Tenant es responsable de los datos que carga en su espacio aislado, del cumplimiento
+          de la normativa aplicable a dichos datos y de contar con las autorizaciones necesarias de
+          sus empleados, clientes y de las personas cuyos datos o imágenes registre.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          El Tenant acepta que TrueRoute actúa como encargado del tratamiento de los datos que aquel
+          introduce, debiendo dichos datos tratarse únicamente conforme a las instrucciones del
+          Tenant y al contrato de encargado aplicable.
+        </p>
+      </section>
+
+      <section id="uso-aceptable" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">5. Uso aceptable</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          El Usuario se compromete a utilizar la Plataforma conforme a la ley y a estos Términos, y
+          a abstenerse de:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs">
+          <li>Acceder a datos de otros tenants o eludir el aislamiento multi-tenant.</li>
+          <li>Registrar datos falsos, fraudulentos o obtenidos sin consentimiento.</li>
+          <li>Comprometer la seguridad, disponibilidad o integridad del Servicio.</li>
+          <li>Utilizar el Servicio para fines ilícitos o que vulneren derechos de terceros.</li>
+          <li>Reproducir, redistribuir o explotar el Servicio fuera de los usos autorizados.</li>
+        </ul>
+      </section>
+
+      <section id="servicio" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          6. Funcionalidades del servicio
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          La Plataforma ofrece, entre otras, las siguientes funcionalidades:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Planificación y optimización de rutas, con cálculo de distancias y tiempos.</li>
+          <li>Registro de puntos de visita (waypoints) y gestión de paradas.</li>
+          <li>Seguimiento en vivo del personal asignado mediante geolocalización.</li>
+          <li>Acreditación de visitas mediante pruebas fotográficas y de ubicación.</li>
+          <li>Notificaciones operacionales y reportes.</li>
+          <li>Operación offline con sincronización diferida.</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          El seguimiento geográfico y las pruebas fotográficas se activan únicamente con el
+          consentimiento del personal afectado, conforme a la Política de Privacidad.
+        </p>
+      </section>
+
+      <section id="terceros" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">7. Servicios de terceros</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          El Servicio integra herramientas de terceros, entre ellas:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs mb-rt-md">
+          <li>Almacenamiento de imágenes para pruebas de visita (Cloudinary).</li>
+          <li>
+            Servicio de ruteo y optimización (OSRM), al que se envían coordenadas de waypoints.
+          </li>
+          <li>Proveedores de notificaciones push (Firebase Cloud Messaging y/o APNs).</li>
+          <li>Proveedor de infraestructura de alojamiento y base de datos.</li>
+        </ul>
+        <p class="rt-text-secondary leading-relaxed">
+          TrueRoute no se responsabiliza por el funcionamiento de estos servicios de terceros más
+          allá de lo establecido en sus propias condiciones. La disponibilidad de funcionalidades
+          que dependen de terceros puede verse afectada por causas ajenas a TrueRoute.
+        </p>
+      </section>
+
+      <section id="propiedad" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">8. Propiedad intelectual</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          La Plataforma, su código, diseño, marcas y demás elementos de propiedad intelectual
+          pertenecen a TrueRoute o a sus licenciantes. El Usuario recibe una licencia limitada, no
+          exclusiva e intransferible para utilizar el Servicio conforme a estos Términos.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Los datos cargados por el Tenant o el Usuario conservan la titularidad de este; TrueRoute
+          únicamente los trata conforme a lo previsto en la Política de Privacidad y en el contrato
+          de encargado.
+        </p>
+      </section>
+
+      <section id="datos" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">9. Datos personales</h2>
+        <p class="rt-text-secondary leading-relaxed">
+          El tratamiento de datos personales se rige por la Política de Privacidad, que forma parte
+          integrante de estos Términos. El Usuario y el Tenant aceptan las condiciones de
+          tratamiento, conservación, transferencias y ejercicio de derechos descritas en dicha
+          política.
+        </p>
+      </section>
+
+      <section id="facturacion" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">10. Tasas y facturación</h2>
+        <p class="rt-text-secondary leading-relaxed">
+          El Servicio se ofrece bajo un plan único con un costo de USD 39,55 (treinta y nueve
+          dólares con cincuenta y cinco centavos) por mes, IVA (13%) incluido, facturado y pagadero
+          mensualmente por adelantado. El pago se realiza mediante transferencia bancaria o código
+          QR a nombre de la responsable, Dayana Hassel Cano Choquevillca (persona natural); los
+          datos de pago exactos se comunican en la factura emitida o a través de la sección de pagos
+          de la Plataforma y no se publican en esta página por motivos de seguridad. La factura
+          emitida detallará la base imponible y el IVA conforme a la normativa boliviana. El
+          incumplimiento del pago por más de 15 días habilita a TrueRoute a suspender el Servicio
+          hasta su regularización. Cualquier modificación del precio se comunicará con al menos 30
+          días de anticipación a su entrada en vigor.
+        </p>
+      </section>
+
+      <section id="garantias" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">11. Exención de garantías</h2>
+        <p class="rt-text-secondary leading-relaxed">
+          El Servicio se proporciona «tal cual» y «según disponibilidad», sin garantías expresas o
+          implícitas de comerciabilidad, idoneidad para un fin particular o no infracción. TrueRoute
+          no garantiza que el Servicio sea ininterrumpido, libre de errores o que cumpla
+          requerimientos específicos del Usuario, en la medida en que lo permita la normativa
+          aplicable.
+        </p>
+      </section>
+
+      <section id="responsabilidad" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          12. Limitación de responsabilidad
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          En la medida permitida por la ley, TrueRoute no será responsable por daños indirectos,
+          incidentales, consecuentes o lucro cesante derivados del uso o la imposibilidad de uso del
+          Servicio. La responsabilidad de TrueRoute por reclamaciones relacionadas con el Servicio
+          se limitará, en todo caso, a los importes efectivamente abonados por el Tenant en el
+          período inmediatamente anterior al evento generador.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Esta limitación no afecta a las responsabilidades que no puedan ser excluidas por la
+          normativa boliviana aplicable ni a los supuestos de dolo o culpa grave.
+        </p>
+      </section>
+
+      <section id="vigencia" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">13. Vigencia y terminación</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Estos Términos permanecen vigentes mientras el Usuario utilice el Servicio. TrueRoute
+          podrá suspender o resolver el acceso en caso de incumplimiento, sin perjuicio de las
+          acciones legales pertinentes.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          A la terminación, los datos del Tenant podrán conservarse durante los plazos legales
+          aplicables y, posteriormente, suprimirse conforme a la Política de Privacidad.
+        </p>
+      </section>
+
+      <section id="modificaciones" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          14. Modificaciones de los términos
+        </h2>
+        <p class="rt-text-secondary leading-relaxed">
+          TrueRoute podrá modificar estos Términos cuando lo considere oportuno. Las modificaciones
+          sustanciales se notificarán a través de la Plataforma o por los medios habituales. El uso
+          continuado del Servicio tras la notificación implica la aceptación de los Términos
+          modificados.
+        </p>
+      </section>
+
+      <section id="legislacion" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">
+          15. Legislación aplicable y jurisdicción
+        </h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Estos Términos se rigen por la legislación de Bolivia. Para la interpretación y resolución
+          de controversias, las partes se someten a los tribunales competentes de Cochabamba,
+          Bolivia, con renuncia a cualquier otro fuero que pudiera corresponderles.
+        </p>
+        <p class="rt-text-secondary leading-relaxed">
+          Cuando el Usuario o el Tenant residan o operen fuera de Bolivia, las controversias podrán
+          someterse adicionalmente a la jurisdicción que resulte aplicable conforme a la normativa
+          de protección de datos y consumo del país correspondiente.
+        </p>
+      </section>
+
+      <section id="contacto" class="mb-rt-2xl scroll-mt-24">
+        <h2 class="text-2xl font-rt-bold rt-text-primary mb-rt-md">16. Contacto</h2>
+        <p class="rt-text-secondary leading-relaxed mb-rt-sm">
+          Para consultas relacionadas con estos Términos, puede contactar a:
+        </p>
+        <ul class="list-disc pl-rt-lg rt-text-secondary space-y-rt-xs">
+          <li>Correo: legal@trueroute.tech</li>
+          <li>Responsable: Dayana Hassel Cano Choquevillca</li>
+          <li>Domicilio: Parotani - Sipe Sipe - Cochabamba, Bolivia</li>
+        </ul>
+      </section>
+
+      <hr class="rt-divider my-rt-2xl" />
+      <p class="rt-text-muted text-rt-sm">
+        © 2026 Dayana Hassel Cano Choquevillca. Estos Términos no constituyen asesoría legal; para
+        validación normativa específica consulte a un profesional del derecho habilitado en Bolivia.
+      </p>
+    </article>
+  </div>
+</div>

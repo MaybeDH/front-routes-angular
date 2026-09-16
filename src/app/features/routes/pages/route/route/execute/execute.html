@@ -1,0 +1,162 @@
+@if (store.uiState() === 'loading') {
+  <div class="flex flex-col flex-1 items-center justify-center gap-3 p-8 text-center" role="status" aria-live="polite">
+    <lucide-angular [img]="loaderIcon" [size]="36" class="text-rt-secondary-400 animate-spin" />
+    <p class="rt-text-primary font-semibold">Preparando tu ruta</p>
+    <p class="rt-text-muted text-sm">Estamos recuperando las paradas y la configuración de visita.</p>
+  </div>
+} @else if (store.uiState() === 'error') {
+  <div class="flex flex-col flex-1 items-center justify-center gap-4 p-8 text-center">
+    <lucide-angular [img]="circleAlertIcon" [size]="36" class="text-rt-danger-400" />
+    <p class="rt-text-secondary font-semibold">No se pudo cargar la ejecución</p>
+    <p class="rt-text-muted text-sm">{{ store.errorMessage() }}</p>
+    <button type="button" (click)="reloadRoute()" class="rt-button rt-button-primary">
+      Reintentar carga
+    </button>
+  </div>
+} @else if (store.uiState() === 'done') {
+  <div class="flex flex-col flex-1 items-center justify-center gap-6 p-8 text-center">
+    <div
+      class="w-20 h-20 rounded-full border-2 border-rt-success-500 bg-rt-success-950 flex items-center justify-center"
+    >
+      <lucide-angular [img]="circleCheckIcon" [size]="40" class="text-rt-success-400" />
+    </div>
+    <div>
+      <p class="rt-text-primary font-bold text-lg mb-1">¡Ruta finalizada!</p>
+      <p class="rt-text-muted text-sm">
+        {{ store.completedCount() }} de {{ store.totalStops() }} paradas completadas
+      </p>
+    </div>
+    <a
+      [routerLink]="['/route/search-route-execution']"
+      routerLinkActive="router-link-active"
+      class="rt-button rt-button-primary flex items-center gap-2"
+    >
+      <lucide-angular [img]="arrowLeftIcon" [size]="14" />
+      Volver a mis rutas
+    </a>
+  </div>
+} @else {
+  <section class="flex flex-col h-full lg:flex-row lg:gap-5">
+    <rt-bottom-sheet
+      #sheet
+      [initialSnap]="'peek'"
+      (snapChange)="onSheetSnapChange($event)"
+      class="lg:flex lg:flex-col lg:gap-4 lg:w-80 xl:w-96 lg:shrink-0 lg:h-full lg:min-h-0"
+    >
+      <app-route-header
+        [templateName]="store.session()?.templateName"
+        [completedCount]="store.completedCount()"
+        [totalStops]="store.totalStops()"
+        [loadedFromCache]="store.loadedFromCache()"
+        [isOnline]="store.isOnline()"
+        [queuePendingCount]="store.queuePendingCount()"
+        [queueSyncing]="queueSyncing()"
+        [queueFailedCount]="queueFailedCount()"
+        [progressPercent]="store.progressPercent()"
+        (reload)="reloadRoute()"
+        (retrySync)="retrySync()"
+      />
+
+      @if (isActionPending()) {
+        <div class="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-rt-secondary-400/30 bg-rt-secondary-950/30 px-3 py-2 text-xs text-rt-secondary-300" role="status" aria-live="polite">
+          <lucide-angular [img]="loaderIcon" [size]="14" class="animate-spin" />
+          {{ store.operationLabel() }} La ruta se actualizará al terminar.
+        </div>
+      }
+
+      @if (showActiveStopPanel()) {
+        <app-active-stop-panel
+          [action]="primaryBtnAction()"
+          [stop]="store.activeStop()!"
+          [isWithinRadius]="store.isWithinRadius()"
+          [distanceLabel]="distanceLabel()"
+          [validationRadiusMeters]="store.settings()?.validationRadiusMeters ?? 100"
+          [isArrived]="isArrived()"
+          [isAutomatic]="isAutomatic()"
+          [departureReady]="store.departureReady()"
+          [showSelectorPanel]="showSelectorPanel()"
+        [statusSelectorState]="store.statusSelectorState()"
+        [failureReasonDraft]="store.failureReasonDraft()"
+        [isProcessing]="isActionPending()"
+        [operationLabel]="store.operationLabel()"
+          (showStatusSelector)="store.showStatusSelector()"
+          (confirmStatus)="confirmStatus($event)"
+          (confirmFailedOther)="confirmFailedOther()"
+          (dismissSelector)="dismissSelector()"
+          (failureReasonChange)="updateFailureReason($event)"
+          (skip)="skipCurrentStop()"
+          (comfirm)="skipCurrentStop()"
+        />
+      }
+
+      <app-primary-action-panel
+        [action]="primaryBtnAction()"
+        [disabled]="primaryBtnDisabled()"
+        [ariaLabel]="primaryBtnAriaLabel()"
+        [btnClasses]="primaryBtnClasses()"
+        [isStarting]="isStarting()"
+        [showPulse]="showButtonPulse()"
+        [countdownLabel]="store.countdownLabel()"
+        [isAutomatic]="isAutomatic()"
+        [isMoving]="isMoving()"
+        [validationRadiusMeters]="store.settings()?.validationRadiusMeters ?? 100"
+        [showBottomStatus]="showBottomStatus()"
+        [showCountdownStatus]="showCountdownStatus()"
+        [hasGps]="hasGps()"
+        [socketConnected]="socketConnected()"
+        [isProcessing]="isActionPending()"
+        [operationLabel]="store.operationLabel()"
+        (primaryAction)="handlePrimaryAction()"
+      />
+
+      @if (store.session()?.stops?.length) {
+        <div class="flex items-center justify-between px-3 pt-3">
+          <p class="text-xs font-semibold rt-text-muted">{{ filteredStops().length }} de {{ store.totalStops() }} paradas</p>
+          <button
+            (click)="toggleHideCompleted()"
+            [attr.aria-label]="hideCompletedStops() ? 'Mostrar todas las paradas' : 'Ocultar paradas completadas'"
+            class="text-xs px-2.5 py-1 rounded transition-colors"
+            [class]="hideCompletedStops() ? 'bg-rt-accent-950/50 text-rt-accent-300 border border-rt-accent-600' : 'bg-(--rt-bg-surface-secondary) rt-text-muted hover:text-rt-secondary-400'"
+          >
+            {{ hideCompletedStops() ? 'Mostrar todas' : 'Ocultar completadas' }}
+          </button>
+        </div>
+      }
+
+      @defer (on viewport) {
+        @if (filteredStops().length) {
+          <div class="flex flex-col gap-2 px-3 pb-5">
+            @for (stop of filteredStops(); track stop.id) {
+              <app-stop-list-item
+                [stop]="stop"
+                [status]="stopStatus(stop.id)"
+                [syncStatus]="store.queueStatusForStop(stop.id)"
+                [disabled]="isActionPending()"
+                (jumpTo)="jumpToStop($event)"
+              />
+            }
+          </div>
+        }
+      } @placeholder {
+        <div class="flex flex-col gap-2 px-3 pb-5">
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+          <div class="h-14 rounded-lg bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+        </div>
+      }
+    </rt-bottom-sheet>
+
+    <app-execution-map-panel
+      [stops]="mapStops()"
+      [geometry]="osrm.routeGeometry()"
+      [currentPosition]="store.currentPosition()"
+      [completedStopIds]="store.completedStopIds()"
+      [focusStopId]="focusStopId()"
+      [useOsrm]="osrm.useOsrm()"
+      [isLoading]="osrm.isLoading()"
+      [failed]="osrm.failed()"
+      (toggleOsrm)="osrm.toggle()"
+      class="absolute inset-0 lg:static lg:flex-1"
+    />
+  </section>
+}

@@ -1,0 +1,173 @@
+<section class="w-full pt-rt-md">
+  <!-- Header -->
+  <div class="pb-rt-md flex items-start gap-rt-sm">
+    <rt-button variant="ghost" size="sm" type="button" (click)="goBack()" class="mt-1">
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </rt-button>
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">
+        {{ waypointId() === '0' ? 'Crear nuevo punto de venta' : 'Editar punto de venta' }}
+      </h1>
+      <p class="text-sm text-(--rt-text-muted)">
+        {{
+          waypointId() === '0'
+            ? 'Completa los datos del nuevo punto'
+            : 'Modifica los datos del punto'
+        }}
+      </p>
+    </div>
+  </div>
+
+  <form
+    (submit)="onSubmit($event)"
+    novalidate
+    autocomplete="off"
+    class="rt-bg-surface border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm mb-rt-xl"
+  >
+    <!-- Datos básicos -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md"
+    >
+      Datos básicos
+    </p>
+    <div class="flex flex-col gap-rt-md">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-rt-md">
+        <rt-input
+          label="Nombre"
+          placeholder="Ej: Kiosco Doña Carmen"
+          [formField]="waypointForm.name"
+          [error]="waypointForm.name().touched() && !waypointForm.name().valid()"
+          [errorMessage]="waypointForm.name().errors()[0]?.message ?? ''"
+        />
+        <rt-input
+          label="Referencia de dirección"
+          placeholder="Ej: Av. América 1234, o 'frente a la plaza'"
+          [formField]="waypointForm.address"
+        />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-rt-md">
+        <rt-input label="Zona" placeholder="Ej: Zona Norte" [formField]="waypointForm.zone" />
+        <div>
+          <label class="block text-rt-sm font-rt-semibold rt-text-secondary mb-1.5">
+            Frecuencia de visita
+          </label>
+          <select
+            [formField]="waypointForm.visitFrequency"
+            class="w-full py-2.5 px-3.5 border border-(--rt-border-light) rounded-rt-lg text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) focus:border-(--rt-border-focus)"
+          >
+            @for (vf of visitFrequencyLabelsList; track vf.value) {
+              <option [value]="vf.value">{{ vf.label }}</option>
+            }
+          </select>
+        </div>
+        <rt-input
+          label="Notas"
+          placeholder="Ej: Entregar por puerta lateral"
+          [formField]="waypointForm.notes"
+        />
+      </div>
+    </div>
+
+    <!-- Ubicación -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md my-rt-lg"
+    >
+      Ubicación <span class="text-rt-danger-500">*</span>
+    </p>
+    <app-location-picker
+      [initialLocation]="initialLocation()"
+      height="320px"
+      (locationSelected)="onLocationSelected($event)"
+      (locationCleared)="onLocationCleared()"
+    />
+    @if (needsVerification()) {
+      <div class="mt-rt-sm p-rt-sm rounded-rt-lg border border-(--rt-border-light)">
+        <p class="text-rt-sm rt-text-secondary">
+          Revisa que la referencia escrita corresponda al punto marcado en el mapa. Si no coincide,
+          corrige el texto o mueve el marcador.
+        </p>
+        <label class="flex items-center gap-2 mt-2 text-rt-sm cursor-pointer">
+          <input
+            type="checkbox"
+            [checked]="locationVerified()"
+            (change)="onVerifyChange($any($event.target).checked)"
+          />
+          La referencia corresponde a la ubicación marcada
+        </label>
+      </div>
+    }
+    @if (waypointForm.latitude().touched() && !waypointForm.latitude().valid()) {
+      <p class="text-rt-xs text-rt-danger-500 mt-2">Ubicación es requerida</p>
+    }
+
+    <!-- Contacto -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md my-rt-lg"
+    >
+      Contacto
+      <span
+        class="ml-2 text-rt-xs font-rt-normal normal-case tracking-normal px-1.5 py-0.5 rounded border border-(--rt-border-light) rt-text-muted"
+      >
+        opcional
+      </span>
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-rt-md">
+      <rt-input
+        label="Nombre del contacto"
+        placeholder="Ej: Juan Pérez"
+        [formField]="waypointForm.contactName"
+      />
+      <rt-input
+        label="Teléfono"
+        type="tel"
+        placeholder="Ej: 71234567"
+        [formField]="waypointForm.contactPhone"
+        [error]="waypointForm.contactPhone().touched() && !waypointForm.contactPhone().valid()"
+        [errorMessage]="waypointForm.contactPhone().errors()[0]?.message ?? ''"
+      />
+    </div>
+
+    <!-- Ventana de entrega -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md my-rt-lg"
+    >
+      Ventana de entrega
+      <span
+        class="ml-2 text-rt-xs font-rt-normal normal-case tracking-normal px-1.5 py-0.5 rounded border border-(--rt-border-light) rt-text-muted"
+      >
+        opcional
+      </span>
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-rt-md">
+      <rt-input
+        label="Desde"
+        type="time"
+        [formField]="waypointForm.defaultDeliveryWindowStart"
+        [error]="
+          waypointForm.defaultDeliveryWindowStart().touched() &&
+          !waypointForm.defaultDeliveryWindowStart().valid()
+        "
+        [errorMessage]="waypointForm.defaultDeliveryWindowStart().errors()[0]?.message ?? ''"
+      />
+      <rt-input
+        label="Hasta"
+        type="time"
+        [formField]="waypointForm.defaultDeliveryWindowEnd"
+        [error]="
+          waypointForm.defaultDeliveryWindowEnd().touched() &&
+          !waypointForm.defaultDeliveryWindowEnd().valid()
+        "
+        [errorMessage]="waypointForm.defaultDeliveryWindowEnd().errors()[0]?.message ?? ''"
+      />
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg">
+      <rt-button type="submit" variant="primary" offlineDisabled>
+        <lucide-angular [img]="Save" />
+        Guardar
+      </rt-button>
+      <rt-button type="button" variant="ghost" (click)="goBack()"> Cancelar </rt-button>
+    </div>
+  </form>
+</section>

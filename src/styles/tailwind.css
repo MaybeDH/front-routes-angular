@@ -1,0 +1,752 @@
+/* ============================================
+   ROUTES THEME — Sistema de diseño
+   Tailwind CSS v4 + CSS nativo
+   Prefijo: rt-
+   ============================================ */
+
+@import "tailwindcss";
+@import 'leaflet/dist/leaflet.css';
+
+/* ==============================================
+   SECCIÓN 1: TOKENS PRIMITIVOS (@theme)
+   Estos generan utilidades de Tailwind automáticamente.
+   Documentado qué genera cada namespace.
+   ============================================== */
+
+@theme {
+
+  /* --- COLORES PRIMITIVOS ---
+     Cada --color-* genera: bg-*, text-*, border-*, ring-*, outline-*,
+     shadow-*, accent-*, caret-*, fill-*, stroke-*
+     Regla: 50 = más claro, 950 = más oscuro.
+     ------------------------------------------------------------ */
+
+  /* --- Primary (#5a73c5 base → 600) --- */
+  --color-rt-primary-50: #eff2f9;
+  --color-rt-primary-100: #dae0f1;
+  --color-rt-primary-200: #bac5e5;
+  --color-rt-primary-300: #97a8d7;
+  --color-rt-primary-400: #7b8fcc;
+  --color-rt-primary-500: #6a7ec8;
+  --color-rt-primary-600: #5a73c5;
+  --color-rt-primary-700: #4c62ab;
+  --color-rt-primary-800: #3e5090;
+  --color-rt-primary-900: #303e74;
+  --color-rt-primary-950: #1f2849;
+
+  /* --- Secondary (#6aa4e6 base → 500) --- */
+  --color-rt-secondary-50: #eef5fc;
+  --color-rt-secondary-100: #d6e8f7;
+  --color-rt-secondary-200: #b4d5f0;
+  --color-rt-secondary-300: #91c1e9;
+  --color-rt-secondary-400: #7db3e8;
+  --color-rt-secondary-500: #6aa4e6;
+  --color-rt-secondary-600: #5891d2;
+  --color-rt-secondary-700: #477ab6;
+  --color-rt-secondary-800: #386298;
+  --color-rt-secondary-900: #2a4a7a;
+  --color-rt-secondary-950: #1c325c;
+
+  /* --- Accent (#ffcd52 base → 400) --- */
+  --color-rt-accent-50: #fffaeb;
+  --color-rt-accent-100: #fff2cc;
+  --color-rt-accent-200: #ffe699;
+  --color-rt-accent-300: #ffd966;
+  --color-rt-accent-400: #ffcd52;
+  --color-rt-accent-500: #f0b826;
+  --color-rt-accent-600: #d9a000;
+  --color-rt-accent-700: #b38300;
+  --color-rt-accent-800: #8c6700;
+  --color-rt-accent-900: #664b00;
+  --color-rt-accent-950: #403000;
+
+  /* --- Neutral (Grises) --- */
+  --color-rt-neutral-50: #fafafa;
+  --color-rt-neutral-100: #f4f4f5;
+  --color-rt-neutral-200: #e4e4e7;
+  --color-rt-neutral-300: #d1d1d6;
+  --color-rt-neutral-400: #a1a1aa;
+  --color-rt-neutral-500: #71717a;
+  --color-rt-neutral-600: #52525b;
+  --color-rt-neutral-700: #3f3f46;
+  --color-rt-neutral-800: #27272a;
+  --color-rt-neutral-900: #1c1c1f;
+  --color-rt-neutral-950: #141416;
+  --color-rt-white: #ffffff;
+
+  /* --- Danger (Rojo, base 600) --- */
+  --color-rt-danger-50: #fef2f2;
+  --color-rt-danger-100: #fee2e2;
+  --color-rt-danger-200: #fecaca;
+  --color-rt-danger-300: #fca5a5;
+  --color-rt-danger-400: #f87171;
+  --color-rt-danger-500: #ef4444;
+  --color-rt-danger-600: #dc2626;
+  --color-rt-danger-700: #b91c1c;
+  --color-rt-danger-800: #991b1b;
+  --color-rt-danger-900: #7f1d1d;
+  --color-rt-danger-950: #450a0a;
+
+  /* --- Success (Verde, base 600) --- */
+  --color-rt-success-50: #f0fdf4;
+  --color-rt-success-100: #dcfce7;
+  --color-rt-success-200: #bbf7d0;
+  --color-rt-success-300: #86efac;
+  --color-rt-success-400: #4ade80;
+  --color-rt-success-500: #22c55e;
+  --color-rt-success-600: #16a34a;
+  --color-rt-success-700: #15803d;
+  --color-rt-success-800: #166534;
+  --color-rt-success-900: #14532d;
+  --color-rt-success-950: #052e16;
+
+  /* --- Warning (Naranja, base 600) --- */
+  --color-rt-warning-50: #fff7ed;
+  --color-rt-warning-100: #ffedd5;
+  --color-rt-warning-200: #fed7aa;
+  --color-rt-warning-300: #fdba74;
+  --color-rt-warning-400: #fb923c;
+  --color-rt-warning-500: #f97316;
+  --color-rt-warning-600: #ea580c;
+  --color-rt-warning-700: #c2410c;
+  --color-rt-warning-800: #9a3412;
+  --color-rt-warning-900: #7c2d12;
+  --color-rt-warning-950: #431407;
+
+  /* --- Info (Cyan/Teal, base 600) --- */
+  --color-rt-info-50: #ecfeff;
+  --color-rt-info-100: #cffafe;
+  --color-rt-info-200: #a5f3fc;
+  --color-rt-info-300: #67e8f9;
+  --color-rt-info-400: #22d3ee;
+  --color-rt-info-500: #06b6d4;
+  --color-rt-info-600: #0891b2;
+  --color-rt-info-700: #0e7490;
+  --color-rt-info-800: #155e75;
+  --color-rt-info-900: #164e63;
+  --color-rt-info-950: #083344;
+
+
+  /* --- SPACING ---
+     Cada --spacing-* genera: p-*, m-*, gap-*, w-*, h-*, inset-*
+     ------------------------------------------------------------ */
+  --spacing-rt-xs: 0.25rem;
+  --spacing-rt-sm: 0.5rem;
+  --spacing-rt-md: 1rem;
+  --spacing-rt-lg: 1.5rem;
+  --spacing-rt-xl: 2rem;
+  --spacing-rt-2xl: 3rem;
+  --spacing-rt-3xl: 4rem;
+
+
+  /* --- BORDER RADIUS ---
+     Cada --radius-* genera: rounded-*
+     ------------------------------------------------------------ */
+  --radius-rt-none: 0px;
+  --radius-rt-sm: 4px;
+  --radius-rt-md: 6px;
+  --radius-rt-lg: 8px;
+  --radius-rt-xl: 12px;
+  --radius-rt-2xl: 16px;
+  --radius-rt-full: 9999px;
+
+
+  /* --- SHADOWS ---
+     Cada --shadow-* genera: shadow-*
+     ------------------------------------------------------------ */
+  --shadow-rt-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-rt-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-rt-md: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-rt-lg: 0 4px 16px rgba(0, 0, 0, 0.15);
+  --shadow-rt-xl: 0 8px 32px rgba(0, 0, 0, 0.2);
+  --shadow-rt-inner: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+
+
+  /* --- TIPOGRAFÍA: FONT SIZE ---
+     Cada --font-size-* genera: text-*
+     ------------------------------------------------------------ */
+  --font-size-rt-xs: 0.6875rem;
+  --font-size-rt-sm: 0.75rem;
+  --font-size-rt-base: 0.875rem;
+  --font-size-rt-md: 1rem;
+  --font-size-rt-lg: 1.125rem;
+  --font-size-rt-xl: 1.25rem;
+  --font-size-rt-2xl: 1.5rem;
+  --font-size-rt-3xl: 1.75rem;
+  --font-size-rt-4xl: 2rem;
+
+
+  /* --- TIPOGRAFÍA: FONT WEIGHT ---
+     Cada --font-weight-* genera: font-*
+     ------------------------------------------------------------ */
+  --font-weight-rt-regular: 400;
+  --font-weight-rt-medium: 500;
+  --font-weight-rt-semibold: 600;
+  --font-weight-rt-bold: 700;
+
+
+  /* --- TIPOGRAFÍA: FONT FAMILY --- */
+  --font-family-rt-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family-rt-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+
+  /* --- Z-INDEX ---
+     Cada --z-index-* genera: z-*
+     ------------------------------------------------------------ */
+  --z-index-rt-base: 0;
+  --z-index-rt-dropdown: 100;
+  --z-index-rt-sticky: 200;
+  --z-index-rt-sidebar: 300;
+  --z-index-rt-popover: 400;
+  --z-index-rt-overlay: 300;
+  --z-index-rt-modal: 400;
+  --z-index-rt-toast: 500;
+  --z-index-rt-tooltip: 600;
+
+
+  /* --- CONTAINERS / MAX-WIDTHS --- */
+  --width-rt-container-sm: 640px;
+  --width-rt-container-md: 768px;
+  --width-rt-container-lg: 1024px;
+  --width-rt-container-xl: 1280px;
+  --width-rt-container-2xl: 1400px;
+
+
+  /* --- LINE HEIGHT / LEADING --- */
+  --line-height-rt-tight: 1.25;
+  --line-height-rt-normal: 1.5;
+  --line-height-rt-relaxed: 1.75;
+}
+
+
+/* ==============================================
+   SECCIÓN 2: TOKENS INLINE (@theme inline)
+   Disponibles como custom properties CSS pero
+   NO generan utilidades de Tailwind.
+   ============================================== */
+
+@theme inline {
+  /* --- Duración de transiciones --- */
+  --rt-duration-fast: 150ms;
+  --rt-duration-normal: 250ms;
+  --rt-duration-slow: 350ms;
+
+  /* --- Curvas de easing --- */
+  --rt-ease-default: ease-in-out;
+  --rt-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --rt-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --rt-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --rt-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+  /* --- Sizing: Iconos --- */
+  --rt-size-icon-xs: 0.875rem;
+  --rt-size-icon-sm: 1rem;
+  --rt-size-icon-md: 1.25rem;
+  --rt-size-icon-lg: 1.5rem;
+  --rt-size-icon-xl: 2rem;
+
+  /* --- Sizing: Avatares --- */
+  --rt-size-avatar-sm: 1.75rem;
+  --rt-size-avatar-md: 2.25rem;
+  --rt-size-avatar-lg: 3rem;
+  --rt-size-avatar-xl: 4rem;
+}
+
+
+/* ==============================================
+   SECCIÓN 3: TOKENS SEMÁNTICOS + DARK MODE
+   ============================================== */
+
+@layer base {
+  /* --- Light mode (default) --- */
+  :root {
+    color-scheme: light;
+
+    /* Fondos */
+    --rt-bg-page: var(--color-rt-neutral-50);
+    --rt-bg-surface: var(--color-rt-white);
+    --rt-bg-surface-secondary: var(--color-rt-neutral-100);
+    --rt-bg-surface-hover: var(--color-rt-neutral-200);
+    --rt-bg-overlay: rgba(0, 0, 0, 0.5);
+    --rt-bg-highlight: var(--color-rt-accent-100);
+
+    /* Texto */
+    --rt-text-primary: var(--color-rt-neutral-950);
+    --rt-text-secondary: var(--color-rt-neutral-700);
+    --rt-text-muted: var(--color-rt-neutral-500);
+    --rt-text-disabled: var(--color-rt-neutral-400);
+    --rt-text-inverse: var(--color-rt-white);
+    --rt-text-link: var(--color-rt-primary-600);
+    --rt-text-link-hover: var(--color-rt-primary-700);
+    --rt-text-accent: var(--color-rt-accent-800);
+
+    /* Bordes */
+    --rt-border-light: var(--color-rt-neutral-200);
+    --rt-border-default: var(--color-rt-neutral-300);
+    --rt-border-strong: var(--color-rt-neutral-400);
+    --rt-border-focus: var(--color-rt-primary-600);
+    --rt-border-accent: var(--color-rt-accent-500);
+
+    /* Interactivos */
+    --rt-interactive-default: var(--color-rt-primary-600);
+    --rt-interactive-hover: var(--color-rt-primary-700);
+    --rt-interactive-active: var(--color-rt-primary-800);
+    --rt-interactive-disabled-bg: var(--color-rt-neutral-200);
+    --rt-interactive-disabled-text: var(--color-rt-neutral-400);
+
+    /* Focus rings */
+    --rt-ring-focus: 0 0 0 3px color-mix(in srgb, var(--color-rt-primary-600) 25%, transparent);
+    --rt-ring-focus-accent: 0 0 0 3px color-mix(in srgb, var(--color-rt-accent-400) 30%, transparent);
+    --rt-ring-focus-danger: 0 0 0 3px color-mix(in srgb, var(--color-rt-danger-600) 25%, transparent);
+  }
+
+  /* --- Dark mode: clase .dark (override manual) --- */
+  .dark {
+    color-scheme: dark;
+
+    --rt-bg-page: var(--color-rt-neutral-950);
+    --rt-bg-surface: var(--color-rt-neutral-900);
+    --rt-bg-surface-secondary: var(--color-rt-neutral-800);
+    --rt-bg-surface-hover: var(--color-rt-neutral-700);
+    --rt-bg-overlay: rgba(0, 0, 0, 0.7);
+    --rt-bg-highlight: color-mix(in srgb, var(--color-rt-accent-400) 15%, var(--color-rt-neutral-900));
+
+    --rt-text-primary: var(--color-rt-neutral-50);
+    --rt-text-secondary: var(--color-rt-neutral-300);
+    --rt-text-muted: var(--color-rt-neutral-400);
+    --rt-text-disabled: var(--color-rt-neutral-600);
+    --rt-text-inverse: var(--color-rt-neutral-950);
+    --rt-text-link: var(--color-rt-primary-300);
+    --rt-text-link-hover: var(--color-rt-primary-200);
+    --rt-text-accent: var(--color-rt-accent-300);
+
+    --rt-border-light: var(--color-rt-neutral-800);
+    --rt-border-default: var(--color-rt-neutral-700);
+    --rt-border-strong: var(--color-rt-neutral-600);
+    --rt-border-focus: var(--color-rt-primary-400);
+    --rt-border-accent: var(--color-rt-accent-500);
+
+    --rt-interactive-default: var(--color-rt-primary-500);
+    --rt-interactive-hover: var(--color-rt-primary-400);
+    --rt-interactive-active: var(--color-rt-primary-300);
+    --rt-interactive-disabled-bg: var(--color-rt-neutral-800);
+    --rt-interactive-disabled-text: var(--color-rt-neutral-600);
+
+    --rt-ring-focus: 0 0 0 3px color-mix(in srgb, var(--color-rt-primary-400) 30%, transparent);
+    --rt-ring-focus-accent: 0 0 0 3px color-mix(in srgb, var(--color-rt-accent-400) 30%, transparent);
+    --rt-ring-focus-danger: 0 0 0 3px color-mix(in srgb, var(--color-rt-danger-500) 30%, transparent);
+  }
+
+  /* --- Dark mode: prefers-color-scheme como fallback automático --- */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light):not(.dark) {
+      color-scheme: dark;
+
+      --rt-bg-page: var(--color-rt-neutral-950);
+      --rt-bg-surface: var(--color-rt-neutral-900);
+      --rt-bg-surface-secondary: var(--color-rt-neutral-800);
+      --rt-bg-surface-hover: var(--color-rt-neutral-700);
+      --rt-bg-overlay: rgba(0, 0, 0, 0.7);
+      --rt-bg-highlight: color-mix(in srgb, var(--color-rt-accent-400) 15%, var(--color-rt-neutral-900));
+
+      --rt-text-primary: var(--color-rt-neutral-50);
+      --rt-text-secondary: var(--color-rt-neutral-300);
+      --rt-text-muted: var(--color-rt-neutral-400);
+      --rt-text-disabled: var(--color-rt-neutral-600);
+      --rt-text-inverse: var(--color-rt-neutral-950);
+      --rt-text-link: var(--color-rt-primary-300);
+      --rt-text-link-hover: var(--color-rt-primary-200);
+      --rt-text-accent: var(--color-rt-accent-300);
+
+      --rt-border-light: var(--color-rt-neutral-800);
+      --rt-border-default: var(--color-rt-neutral-700);
+      --rt-border-strong: var(--color-rt-neutral-600);
+      --rt-border-focus: var(--color-rt-primary-400);
+      --rt-border-accent: var(--color-rt-accent-500);
+
+      --rt-interactive-default: var(--color-rt-primary-500);
+      --rt-interactive-hover: var(--color-rt-primary-400);
+      --rt-interactive-active: var(--color-rt-primary-300);
+      --rt-interactive-disabled-bg: var(--color-rt-neutral-800);
+      --rt-interactive-disabled-text: var(--color-rt-neutral-600);
+
+      --rt-ring-focus: 0 0 0 3px color-mix(in srgb, var(--color-rt-primary-400) 30%, transparent);
+      --rt-ring-focus-accent: 0 0 0 3px color-mix(in srgb, var(--color-rt-accent-400) 30%, transparent);
+      --rt-ring-focus-danger: 0 0 0 3px color-mix(in srgb, var(--color-rt-danger-500) 30%, transparent);
+    }
+  }
+}
+
+
+/* ==============================================
+   SECCIÓN 4: BASE RESET + TIPOGRAFÍA
+   ============================================== */
+
+@layer base {
+  /* --- @font-face: Inter Variable (self-hosted) ---
+     Un solo archivo cubre pesos 100-900 con variable font.
+     ------------------------------------------------------------ */
+  @font-face {
+    font-family: 'Inter';
+    src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* --- Reset global --- */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* --- Body --- */
+  body {
+    background-color: var(--rt-bg-page);
+    color: var(--rt-text-primary);
+    font-family: var(--font-family-rt-sans);
+    font-size: var(--font-size-rt-base);
+    line-height: var(--line-height-rt-normal);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* --- Headings --- */
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--rt-text-primary);
+    font-weight: var(--font-weight-rt-semibold);
+    line-height: var(--line-height-rt-tight);
+  }
+
+  h1 { font-size: var(--font-size-rt-4xl); }
+  h2 { font-size: var(--font-size-rt-3xl); }
+  h3 { font-size: var(--font-size-rt-2xl); }
+  h4 { font-size: var(--font-size-rt-xl); }
+  h5 { font-size: var(--font-size-rt-lg); }
+  h6 { font-size: var(--font-size-rt-md); }
+
+  /* --- Links --- */
+  a {
+    color: var(--rt-text-link);
+    text-decoration: none;
+    transition: color var(--rt-duration-fast) var(--rt-ease-default);
+
+    &:hover {
+      color: var(--rt-text-link-hover);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--rt-ring-focus);
+      border-radius: var(--radius-rt-sm);
+    }
+  }
+
+  /* --- Scrollbar personalizado (WebKit) --- */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--rt-border-default);
+    border-radius: var(--radius-rt-full);
+
+    &:hover {
+      background-color: var(--rt-border-strong);
+    }
+  }
+
+  /* --- Selection --- */
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-rt-primary-600) 30%, transparent);
+    color: var(--rt-text-primary);
+  }
+}
+
+
+/* ==============================================
+   SECCIÓN 5: UTILIDADES SEMÁNTICAS
+   @layer components
+   ============================================== */
+
+@layer components {
+  /* --- Fondos semánticos --- */
+  .rt-bg-page { background-color: var(--rt-bg-page); }
+  .rt-bg-surface { background-color: var(--rt-bg-surface); }
+  .rt-bg-surface-secondary { background-color: var(--rt-bg-surface-secondary); }
+  .rt-bg-surface-hover { background-color: var(--rt-bg-surface-hover); }
+  .rt-bg-highlight { background-color: var(--rt-bg-highlight); }
+  .rt-bg-overlay { background-color: var(--rt-bg-overlay); }
+
+  /* --- Texto semántico --- */
+  .rt-text-primary { color: var(--rt-text-primary); }
+  .rt-text-secondary { color: var(--rt-text-secondary); }
+  .rt-text-muted { color: var(--rt-text-muted); }
+  .rt-text-disabled { color: var(--rt-text-disabled); }
+  .rt-text-inverse { color: var(--rt-text-inverse); }
+  .rt-text-link { color: var(--rt-text-link); }
+  .rt-text-accent { color: var(--rt-text-accent); }
+
+  /* --- Bordes semánticos --- */
+  .rt-border-light { border-color: var(--rt-border-light); }
+  .rt-border-default { border-color: var(--rt-border-default); }
+  .rt-border-strong { border-color: var(--rt-border-strong); }
+
+  /* --- Layout containers --- */
+  .rt-container {
+    width: 100%;
+    max-width: var(--width-rt-container-2xl);
+    margin-inline: auto;
+    padding-inline: var(--spacing-rt-lg);
+  }
+
+  .rt-container--sm { max-width: var(--width-rt-container-sm); }
+  .rt-container--md { max-width: var(--width-rt-container-md); }
+  .rt-container--lg { max-width: var(--width-rt-container-lg); }
+  .rt-container--xl { max-width: var(--width-rt-container-xl); }
+
+  /* --- Section wrapper --- */
+  .rt-section {
+    background-color: var(--rt-bg-surface);
+    border-radius: var(--radius-rt-md);
+    padding: var(--spacing-rt-lg);
+    margin-bottom: var(--spacing-rt-lg);
+    box-shadow: var(--shadow-rt-md);
+  }
+
+  /* --- Dividers --- */
+  .rt-divider {
+    border: none;
+    border-bottom: 1px solid var(--rt-border-light);
+    margin-block: var(--spacing-rt-lg);
+  }
+
+  .rt-divider--emphasis { border-bottom-color: var(--rt-border-default); }
+  .rt-divider--accent { border-bottom-color: var(--rt-border-accent); }
+
+  /* --- Tooltip (global — se inyecta en document.body) --- */
+  .rt-tooltip {
+    position: absolute;
+    z-index: var(--z-index-rt-tooltip);
+    max-width: 250px;
+    padding: 6px 10px;
+    font-size: var(--font-size-rt-xs);
+    font-weight: var(--font-weight-rt-medium);
+    line-height: var(--line-height-rt-normal);
+    color: var(--color-rt-white);
+    background-color: var(--color-rt-neutral-800);
+    border-radius: var(--radius-rt-md);
+    pointer-events: none;
+    animation: rt-fade-in 150ms ease-out both;
+    white-space: normal;
+    word-wrap: break-word;
+  }
+
+  .dark .rt-tooltip {
+    background-color: var(--color-rt-neutral-200);
+    color: var(--color-rt-neutral-900);
+  }
+}
+
+
+/* ==============================================
+   SECCIÓN 6: UTILIDADES CUSTOM (@utility)
+   ============================================== */
+
+/* --- Truncado de texto (una línea) --- */
+@utility rt-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Truncado multilínea --- */
+@utility rt-line-clamp-* {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: --value(--rt-line-clamp-*, integer);
+}
+
+/* --- Oculto visualmente pero accesible para screen readers --- */
+@utility rt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* --- Scrollbar fino --- */
+@utility rt-scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rt-border-default) transparent;
+}
+
+
+/* ==============================================
+   SECCIÓN 7: VARIANTES CUSTOM (@custom-variant)
+   ============================================== */
+
+@custom-variant sidebar (&:where([data-sidebar] *));
+@custom-variant loading (&:where([data-loading]));
+/* ThemeService sets .light/.dark on <html>; dark utilities follow that state. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+
+/* ==============================================
+   SECCIÓN 8: KEYFRAMES
+   ============================================== */
+
+@keyframes rt-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rt-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes rt-fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rt-fade-in-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rt-slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rt-slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rt-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes rt-slide-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+@keyframes rt-scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rt-scale-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes rt-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rt-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes rt-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes rt-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes rt-skeleton-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes rt-expand {
+  from { max-height: 0; opacity: 0; overflow: hidden; }
+  to { max-height: var(--rt-expand-height, 500px); opacity: 1; overflow: hidden; }
+}
+
+@keyframes rt-collapse {
+  from { max-height: var(--rt-expand-height, 500px); opacity: 1; overflow: hidden; }
+  to { max-height: 0; opacity: 0; overflow: hidden; }
+}
+
+
+/* ==============================================
+   SECCIÓN 9: CLASES DE ANIMACIÓN
+   ============================================== */
+
+@layer components {
+  .rt-animate-fade-in { animation: rt-fade-in var(--rt-duration-fast) var(--rt-ease-out) both; }
+  .rt-animate-fade-out { animation: rt-fade-out var(--rt-duration-fast) var(--rt-ease-in) both; }
+  .rt-animate-fade-in-up { animation: rt-fade-in-up var(--rt-duration-normal) var(--rt-ease-out) both; }
+  .rt-animate-fade-in-down { animation: rt-fade-in-down var(--rt-duration-normal) var(--rt-ease-out) both; }
+  .rt-animate-slide-in-left { animation: rt-slide-in-left var(--rt-duration-normal) var(--rt-ease-out) both; }
+  .rt-animate-slide-in-right { animation: rt-slide-in-right var(--rt-duration-normal) var(--rt-ease-out) both; }
+  .rt-animate-scale-in { animation: rt-scale-in var(--rt-duration-normal) var(--rt-ease-spring) both; }
+  .rt-animate-spin { animation: rt-spin 1s linear infinite; }
+  .rt-animate-pulse { animation: rt-pulse 2s ease-in-out infinite; }
+  .rt-animate-bounce { animation: rt-bounce 1s ease-in-out infinite; }
+  .rt-animate-shake { animation: rt-shake 0.5s ease-in-out; }
+  .rt-animate-expand { animation: rt-expand var(--rt-duration-normal) var(--rt-ease-out) both; }
+  .rt-animate-collapse { animation: rt-collapse var(--rt-duration-normal) var(--rt-ease-in) both; }
+
+  /* --- Delays --- */
+  .rt-animate-delay-100 { animation-delay: 100ms; }
+  .rt-animate-delay-200 { animation-delay: 200ms; }
+  .rt-animate-delay-300 { animation-delay: 300ms; }
+  .rt-animate-delay-500 { animation-delay: 500ms; }
+}
+
+
+/* ==============================================
+   SECCIÓN 10: ACCESIBILIDAD — REDUCED MOTION
+   ============================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==============================================
+   SECCIÓN 11: MODO OFFLINE — ACCIONES BLOQUEADAS
+   ============================================== */
+
+/* Aplicado por la directiva [offlineDisabled] mientras no hay conexión.
+   Se ve inhabilitado pero sigue siendo clickeable a propósito: el click se
+   intercepta para explicar por qué no se puede, en vez de no hacer nada. */
+.is-offline-blocked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}

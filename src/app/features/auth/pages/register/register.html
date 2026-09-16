@@ -1,0 +1,157 @@
+<div class="w-full max-w-md">
+  <div class="rt-bg-surface border border-(--rt-border-light) rounded-rt-lg shadow-rt-sm">
+    <div class="p-rt-xl flex flex-col">
+      <!-- PASO 1: Datos del usuario -->
+      @if (step() === 'account') {
+        <div class="text-center mb-rt-xl">
+          <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Crea tu cuenta</h2>
+          <p class="rt-text-secondary text-rt-sm">Empieza a gestionar tus rutas</p>
+        </div>
+
+        <form [formGroup]="accountForm" (ngSubmit)="submitAccount()">
+          <div class="mb-rt-md flex flex-col">
+            <rt-input
+              label="Nombre completo"
+              placeholder="Juan Pérez"
+              size="lg"
+              formControlName="fullName"
+            />
+            @if (accountForm.get('fullName')?.invalid && accountForm.get('fullName')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">Requerido</span>
+            }
+          </div>
+
+          <div class="mb-rt-md flex flex-col">
+            <rt-input
+              label="Email"
+              placeholder="correo@ejemplo.com"
+              type="email"
+              size="lg"
+              formControlName="email"
+            />
+            @if (accountForm.get('email')?.invalid && accountForm.get('email')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">
+                @if (accountForm.get('email')?.errors?.['required']) {
+                  Requerido
+                }
+                @if (accountForm.get('email')?.errors?.['email']) {
+                  Email inválido
+                }
+              </span>
+            }
+          </div>
+
+          <div class="mb-rt-lg">
+            <div class="relative">
+              <rt-input
+                label="Contraseña"
+                placeholder="••••••••"
+                size="lg"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+              />
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                class="absolute right-rt-md bottom-3 rt-text-muted hover:text-(--rt-text-primary) transition-colors"
+                tabindex="-1"
+              >
+                @if (showPassword()) {
+                  <lucide-angular [img]="Eye" />
+                } @else {
+                  <lucide-angular [img]="EyeClosed" />
+                }
+              </button>
+            </div>
+            @if (accountForm.get('password')?.invalid && accountForm.get('password')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs">
+                @if (accountForm.get('password')?.errors?.['required']) {
+                  Requerida
+                }
+                @if (accountForm.get('password')?.errors?.['minlength']) {
+                  Mínimo 6 caracteres
+                }
+              </span>
+            }
+          </div>
+
+          @if (hasError()) {
+            <div
+              class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md"
+            >
+              <lucide-angular [img]="TriangleAlert" />
+              <span class="text-rt-sm">{{ hasError() }}</span>
+            </div>
+          }
+
+          <rt-button
+            [loading]="isPosting()"
+            [disabled]="isPosting()"
+            type="submit"
+            variant="primary"
+            fullWidth
+          >
+            Continuar
+          </rt-button>
+        </form>
+
+        <div class="text-center text-rt-sm mt-rt-md gap-rt-sm flex flex-col">
+          <p class="rt-text-muted">
+            ¿Ya tienes cuenta?
+            <a routerLink="/auth/login" class="font-rt-semibold">Inicia sesión</a>
+          </p>
+          <p class="rt-text-muted">
+            ¿Tienes un código de invitación?
+            <a routerLink="/auth/join" class="font-rt-semibold">Únete a una empresa</a>
+          </p>
+        </div>
+      }
+
+      <!-- PASO 2: Crear primera empresa -->
+      @if (step() === 'company') {
+        <div class="text-center mb-rt-xl">
+          <div class="flex justify-center mb-3">
+            <span class="rt-text-primary"><lucide-angular [img]="Building2" /></span>
+          </div>
+          <h2 class="text-rt-4xl font-rt-bold rt-text-primary mb-3">Crea tu empresa</h2>
+          <p class="rt-text-secondary text-rt-sm">
+            Último paso: dale un nombre a tu organización
+          </p>
+        </div>
+
+        <form [formGroup]="companyForm" (ngSubmit)="submitCompany()">
+          <div class="mb-rt-lg flex flex-col">
+            <rt-input
+              label="Nombre de la empresa"
+              placeholder="Mi Empresa S.A."
+              size="lg"
+              formControlName="name"
+            />
+            @if (companyForm.get('name')?.invalid && companyForm.get('name')?.touched) {
+              <span class="text-rt-danger-600 text-rt-xs mt-rt-xs">Requerido</span>
+            }
+          </div>
+
+          @if (hasError()) {
+            <div
+              class="bg-rt-danger-200 text-rt-danger-600 p-3 rounded-rt-md flex items-center gap-rt-sm mb-rt-md"
+            >
+              <lucide-angular [img]="TriangleAlert" />
+              <span class="text-rt-sm">{{ hasError() }}</span>
+            </div>
+          }
+
+          <rt-button
+            [loading]="isPosting()"
+            [disabled]="isPosting()"
+            type="submit"
+            variant="primary"
+            fullWidth
+          >
+            Entrar al dashboard
+          </rt-button>
+        </form>
+      }
+    </div>
+  </div>
+</div>

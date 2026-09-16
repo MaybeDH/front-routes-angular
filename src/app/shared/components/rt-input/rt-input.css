@@ -1,0 +1,78 @@
+/* src/app/shared/components/rt-input/rt-input.css */
+@reference "../../../../styles/tailwind.css";
+
+.rt-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-rt-xs);
+}
+
+.rt-input__label {
+  font-size: var(--font-size-rt-sm);
+  font-weight: var(--font-weight-rt-medium);
+  color: var(--rt-text-secondary);
+}
+
+.rt-input {
+  @apply w-full rounded-rt-md;
+  background-color: var(--rt-bg-surface);
+  border: 1px solid var(--rt-border-default);
+  color: var(--rt-text-primary);
+  font-size: var(--font-size-rt-base);
+  transition:
+    border-color var(--rt-duration-fast) var(--rt-ease-default),
+    box-shadow var(--rt-duration-fast) var(--rt-ease-default);
+
+  &::placeholder {
+    color: var(--rt-text-muted);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--rt-border-focus);
+    box-shadow: var(--rt-ring-focus);
+  }
+
+  &:disabled {
+    background-color: var(--rt-interactive-disabled-bg);
+    color: var(--rt-interactive-disabled-text);
+    cursor: not-allowed;
+  }
+}
+
+/* --- Error --- */
+.rt-input--error {
+  border-color: var(--color-rt-danger-500);
+
+  &:focus {
+    border-color: var(--color-rt-danger-600);
+    box-shadow: var(--rt-ring-focus-danger);
+  }
+}
+
+.rt-input__error {
+  font-size: var(--font-size-rt-xs);
+  color: var(--color-rt-danger-600);
+
+  .dark & {
+    color: var(--color-rt-danger-400);
+  }
+}
+
+/* --- Tamaños --- */
+.rt-input--sm {
+  @apply px-rt-sm py-1;
+  font-size: var(--font-size-rt-sm);
+  min-height: 2rem;
+}
+
+.rt-input--md {
+  @apply px-rt-sm py-rt-sm;
+  min-height: 2.5rem;
+}
+
+.rt-input--lg {
+  @apply px-rt-md py-rt-sm;
+  font-size: var(--font-size-rt-md);
+  min-height: 3rem;
+}

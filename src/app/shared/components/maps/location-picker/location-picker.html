@@ -1,0 +1,121 @@
+<div class="flex flex-col">
+  <rt-button
+    [fullWidth]="true"
+    [variant]="selectedLocation() ? 'primary' : 'accent'"
+    (click)="openDialog()"
+  >
+    @if (selectedLocation()) {
+      Cambiar ubicación
+    } @else {
+      Seleccionar ubicación
+    }
+  </rt-button>
+
+  <dialog
+    #dialog
+    class="w-full max-w-xl p-0 rounded-xl overflow-hidden mx-auto my-auto shadow-xl backdrop:bg-black/50"
+  >
+    <!-- Cabecera -->
+    <div class="flex items-start justify-between p-5 border-b border-base-200">
+      <div>
+        <h3 class="text-lg font-semibold text-base-content">Confirmar ubicación</h3>
+        <p class="text-sm text-base-content/60 mt-0.5">
+          Haz clic en el mapa o arrastra el marcador para seleccionar la ubicación
+        </p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm btn-circle" (click)="closeDialog()">
+        <lucide-angular [img]="X" [size]="18" class="text-zinc-400" />
+      </button>
+    </div>
+
+    <div class="p-5 flex flex-col gap-4">
+      <!-- Acordeón de ayuda -->
+      <div class="rounded-lg border border-zinc-200 overflow-hidden">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+          (click)="showHelp.set(!showHelp())"
+        >
+          <span class="flex items-center gap-2">
+            <lucide-angular [img]="Info" [size]="16" class="text-zinc-400" />
+            Cómo usar
+          </span>
+          <lucide-angular [img]="showHelp() ? ChevronUp : ChevronDown" [size]="18" />
+        </button>
+
+        <div
+          class="grid transition-all duration-200 ease-in-out"
+          [class.grid-rows-[1fr]]="showHelp()"
+          [class.grid-rows-[0fr]]="!showHelp()"
+        >
+          <div class="overflow-hidden">
+            <ul class="px-4 pb-3 pt-1 text-sm text-zinc-500 space-y-1 list-disc list-inside">
+              <li>Arrastra el marcador a la ubicación deseada</li>
+              <li>O haz clic en cualquier punto del mapa</li>
+              <li>Usa zoom para mayor precisión</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mapa: diferido hasta que el usuario abre el diálogo -->
+      <div class="relative rounded-lg overflow-hidden border border-base-300 h-72">
+        @defer (when dialogOpen()) {
+          <app-map-container
+            [options]="{ zoom: 13, center: initialCenter() }"
+            (mapReady)="onMapReady($event)"
+          />
+        } @placeholder {
+          <div class="flex h-full items-center justify-center bg-zinc-50 text-zinc-400 text-sm">
+            Cargando mapa…
+          </div>
+        } @error {
+          <div class="flex h-full items-center justify-center bg-red-50 text-red-400 text-sm">
+            No se pudo cargar el mapa
+          </div>
+        }
+
+        @if (selectedLocation()) {
+          <div
+            class="absolute bottom-0 left-0 z-1000 flex items-center gap-0.5 bg-white/80 backdrop-blur-sm text-zinc-600 text-xs px-1.5 py-0.5 rounded-md shadow-sm border border-zinc-200"
+          >
+            <lucide-angular [img]="MapPin" [size]="12" class="text-zinc-400 shrink-0" />
+            <span class="font-mono">
+              {{ selectedLocation()!.lat | number: '1.4-4' }},
+              {{ selectedLocation()!.lng | number: '1.4-4' }}
+            </span>
+          </div>
+        }
+      </div>
+
+      @if (gpsError()) {
+        <p class="text-xs text-red-500 text-center">{{ gpsError() }}</p>
+      }
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex gap-1 p-3 *:flex-1">
+      <rt-button
+        [fullWidth]="true"
+        variant="ghost"
+        [disabled]="gpsLoading()"
+        (click)="useMyLocation()"
+      >
+        @if (gpsLoading()) {
+          Obteniendo ubicación…
+        } @else {
+          Ubicación actual
+        }
+      </rt-button>
+
+      <rt-button
+        [fullWidth]="true"
+        variant="accent"
+        [disabled]="!selectedLocation()"
+        (click)="saveAndClose()"
+      >
+        Guardar ubicación
+      </rt-button>
+    </div>
+  </dialog>
+</div>

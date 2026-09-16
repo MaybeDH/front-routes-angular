@@ -1,0 +1,102 @@
+<section class="w-full">
+  <!-- Header -->
+  <div class="pb-rt-md flex items-start gap-rt-sm">
+    <rt-button variant="ghost" size="sm" type="button" (click)="goBack()" class="mt-1">
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </rt-button>
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">
+        {{ routeId() === '0' ? 'Nueva ruta' : 'Editar ruta' }}
+      </h1>
+      <p class="text-sm text-(--rt-text-muted)">
+        {{
+          routeId() === '0'
+            ? 'Completa los datos de la nueva ruta'
+            : 'Modifica los datos de la ruta'
+        }}
+      </p>
+    </div>
+  </div>
+
+  <form
+    (submit)="onSubmit($event)"
+    novalidate
+    autocomplete="off"
+    class="rt-bg-surface border border-(--rt-border-light) rounded-rt-xl p-rt-lg shadow-rt-sm mb-rt-xl"
+  >
+    <!-- Datos generales -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md"
+    >
+      Datos generales
+    </p>
+    <div class="flex flex-col gap-rt-md">
+      <rt-input
+        [formField]="routeForm.name"
+        type="text"
+        label="Nombre de la ruta"
+        placeholder="Ej: Ruta Miércoles"
+        [error]="routeForm.name().touched() && !routeForm.name().valid()"
+        [errorMessage]="routeForm.name().errors()[0]?.message ?? ''"
+      />
+
+      <!-- Días programados -->
+      <div>
+        <label class="block text-xs mb-2">Días programados:</label>
+        <div class="flex space-x-2 flex-wrap gap-0.5">
+          @for (item of weekDayFilterOptions; track $index) {
+            <button
+              type="button"
+              (click)="toggleDay(item.value)"
+              class="flex-1"
+              [class]="
+                isDaySelected(item.value)
+                  ? 'px-4 py-2 rounded-xl bg-rt-primary-500 text-white font-semibold'
+                  : 'px-4 py-2 rounded-xl bg-rt-neutral-300 rt-text-secondary font-semibold hover:bg-gray-300'
+              "
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+        @if (routeForm.scheduledDays().touched() && !routeForm.scheduledDays().valid()) {
+          <p class="text-rt-xs text-rt-danger-500 mt-1">
+            {{ routeForm.scheduledDays().errors()[0]?.message ?? '' }}
+          </p>
+        }
+      </div>
+      <rt-input
+        [formField]="routeForm.notes"
+        label="Notas"
+        placeholder="Observaciones adicionales..."
+        [formField]="routeForm.notes"
+      />
+    </div>
+
+    <!-- Paradas base -->
+    <p
+      class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-md my-rt-lg"
+    >
+      Paradas base
+    </p>
+    <rt-button type="button" variant="secondary" size="md" (click)="openAddWaypointsDialog()">
+      <lucide-angular [img]="Plus" [size]="14" />
+      @if (model().waypointIds.length > 0) {
+        Agregar más paradas
+        <rt-badge variant="primary" size="sm">{{ model().waypointIds.length }}</rt-badge>
+      } @else {
+        Agregar paradas
+      }
+    </rt-button>
+
+    <!-- Acciones -->
+    <div class="flex flex-col sm:flex-row gap-rt-sm mt-rt-lg">
+      <rt-button type="submit" variant="primary" offlineDisabled>
+        <lucide-angular [img]="Save" />
+        Guardar
+      </rt-button>
+      <rt-button type="button" variant="ghost" (click)="goBack()"> Cancelar </rt-button>
+    </div>
+  </form>
+</section>
+

@@ -1,0 +1,90 @@
+<div class="h-full w-full flex flex-col p-4 sm:p-6 lg:p-10">
+  <!-- Título -->
+  <div class="pb-rt-md flex items-start gap-rt-sm">
+    <rt-button variant="ghost" size="sm" type="button" (click)="goBack()" class="mt-1">
+      <lucide-angular [img]="ArrowLeft" [size]="18" />
+    </rt-button>
+    <div>
+      <h1 class="text-xl font-bold text-(--rt-text-primary)">
+        {{ routeExecutionId() === 'new' ? 'Nueva ejecución de ruta' : 'Editar ejecución de ruta' }}
+      </h1>
+      <p class="text-sm text-(--rt-text-muted)">
+        {{
+          routeExecutionId() === 'new'
+            ? 'Completa los datos de la nueva ejecución de ruta'
+            : 'Modifica los datos de la ejecución de ruta'
+        }}
+      </p>
+    </div>
+  </div>
+
+  @if (isInitialLoading()) {
+    <div
+      class="mb-4 flex items-center gap-3 rounded-lg border border-(--rt-border-light) bg-(--rt-bg-surface-secondary) px-4 py-3 text-sm text-(--rt-text-muted) motion-safe:animate-pulse"
+      role="status"
+      aria-live="polite"
+    >
+      <lucide-angular [img]="LoaderCircle" [size]="18" class="animate-spin text-(--rt-text-primary)" />
+      <div>
+        <p class="font-medium text-(--rt-text-primary)">Preparando la ejecución</p>
+        <p>Estamos obteniendo la información necesaria. Esto puede tardar unos segundos.</p>
+      </div>
+    </div>
+  }
+
+  <!-- Formulario -->
+  <form
+    (submit)="onSubmit($event)"
+    class="flex-1 grid grid-rows-[auto_auto_1fr_auto] gap-4 transition-opacity duration-200"
+    [class.opacity-70]="isInitialLoading()"
+    [attr.aria-busy]="isLoading()"
+  >
+    <div class="flex flex-col">
+      <label class="text-sm mb-1">Seleccionar Ruta</label>
+      @if (isLoading()) {
+        <div class="flex min-h-10 items-center gap-2 rounded-md bg-(--rt-bg-surface-secondary) px-3 text-(--rt-text-muted)" role="status">
+          <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
+          Cargando rutas disponibles...
+        </div>
+      } @else {
+        <rt-select
+          [options]="routeTemplatesResource.value() || []"
+          [formField]="routeExecutionForm.template"
+          [multiple]="false"
+          searchable
+        />
+      }
+    </div>
+
+    <!-- Fecha -->
+    <div class="flex flex-col">
+      <label class="text-sm mb-1">Fecha programada</label>
+      <rt-datepicker [minDate]="minDate()" [formField]="routeExecutionForm.scheduledDate" />
+    </div>
+
+    <!-- Notas -->
+    <div class="flex flex-col h-full">
+      <label class="text-sm mb-1">Notas</label>
+      <rt-textarea label="Escribe aquí..." [formField]="routeExecutionForm.notes" />
+    </div>
+
+    <!-- Botón -->
+    <div class="flex items-end">
+      <rt-button type="submit" [disabled]="isLoading()">
+        @if (isSubmitting()) {
+          <div class="flex items-center justify-center gap-2" aria-live="polite">
+            <lucide-angular [img]="LoaderCircle" [size]="16" class="animate-spin" />
+            {{ submitLabel() }}
+          </div>
+        } @else {
+          {{ submitLabel() }}
+        }
+      </rt-button>
+      @if (isSubmitting()) {
+        <p class="ml-3 text-sm text-(--rt-text-muted)" role="status" aria-live="polite">
+          No cierres esta pantalla mientras confirmamos la operación.
+        </p>
+      }
+    </div>
+  </form>
+</div>

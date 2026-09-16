@@ -1,0 +1,34 @@
+<header
+  class="flex items-center justify-between rt-bg-surface-primary border-b border-(--rt-border-light) px-rt-md py-rt-sm"
+>
+  <div class="flex items-center gap-rt-sm">
+    <button
+      type="button"
+      class="lg:hidden flex items-center justify-center rounded-rt-md p-rt-xs text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) hover:text-(--rt-text-primary) cursor-pointer border-none bg-transparent transition-colors"
+      (click)="sidebarService.toggleSidebar()"
+    >
+      <lucide-angular [img]="Menu" [size]="20" />
+    </button>
+    <a routerLink="/" class="text-lg font-semibold text-(--rt-text-primary) no-underline">
+      TrueRoutes
+    </a>
+  </div>
+
+  <div class="flex items-center gap-rt-xs">
+    <div class="hidden lg:block">
+      <rt-badge variant="info" size="sm">{{ fullName }}</rt-badge>
+    </div>
+    <div class="block lg:hidden">
+      <rt-badge variant="info" size="sm">{{ fullName?.split(' ')?.[0] }}</rt-badge>
+    </div>
+    <button
+      type="button"
+      class="flex items-center justify-center rounded-rt-md p-rt-xs text-(--rt-text-muted) hover:bg-(--rt-bg-surface-hover) hover:text-(--rt-text-primary) cursor-pointer border-none bg-transparent transition-colors"
+      (click)="themeService.toggle()"
+    >
+      <lucide-angular [img]="themeService.isDark() ? Sun : Moon" [size]="18" />
+    </button>
+
+    <app-notification-bell />
+  </div>
+</header>

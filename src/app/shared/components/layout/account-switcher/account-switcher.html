@@ -1,0 +1,105 @@
+<div #container class="rt-acct relative">
+  <!-- Botón: cuenta actual -->
+  <button
+    type="button"
+    class="rt-acct__trigger"
+    [class.rt-acct__trigger--collapsed]="!sidebarService.expanded()"
+    (click)="toggle()"
+    [attr.aria-expanded]="isOpen()"
+    aria-haspopup="menu"
+  >
+    <span class="rt-acct__avatar">{{ initials() }}</span>
+    @if (sidebarService.expanded()) {
+      <span class="rt-acct__id">
+        <span class="rt-acct__name">{{ user()?.fullName }}</span>
+        <span class="rt-acct__sub">{{ activeTenantName() || user()?.email }}</span>
+      </span>
+      <lucide-angular [img]="ChevronsUpDown" [size]="16" class="rt-acct__chevron" />
+    }
+  </button>
+
+  <!-- Menú -->
+  @if (isOpen()) {
+    <div class="rt-acct__menu " role="menu">
+      <!-- Cabecera: cuenta activa -->
+      <div class="rt-acct__menu-head">
+        <span class="rt-acct__avatar rt-acct__avatar--lg">{{ initials() }}</span>
+        <div class="rt-acct__id">
+          <span class="rt-acct__name">{{ user()?.fullName }}</span>
+          <span class="rt-acct__sub">{{ user()?.email }}</span>
+        </div>
+      </div>
+
+      <!-- Tenants de la cuenta activa -->
+      @if (tenants().length > 1) {
+        <div class="rt-acct__section-label">
+          <lucide-angular [img]="Building2" [size]="13" />
+          <span>Organización</span>
+        </div>
+        @for (t of tenants(); track t.id) {
+          <button
+            type="button"
+            class="rt-acct__item"
+            role="menuitem"
+            (click)="switchTenant(t.id)"
+          >
+            <span class="rt-acct__item-label">{{ t.name }}</span>
+            @if (t.id === activeTenantId()) {
+              <lucide-angular [img]="Check" [size]="15" class="rt-acct__check" />
+            }
+          </button>
+        }
+        <hr class="rt-acct__divider" />
+      }
+
+      <!-- Otras cuentas -->
+      @if (otherAccounts().length > 0) {
+        <div class="rt-acct__section-label">
+          <lucide-angular [img]="Users" [size]="13" />
+          <span>Cambiar de cuenta</span>
+        </div>
+        @for (acc of otherAccounts(); track acc.userId) {
+          <button
+            type="button"
+            class="rt-acct__item rt-acct__item--account"
+            role="menuitem"
+            (click)="switchAccount(acc.userId)"
+          >
+            <span class="rt-acct__avatar rt-acct__avatar--sm">{{ toInitials(acc.fullName) }}</span>
+            <span class="rt-acct__id">
+              <span class="rt-acct__name">{{ acc.fullName }}</span>
+              <span class="rt-acct__sub">{{ acc.email }}</span>
+            </span>
+          </button>
+        }
+        <hr class="rt-acct__divider" />
+      }
+
+      <!-- Acciones -->
+      <button type="button" class="rt-acct__item" role="menuitem" (click)="addAccount()">
+        <lucide-angular [img]="UserPlus" [size]="16" />
+        <span class="rt-acct__item-label">Agregar cuenta</span>
+      </button>
+      <button
+        type="button"
+        class="rt-acct__item rt-acct__item--danger"
+        role="menuitem"
+        (click)="logoutActive()"
+      >
+        <lucide-angular [img]="LogOut" [size]="16" />
+        <span class="rt-acct__item-label">Cerrar esta cuenta</span>
+      </button>
+      @if (hasMultipleAccounts()) {
+        <button
+          type="button"
+          class="rt-acct__item rt-acct__item--danger"
+          role="menuitem"
+          (click)="logoutAll()"
+        >
+          <lucide-angular [img]="LogOut" [size]="16" />
+          <span class="rt-acct__item-label">Cerrar todas las cuentas</span>
+        </button>
+      }
+    </div>
+  }
+</div>

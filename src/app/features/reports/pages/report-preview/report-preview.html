@@ -1,0 +1,196 @@
+<section class="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6 rt-bg-page">
+  <header class="flex flex-wrap items-start justify-between gap-4 border-b rt-border-light pb-4">
+    <div class="min-w-0">
+      <a
+        routerLink="/reports"
+        class="inline-flex items-center gap-1 text-sm font-medium rt-text-muted hover:underline"
+      >
+        <lucide-angular [img]="ArrowLeft" [size]="16" /> Volver a reportes
+      </a>
+      <h1 class="mt-1 truncate text-2xl font-bold tracking-tight">
+        {{ store.entry()?.name ?? 'Reporte' }}
+      </h1>
+      @if (store.document(); as document) {
+        <p class="mt-1 text-sm rt-text-muted">{{ document.subtitle }}</p>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs rt-text-muted" aria-live="polite">
+        @if (store.isLoading()) {
+          Consultando datos…
+        } @else if (store.isRendering()) {
+          Dibujando la vista previa…
+        } @else if (store.previewUrl()) {
+          Vista previa lista
+        }
+      </span>
+      <rt-button size="sm" variant="ghost" [loading]="store.isLoading()" (click)="store.reload()">
+        <lucide-angular [img]="RefreshCw" [size]="16" />Actualizar
+      </rt-button>
+      <rt-button
+        size="sm"
+        [loading]="store.isDownloading()"
+        [disabled]="!store.previewUrl()"
+        (click)="store.download()"
+      >
+        <lucide-angular [img]="Download" [size]="16" />Descargar PDF
+      </rt-button>
+    </div>
+  </header>
+
+  @if (notFound()) {
+    <div class="rounded-lg border rt-border-light rt-bg-surface-secondary p-6" role="alert">
+      <p class="font-semibold">Ese reporte no existe</p>
+      <p class="mt-1 text-sm rt-text-muted">
+        Puede que lo hayan quitado del catálogo.
+        <a routerLink="/reports" class="underline">Volvé a la lista</a> para elegir otro.
+      </p>
+    </div>
+  } @else {
+    <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <!-- Controles: filtros, secciones y orientación -->
+      <aside class="flex flex-col gap-4 overflow-y-auto lg:pr-1">
+        @if (store.entry()?.filters?.length) {
+          <div class="rounded-lg border rt-border-light rt-bg-surface-secondary p-4">
+            <div class="flex items-center gap-2">
+              <lucide-angular [img]="Filter" [size]="18" />
+              <div>
+                <p class="font-semibold">Filtros</p>
+                <p class="text-xs rt-text-muted">
+                  Cambiar un filtro vuelve a consultar los datos.
+                  @if (store.maxRangeDays(); as max) {
+                    El período máximo es de {{ max }} días.
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-3">
+              @for (filter of store.entry()!.filters; track filter.key) {
+                @if (filter.type === 'date') {
+                  <rt-datepicker
+                    size="sm"
+                    [label]="filter.label"
+                    [value]="store.filterValues()[filter.key]"
+                    [minDate]="minDateFor(filter.key)"
+                    [maxDate]="maxDateFor(filter.key)"
+                    [clearable]="false"
+                    (dateChange)="onDateChange(filter.key, $any($event.value))"
+                  />
+                } @else {
+                  <label class="block text-xs font-medium">
+                    {{ filter.label }}
+                    <div class="w-full pt-1">
+                      <rt-select
+                        [placeholder]="'Seleccionar ' + filter.label.toLowerCase()"
+                        [options]="optionsFor(filter.optionsSource)"
+                        (valueChange)="onSelect(filter.key, $event)"
+                        searchable
+                      />
+                    </div>
+                  </label>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Estas dos vuelven a dibujar el PDF en el navegador, sin pedir nada al servidor -->
+        <div class="rounded-lg border rt-border-light rt-bg-surface-secondary p-4">
+          <p class="font-semibold">Secciones</p>
+          <p class="text-xs rt-text-muted">
+            Sacá lo que no querés en el PDF. Se aplica al instante.
+          </p>
+          <div class="mt-3 flex flex-col gap-2">
+            @for (section of store.sections(); track section.key) {
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  class="size-4 rounded"
+                  [checked]="store.isSectionIncluded(section.key)"
+                  (change)="store.toggleSection(section.key)"
+                />
+                {{ section.label }}
+              </label>
+            } @empty {
+              <p class="text-xs rt-text-muted">Sin secciones para este reporte.</p>
+            }
+          </div>
+        </div>
+
+        <!-- Los formatos con grilla fija se rompen al rotarlos, así que ni ofrecemos la opción -->
+        @if (!store.orientationLocked()) {
+        <div class="rounded-lg border rt-border-light rt-bg-surface-secondary p-4">
+          <p class="font-semibold">Orientación</p>
+          <div class="mt-3 flex gap-2" role="group" aria-label="Orientación de la página">
+            @for (option of ['landscape', 'portrait']; track option) {
+              <button
+                type="button"
+                class="flex-1 rounded-full border rt-border-light px-3 py-1.5 text-xs font-medium transition-colors"
+                [class.bg-neutral-900]="store.orientation() === option"
+                [class.text-white]="store.orientation() === option"
+                [attr.aria-pressed]="store.orientation() === option"
+                (click)="setOrientation(option === 'portrait' ? 'portrait' : 'landscape')"
+              >
+                {{ option === 'portrait' ? 'Vertical' : 'Horizontal' }}
+              </button>
+            }
+          </div>
+        </div>
+        }
+      </aside>
+
+      <!-- Vista previa -->
+      <div
+        class="relative flex min-h-[60vh] flex-col overflow-hidden rounded-lg border rt-border-light rt-bg-surface-secondary"
+      >
+        <!-- Sin datos el reporte igual se dibuja: el punto de esta pantalla es ver
+             antes de descargar, así que el aviso acompaña al PDF en vez de taparlo. -->
+        @if (store.noData() && !store.hasError()) {
+          <p
+            class="flex items-center gap-2 border-b rt-border-light bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+            role="status"
+          >
+            <lucide-angular [img]="FileText" [size]="16" />
+            No hay datos en este período: el PDF sale vacío. Ampliá el rango o sacá algún filtro.
+          </p>
+        }
+
+        @if (store.hasError()) {
+          <div class="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+            <p class="font-semibold">No pudimos armar este reporte</p>
+            <p class="max-w-md text-sm rt-text-muted">{{ store.errorMessage() }}</p>
+            <!-- Texto crudo del servidor: deja rastreable la causa sin ser el
+                 mensaje principal, que va en el idioma de la interfaz. -->
+            @if (store.errorDetail(); as detail) {
+              <p class="max-w-md text-xs rt-text-muted opacity-70">{{ detail }}</p>
+            }
+            <rt-button size="sm" variant="secondary" class="mt-2" (click)="store.reload()">
+              <lucide-angular [img]="RefreshCw" [size]="16" />Reintentar
+            </rt-button>
+          </div>
+        } @else if (safePreviewUrl(); as url) {
+          <iframe
+            [src]="url"
+            class="h-full min-h-[60vh] w-full flex-1 border-0"
+            title="Vista previa del reporte en PDF"
+          ></iframe>
+        } @else {
+          <div class="flex flex-1 items-center justify-center p-8" aria-busy="true">
+            <p class="text-sm rt-text-muted">Preparando la vista previa…</p>
+          </div>
+        }
+
+        @if (store.isRendering() && safePreviewUrl()) {
+          <div
+            class="pointer-events-none absolute right-3 top-3 rounded-full bg-neutral-900/80 px-3 py-1 text-xs font-medium text-white"
+            aria-live="polite"
+          >
+            Actualizando…
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

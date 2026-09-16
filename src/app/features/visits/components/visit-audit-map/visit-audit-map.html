@@ -1,0 +1,40 @@
+<div class="relative h-full w-full">
+  <!-- Badge: validación -->
+  <div
+    class="absolute top-3 right-3 z-1000 flex items-center gap-1.5 rounded-full px-3 py-1 shadow-md text-xs font-semibold"
+    [ngClass]="
+      auditData().isWithinRadius
+        ? 'bg-rt-success-100 text-rt-success-800 ring-1 ring-rt-success-300'
+        : 'bg-rt-danger-100 text-rt-danger-800 ring-1 ring-rt-danger-300'
+    "
+  >
+    @if (auditData().isWithinRadius) {
+      <lucide-angular [img]="CheckCircle" [size]="13" />
+    } @else {
+      <lucide-angular [img]="XCircle" [size]="13" />
+    }
+    {{ auditData().isWithinRadius ? 'Dentro del radio' : 'Fuera del radio' }}
+  </div>
+
+  <!-- Leyenda — bottom-left para no pisar los controles +/− de Leaflet -->
+  <div
+    class="absolute bottom-3 left-3 z-1000 flex items-center gap-3 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 shadow-sm text-xs border border-neutral-200"
+  >
+    <button type="button" (click)="togglePopup()">
+      <span class="font-semibold text-neutral-600">Leyenda</span>
+    </button>
+    <div class="w-px h-3 bg-neutral-300"></div>
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-rt-info-500 ring-2 ring-rt-info-200 inline-block"></span>
+      <span class="text-neutral-500">Punto de venta</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-rt-success-500 ring-2 ring-rt-success-300 inline-block"></span>
+      <span class="text-neutral-500"
+        >{{ collaboratorRoleLabel() }}: {{ auditData().collaborator.name }}</span
+      >
+    </div>
+  </div>
+
+  <app-map-container [options]="{ zoom: 15 }" (mapReady)="onMapReady($event)" />
+</div>

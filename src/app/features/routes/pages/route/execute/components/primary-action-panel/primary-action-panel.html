@@ -1,0 +1,161 @@
+<div class="flex flex-col items-center px-4 gap-3">
+  <button
+    (click)="primaryAction.emit()"
+    [disabled]="disabled()"
+    class="relative w-32 h-32 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 focus:outline-none disabled:cursor-not-allowed"
+    [class]="btnClasses()"
+    [attr.aria-label]="ariaLabel()"
+  >
+    @if (isStarting()) {
+      <span
+        class="absolute inset-0 rounded-full border-2 border-transparent border-t-rt-secondary-400 animate-spin"
+      ></span>
+    }
+
+    @if (showPulse()) {
+      <span
+        class="absolute inset-[-4px] rounded-full border border-rt-accent-500/30 animate-[ping_2s_ease-in-out_infinite]"
+      ></span>
+    }
+
+    @if (isProcessing()) {
+      <span class="relative flex flex-col items-center gap-2" role="status" aria-live="polite">
+        <lucide-angular [img]="loaderIcon" [size]="28" class="text-rt-secondary-400 animate-spin" />
+        <span class="text-rt-secondary-300 font-medium text-[9px] tracking-[0.12em] text-center leading-tight">
+          {{ operationLabel() }}
+        </span>
+      </span>
+    } @else {
+    <span class="relative flex flex-col items-center gap-1">
+      @switch (action()) {
+        @case ('start') {
+          <lucide-angular
+            [img]="playIcon"
+            [size]="28"
+            class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.7)]"
+          />
+          <span class="text-rt-secondary-300 font-bold text-[10px] tracking-[0.2em]">INICIAR</span>
+        }
+        @case ('starting') {
+          <lucide-angular
+            [img]="loaderIcon"
+            [size]="28"
+            class="text-rt-secondary-400 animate-spin"
+          />
+          <span class="text-rt-secondary-400 font-medium text-[10px] tracking-[0.15em]"
+            >INICIANDO</span
+          >
+        }
+        @case ('arrival-disabled') {
+          <lucide-angular [img]="navigationIcon" [size]="26" class="rt-text-muted" />
+          <span
+            class="rt-text-muted font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >LLEGADA</span
+          >
+        }
+        @case ('arrival-enabled') {
+          <lucide-angular
+            [img]="mapPinIcon"
+            [size]="26"
+            class="text-rt-success-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.6)]"
+          />
+          <span
+            class="text-rt-success-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >LLEGADA</span
+          >
+        }
+        @case ('departure-waiting') {
+          <lucide-angular [img]="loaderIcon" [size]="22" class="rt-text-muted animate-spin" />
+          <span
+            class="rt-text-muted font-bold text-[9px] tracking-[0.1em] text-center leading-tight"
+          >
+            {{ countdownLabel() }}
+          </span>
+        }
+        @case ('departure') {
+          <lucide-angular
+            [img]="logOutIcon"
+            [size]="26"
+            class="text-rt-danger-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.8)]"
+          />
+          <span
+            class="text-rt-danger-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >SALIDA</span
+          >
+        }
+        @case ('finish') {
+          <lucide-angular
+            [img]="flagIcon"
+            [size]="26"
+            class="text-rt-accent-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.7)]"
+          />
+          <span
+            class="text-rt-accent-300 font-bold text-[9px] tracking-[0.15em] text-center leading-tight"
+            >FINALIZAR</span
+          >
+        }
+        @case ('arrival-auto') {
+          <lucide-angular
+            [img]="navigationIcon"
+            [size]="26"
+            class="text-rt-secondary-400 drop-shadow-[0_0_8px_rgba(106,164,230,0.6)]"
+          />
+          <span
+            class="text-rt-secondary-300 font-bold text-[9px] tracking-[0.12em] text-center leading-tight"
+          >
+            DETECTANDO
+          </span>
+        }
+        @case ('departure-auto') {
+          <lucide-angular [img]="logOutIcon" [size]="24" class="text-rt-accent-400" />
+          <span
+            class="text-rt-accent-300 font-bold text-[8px] tracking-[0.1em] text-center leading-tight"
+          >
+            ALÉJATE PARA<br />REGISTRAR
+          </span>
+        }
+      }
+    </span>
+    }
+  </button>
+
+  @if (isAutomatic() && isMoving()) {
+    <p class="text-xs rt-text-muted text-center px-4">
+      Detección automática — la llegada se registra al entrar al radio
+    </p>
+  }
+
+  @if (isMoving()) {
+    @if (action() === 'arrival-disabled') {
+      <p class="text-xs rt-text-muted text-center px-4">
+        Acércate a {{ validationRadiusMeters() }} m para registrar llegada
+      </p>
+    }
+  }
+
+  <!-- Línea de estado inferior — prioridad: countdown > GPS > WS. Solo una a la vez. -->
+  @if (showBottomStatus()) {
+    @if (showCountdownStatus()) {
+      <div class="flex items-center gap-1.5 text-xs">
+        <lucide-angular [img]="loaderIcon" [size]="12" class="text-rt-accent-300 animate-spin" />
+        <span class="font-mono font-semibold text-rt-accent-300">{{ countdownLabel() }}</span>
+        <span class="rt-text-muted">— tiempo mínimo de visita</span>
+      </div>
+    } @else if (!hasGps()) {
+      <div class="flex items-center gap-1.5 text-xs">
+        <lucide-angular [img]="crosshairIcon" [size]="12" class="rt-text-muted animate-pulse" />
+        <span class="rt-text-muted">Obteniendo GPS…</span>
+      </div>
+    } @else if (socketConnected()) {
+      <div class="flex items-center gap-1.5 text-xs">
+        <lucide-angular [img]="wifiIcon" [size]="12" class="text-rt-success-400" />
+        <span class="text-rt-success-400">En vivo</span>
+      </div>
+    } @else {
+      <div class="flex items-center gap-1.5 text-xs">
+        <lucide-angular [img]="wifiOffIcon" [size]="12" class="rt-text-muted" />
+        <span class="rt-text-muted">Sin conexión WS</span>
+      </div>
+    }
+  }
+</div>

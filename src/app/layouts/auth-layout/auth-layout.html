@@ -1,0 +1,41 @@
+<div class="min-h-screen flex">
+  <div
+    class="hidden lg:flex lg:w-1/2 bg-linear-to-br from-rt-primary-600 to-rt-primary-950 rt-text-inverse flex-col justify-between p-rt-3xl"
+  >
+    <div>
+      <div class="mb-rt-xl">
+        <lucide-angular [img]="Route" [size]="48" />
+      </div>
+
+      <h1 class="text-5xl font-extrabold leading-tight">¡Hola! 👋</h1>
+
+      <p class="mt-rt-lg text-lg text-rt-primary-200 max-w-md">
+        Planifica tus rutas de reparto, registra cada visita con validación GPS y controla la
+        distribución de tu distribuidora en Cochabamba, incluso sin conexión a internet.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex flex-col gap-rt-xs text-sm text-rt-primary-300">
+      <div class="flex gap-rt-md">
+        <a
+          routerLink="/privacy-policy"
+          class="text-rt-primary-200 hover:text-white transition-colors"
+        >
+          Política de Privacidad
+        </a>
+        <a routerLink="/terms" class="text-rt-primary-200 hover:text-white transition-colors">
+          Términos y Condiciones
+        </a>
+      </div>
+      <div>© 2026 Dayana Hassel Cano Choquevillca. Todos los derechos reservados.</div>
+    </div>
+  </div>
+
+  <!-- DERECHA: Contenido de autenticación -->
+  <div class="flex w-full lg:w-1/2 items-center justify-center rt-bg-page">
+    <div class="w-full max-w-md px-rt-lg">
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>

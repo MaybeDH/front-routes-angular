@@ -1,0 +1,34 @@
+/* src/app/shared/components/rt-skeleton/rt-skeleton.css */
+@reference "../../../../styles/tailwind.css";
+
+:host {
+  display: block;
+}
+
+:host > div {
+  @apply flex flex-col gap-rt-xs;
+}
+
+.rt-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--rt-bg-surface-secondary) 25%,
+    var(--rt-bg-surface-hover) 50%,
+    var(--rt-bg-surface-secondary) 75%
+  );
+  background-size: 200% 100%;
+  animation: rt-skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-rt-sm);
+}
+
+.rt-skeleton--text {
+  border-radius: var(--radius-rt-sm);
+}
+
+.rt-skeleton--rect {
+  border-radius: var(--radius-rt-md);
+}
+
+.rt-skeleton--circle {
+  flex-shrink: 0;
+}

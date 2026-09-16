@@ -1,0 +1,195 @@
+<div class="lg:flex lg:flex-row lg:flex-1 lg:min-h-0">
+  <!-- Mapa -->
+  <div class="h-[45vh] lg:h-auto lg:flex-1 lg:min-h-0 sticky top-0">
+    <app-waypoint-map-popup [waypoint]="waypoint.value()" class="block h-full" />
+
+    <div class="absolute top-3 left-3 right-3 flex justify-between items-center z-1000">
+      <rt-button variant="ghost" size="sm" (click)="goBack()">
+        <lucide-angular [img]="ArrowLeft" [size]="16" />
+        Volver
+      </rt-button>
+      <rt-button variant="primary" size="sm" (click)="goToEdit()" offlineDisabled>
+        <lucide-angular [img]="Pencil" [size]="14" />
+        Editar
+      </rt-button>
+    </div>
+
+    @if (loadedFromCache()) {
+      <div
+        class="absolute top-14 left-3 right-3 z-1000 flex items-start gap-2 px-3 py-2 rounded-lg text-xs bg-rt-accent-950 border border-rt-accent-400/40"
+      >
+        <lucide-angular
+          [img]="AlertTriangle"
+          [size]="14"
+          class="text-rt-accent-400 shrink-0 mt-0.5"
+        />
+        <p class="text-rt-accent-300 font-medium leading-snug">
+          Cargado sin conexión — los datos pueden no estar actualizados
+        </p>
+      </div>
+    }
+
+    @if (waypoint.value(); as wp) {
+      <div class="absolute bottom-3 left-3 z-1000">
+        <span
+          class="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-1 rounded-rt-lg bg-(--rt-bg-surface) border border-(--rt-border-light) rt-text-muted shadow-rt-sm"
+        >
+          <lucide-angular [img]="MapPin" [size]="12" />
+          {{ wp.location.coordinates[1] | number: '1.4-4' }},
+          {{ wp.location.coordinates[0] | number: '1.4-4' }}
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- Panel lateral -->
+  <div
+    class="w-full lg:w-80 xl:w-96 bg-(--rt-bg-surface) border-t lg:border-t-0 lg:border-l border-(--rt-border-light) lg:overflow-y-auto lg:shrink-0"
+  >
+    @if (waypoint.value(); as wp) {
+      <div class="p-rt-lg flex flex-col gap-rt-md">
+        <div>
+          <h1 class="text-xl font-bold text-(--rt-text-primary)">{{ wp.name }}</h1>
+          <p class="text-rt-xs rt-text-muted mt-0.5">
+            Detalle del punto de interés. Aquí puedes ver la información general y de contacto del
+            punto de venta seleccionado.
+          </p>
+        </div>
+
+        <div>
+          <p
+            class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-sm"
+          >
+            General
+          </p>
+          <div class="flex flex-col gap-rt-sm">
+            @if (wp.address) {
+              <div class="flex items-start gap-2">
+                <lucide-angular [img]="MapPin" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                <div>
+                  <p class="text-rt-xs rt-text-muted">Referencia de dirección</p>
+                  <p class="text-rt-sm rt-text-primary font-rt-semibold">{{ wp.address }}</p>
+                </div>
+              </div>
+            }
+            @if (wp.zone) {
+              <div class="flex items-start gap-2">
+                <lucide-angular [img]="Map" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                <div>
+                  <p class="text-rt-xs rt-text-muted">Zona</p>
+                  <p class="text-rt-sm rt-text-primary font-rt-semibold">{{ wp.zone }}</p>
+                </div>
+              </div>
+            }
+            <div class="flex items-start gap-2">
+              <lucide-angular
+                [img]="CalendarClock"
+                [size]="14"
+                class="rt-text-muted mt-0.5 shrink-0"
+              />
+              <div>
+                <p class="text-rt-xs rt-text-muted">Frecuencia de visita</p>
+                <p class="text-rt-sm rt-text-primary font-rt-semibold">
+                  {{ VisitFrequencyLabel[wp.visitFrequency] }}
+                </p>
+              </div>
+            </div>
+            @if (wp.notes) {
+              <div class="flex items-start gap-2">
+                <lucide-angular
+                  [img]="NotebookPen"
+                  [size]="14"
+                  class="rt-text-muted mt-0.5 shrink-0"
+                />
+                <div>
+                  <p class="text-rt-xs rt-text-muted">Notas</p>
+                  <p class="text-rt-sm rt-text-primary">{{ wp.notes }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (wp.defaultDeliveryWindowStart || wp.defaultDeliveryWindowEnd) {
+          <div>
+            <p
+              class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-sm"
+            >
+              Horario de atención
+            </p>
+            <div class="flex flex-col gap-rt-sm">
+              @if (wp.defaultDeliveryWindowStart) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="Clock" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Hora de apertura programada</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">
+                      {{ wp.defaultDeliveryWindowStart }}
+                    </p>
+                  </div>
+                </div>
+              }
+              @if (wp.defaultDeliveryWindowEnd) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="Clock" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Hora de cierre programada</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">
+                      {{ wp.defaultDeliveryWindowEnd }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (wp.contactName || wp.contactPhone) {
+          <div>
+            <p
+              class="text-xs font-rt-semibold rt-text-muted uppercase tracking-wider pb-rt-sm border-b border-(--rt-border-light) mb-rt-sm"
+            >
+              Contacto
+            </p>
+            <div class="flex flex-col gap-rt-sm">
+              @if (wp.contactName) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="User" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Nombre</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">{{ wp.contactName }}</p>
+                  </div>
+                </div>
+              }
+              @if (wp.contactPhone) {
+                <div class="flex items-start gap-2">
+                  <lucide-angular [img]="Phone" [size]="14" class="rt-text-muted mt-0.5 shrink-0" />
+                  <div>
+                    <p class="text-rt-xs rt-text-muted">Teléfono</p>
+                    <p class="text-rt-sm rt-text-primary font-rt-semibold">{{ wp.contactPhone }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="p-rt-lg flex flex-col gap-rt-md">
+        <div>
+          <rt-skeleton variant="text" width="60%" height="1.25rem" />
+          <rt-skeleton variant="text" width="30%" height="0.75rem" style="margin-top: 6px" />
+        </div>
+
+        <div>
+          <rt-skeleton variant="text" width="40%" height="0.625rem" style="margin-bottom: 12px" />
+          <div class="flex flex-col gap-rt-sm">
+            <rt-skeleton variant="text" width="80%" height="0.875rem" />
+            <rt-skeleton variant="text" width="50%" height="0.875rem" />
+            <rt-skeleton variant="text" width="65%" height="0.875rem" />
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

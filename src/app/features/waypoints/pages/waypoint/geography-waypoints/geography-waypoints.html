@@ -1,0 +1,69 @@
+@let loading = waypointsResource.isLoading();
+@let error = waypointsResource.error();
+
+<section class="w-full h-full flex flex-col px-rt-md sm:px-rt-lg lg:px-rt-xl">
+	<div class="pt-rt-lg pb-rt-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-rt-md">
+		<div>
+			<h1 class="text-xl font-bold text-(--rt-text-primary)">Geografía de puntos de venta</h1>
+			<p class="text-sm text-(--rt-text-muted)">Visualiza y administra tu cartera de clientes</p>
+		</div>
+
+		<rt-button variant="primary" (click)="navigateTo()">
+			<lucide-angular [img]="Plus" [size]="16" />
+			Nuevo
+		</rt-button>
+	</div>
+
+	<div class="mt-rt-md mb-rt-md flex flex-col sm:flex-row sm:items-center justify-between gap-rt-sm">
+		<div class="relative w-full max-w-md">
+			<input
+				#searchInput
+				type="search"
+				placeholder="Buscar por nombre, contacto o referencia de dirección..."
+				[value]="searchTerm()"
+				(input)="onSearchInput(searchInput.value)"
+				class="w-full py-2.5 pr-3.5 pl-10 border border-(--rt-border-light) rounded-rt-md text-rt-sm bg-(--rt-bg-surface) outline-none transition-colors duration-(--rt-duration-fast) placeholder:text-(--rt-text-muted) focus:border-(--rt-border-focus)"
+			/>
+			<lucide-angular [img]="Search" [size]="18" class="absolute left-2 top-1/2 -translate-y-1/2 rt-text-muted z-10" />
+		</div>
+		@if (!loading && !error) {
+			<span class="text-rt-sm rt-text-muted">{{ filteredWaypoints().length }} puntos visibles</span>
+		}
+	</div>
+
+	<div class="flex-1 z-0 min-h-0 relative rounded-rt-lg overflow-hidden border border-(--rt-border-light) bg-(--rt-bg-surface)">
+		@if (loading) {
+			<div class="absolute inset-0 z-10 bg-(--rt-bg-surface) p-rt-lg">
+				<rt-skeleton width="100%" height="100%" />
+			</div>
+		} @else if (error) {
+			<div class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center bg-(--rt-bg-surface)">
+				<lucide-angular [img]="CircleAlert" [size]="48" class="text-rt-danger-400 mb-rt-sm" />
+				<p class="text-rt-sm font-rt-semibold rt-text-secondary">Error al cargar los datos</p>
+				<p class="text-rt-xs rt-text-muted mt-1">Intenta recargar la página</p>
+				<rt-button variant="secondary" (click)="waypointsResource.reload()" class="mt-rt-sm">
+					Reintentar
+				</rt-button>
+			</div>
+		} @else {
+			<app-waypoint-geography-map
+				[waypoints]="filteredWaypoints()"
+				(edit)="navigateTo($event.id)"
+				(history)="viewHistory($event)"
+				(remove)="onDelete($event)"
+				class="w-full h-full"
+			/>
+			@if (filteredWaypoints().length === 0) {
+				<div class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center pointer-events-none bg-(--rt-bg-surface)/90">
+					<lucide-angular [img]="Map" [size]="48" class="text-rt-neutral-300 mb-rt-sm" />
+					<p class="text-rt-sm font-rt-semibold rt-text-muted">
+						{{ searchTerm() ? 'No se encontraron resultados' : 'No hay waypoints registrados' }}
+					</p>
+					<p class="text-rt-xs rt-text-disabled mt-1">
+						{{ searchTerm() ? 'Intenta con otro término de búsqueda' : 'Crea uno nuevo para empezar' }}
+					</p>
+				</div>
+			}
+		}
+	</div>
+</section>

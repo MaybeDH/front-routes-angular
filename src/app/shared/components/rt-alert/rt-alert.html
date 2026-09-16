@@ -1,0 +1,20 @@
+<div [class]="alertClasses()" role="alert" aria-live="polite">
+  <div class="rt-alert__content">
+    @if (title()) {
+      <strong class="rt-alert__title">{{ title() }}</strong>
+    }
+    <div class="rt-alert__body">
+      <ng-content />
+    </div>
+  </div>
+  @if (dismissible()) {
+    <button
+      class="rt-alert__close"
+      (click)="dismissed.emit()"
+      aria-label="Cerrar alerta"
+      type="button"
+    >
+      <lucide-angular [img]="X" [size]="16" />
+    </button>
+  }
+</div>

@@ -1,0 +1,24 @@
+<article class="relative flex flex-col flex-1 min-h-0 h-full">
+  <div id="route-map" class="flex-1 min-h-0 rounded-rt-xl relative z-0">
+    @defer (on viewport; prefetch on idle) {
+      <div class="p-1 h-full rounded-xl bg-(--rt-bg-surface-secondary) lg:p-2">
+        <app-route-map
+          [stops]="stops()"
+          [geometry]="geometry()"
+          [showPolyline]="useOsrm()"
+          [currentPosition]="currentPosition() ?? null"
+          [completedStopIds]="completedStopIds()"
+          [focusStopId]="focusStopId()"
+          [useOsrm]="useOsrm()"
+          [isRoutingLoading]="isLoading()"
+          [showRoutingControl]="true"
+          (toggleOsrm)="toggleOsrm.emit()"
+        />
+      </div>
+    } @placeholder {
+      <div class="h-full rounded-xl bg-(--rt-bg-surface-secondary) animate-pulse"></div>
+    } @error {
+      <p class="text-center text-xs text-rt-danger-400 py-4">No se pudo cargar el mapa</p>
+    }
+  </div>
+</article>

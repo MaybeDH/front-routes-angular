@@ -1,0 +1,274 @@
+<rt-card>
+  <div class="p-4 sm:p-6">
+    <h2 class="text-base font-semibold rt-text-primary mb-1">Parámetros Operativos</h2>
+    <p class="text-sm rt-text-muted mb-5">
+      Establece el radio de tolerancia, la frecuencia de GPS y las condiciones de confirmación de
+      entrega.
+    </p>
+
+    <div class="flex flex-col md:flex-row gap-6 md:items-start">
+      <!-- Radio de tolerancia -->
+      <div class="flex-1">
+        <label class="block text-sm font-medium rt-text-secondary mb-2">
+          Radio de Tolerancia
+        </label>
+        <input
+          type="number"
+          min="10"
+          max="100"
+          class="w-full"
+          [value]="settings()?.validationRadiusMeters"
+          (input)="updateRadius(+$any($event.target).value)"
+        />
+        <p class="text-xs rt-text-muted mt-2">Valor recomendado: 30 – 100 metros.</p>
+        <input
+          type="range"
+          min="10"
+          max="100"
+          [value]="settings()?.validationRadiusMeters"
+          (input)="updateRadius(+$any($event.target).value)"
+          class="mt-4 w-full accent-rt-accent-400 cursor-pointer"
+        />
+      </div>
+
+      <!-- GPS Throttle -->
+      <div class="flex-1">
+        <label class="block text-sm font-medium rt-text-secondary mb-2">
+          Intervalo GPS (segundos)
+        </label>
+        <input
+          type="number"
+          class="w-full"
+          [value]="settings()?.gpsThrottleSeconds"
+          (input)="updateGpsThrottle(+$any($event.target).value)"
+        />
+        <p class="text-xs rt-text-muted mt-2">Frecuencia de pings GPS al servidor.</p>
+        <input
+          type="range"
+          min="1"
+          max="120"
+          [value]="settings()?.gpsThrottleSeconds"
+          (input)="updateGpsThrottle(+$any($event.target).value)"
+          class="mt-4 w-full accent-rt-accent-400 cursor-pointer"
+        />
+      </div>
+
+      <!-- Mapa preview -->
+      <div
+        class="w-full md:w-56 h-44 rounded-xl overflow-hidden border rt-border-light relative rt-bg-surface-secondary flex items-center justify-center shrink-0"
+      >
+        <svg class="absolute inset-0 w-full h-full opacity-30" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#94a3b8" stroke-width="0.5" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+        </svg>
+        <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 0 90 Q 80 70 224 110" stroke="#cbd5e1" stroke-width="3" fill="none" />
+          <path d="M 112 0 L 112 176" stroke="#cbd5e1" stroke-width="2" fill="none" />
+          <path d="M 30 40 Q 120 60 200 30" stroke="#e2e8f0" stroke-width="2" fill="none" />
+        </svg>
+        <div
+          class="absolute rounded-full border-2 border-rt-accent-400 bg-rt-accent-300/20 transition-all duration-300 flex items-center justify-center"
+          [style.width.px]="radiusCircleSize"
+          [style.height.px]="radiusCircleSize"
+        >
+          <div class="w-2.5 h-2.5 rounded-full bg-rt-accent-500 shadow-sm"></div>
+        </div>
+        <span
+          class="absolute top-2 right-2 text-xs font-semibold rt-bg-surface border rt-border-light rounded px-1.5 py-0.5 rt-text-secondary shadow-sm"
+        >
+          {{ radiusLabel() }}
+        </span>
+        <span
+          class="absolute bottom-2 right-2 text-[10px] rt-text-muted rt-bg-surface/80 rounded px-1.5 py-0.5"
+        >
+          Vista Previa
+        </span>
+      </div>
+    </div>
+
+    <!-- Tiempo mínimo de visita -->
+    <section
+      class="mt-6 border-t border-(--rt-border-light) pt-6"
+      aria-labelledby="minimum-visit-duration-title"
+    >
+      <div>
+        <h3 id="minimum-visit-duration-title" class="text-base font-semibold rt-text-primary">
+          Tiempo de visita
+        </h3>
+        <p class="mt-1 text-sm rt-text-muted">Permanencia mínima antes de confirmar la visita.</p>
+      </div>
+
+      <div class="mt-5 grid gap-4 xl:grid-cols-2">
+        <div class="rounded-rt-xl rt-bg-surface-secondary p-4">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold rt-text-primary">Minutos</p>
+              <p class="mt-1 text-xs rt-text-muted">
+                Este valor se guarda al confirmar los cambios.
+              </p>
+            </div>
+            <div
+              class="flex w-full shrink-0 items-center justify-between rounded-rt-full border border-(--rt-border-light) rt-bg-surface p-1 sm:w-auto sm:min-w-[13rem]"
+              role="group"
+              aria-label="Tiempo mínimo de visita en minutos"
+            >
+              <button
+                type="button"
+                (click)="decrementMinutes()"
+                [disabled]="visitMinutes() <= 0"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Disminuir minutos"
+              >
+                &minus;
+              </button>
+              <div class="min-w-[5.5rem] text-center" aria-live="polite">
+                <strong class="text-2xl font-semibold rt-text-primary">{{
+                  visitMinutes()
+                }}</strong>
+                <span class="ml-1 text-sm rt-text-muted">min</span>
+              </div>
+              <button
+                type="button"
+                (click)="incrementMinutes()"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Aumentar minutos"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Atajos de minutos">
+            <span class="mr-1 text-xs rt-text-muted">Atajos:</span>
+            @for (preset of visitMinutePresets; track preset) {
+              <button
+                type="button"
+                (click)="applyMinimumVisitPreset(preset)"
+                [class]="
+                  settings()?.minimumVisitDurationSeconds === preset * 60
+                    ? 'bg-rt-accent-400 text-rt-accent-950 hover:bg-rt-accent-500'
+                    : 'rt-bg-surface rt-text-primary hover:rt-bg-surface-hover'
+                "
+                class="rounded-rt-full border border-(--rt-border-light) px-3 py-1.5 text-sm font-medium transition focus-visible:shadow-[var(--rt-ring-focus-accent)] focus-visible:outline-none"
+              >
+                {{ preset }} min
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-rt-xl rt-bg-surface-secondary p-4">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold rt-text-primary">Segundos</p>
+              <p class="mt-1 text-xs rt-text-muted">
+                Ajusta los segundos adicionales de permanencia.
+              </p>
+            </div>
+            <div
+              class="flex w-full shrink-0 items-center justify-between rounded-rt-full border border-(--rt-border-light) rt-bg-surface p-1 sm:w-auto sm:min-w-[13rem]"
+              role="group"
+              aria-label="Tiempo mínimo de visita en segundos"
+            >
+              <button
+                type="button"
+                (click)="decrementSeconds()"
+                [disabled]="
+                  visitSeconds() <= 0 ||
+                  (settings()?.minimumVisitDurationSeconds ?? 0) <= 1
+                "
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Disminuir segundos"
+              >
+                &minus;
+              </button>
+              <div class="min-w-[5.5rem] text-center" aria-live="polite">
+                <strong class="text-2xl font-semibold rt-text-primary">{{
+                  visitSeconds().toString().padStart(2, '0')
+                }}</strong>
+                <span class="ml-1 text-sm rt-text-muted">seg</span>
+              </div>
+              <button
+                type="button"
+                (click)="incrementSeconds()"
+                [disabled]="visitSeconds() >= 59"
+                class="h-10 w-10 rounded-rt-full text-xl rt-text-secondary transition hover:rt-bg-surface-hover focus-visible:shadow-[var(--rt-ring-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-(--rt-interactive-disabled-bg) disabled:text-(--rt-interactive-disabled-text)"
+                aria-label="Aumentar segundos"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-4 text-sm rt-text-secondary" aria-live="polite">
+        Duración configurada:
+        <strong class="font-semibold rt-text-primary">{{ minimumVisitDurationLabel() }}</strong>
+      </p>
+    </section>
+
+    <!-- Modo de detección -->
+    <div class="mt-6">
+      <label class="block text-sm font-medium rt-text-secondary mb-1">
+        Modo de Detección de Visita
+      </label>
+      <p class="text-xs rt-text-muted mb-3">
+        <strong>Manual:</strong> el repartidor confirma la visita con un botón.
+        <strong>Automático:</strong> se confirma al detectar proximidad por GPS.
+      </p>
+
+      <!-- Segment control -->
+      <div
+        class="inline-flex rounded-lg border rt-border-default overflow-hidden rt-bg-surface-secondary"
+      >
+        <button
+          type="button"
+          (click)="updateDetectionMode(DetectionMode.MANUAL)"
+          [class.bg-rt-accent-500]="settings()?.detectionMode === DetectionMode.MANUAL"
+          [class.text-white]="settings()?.detectionMode === DetectionMode.MANUAL"
+          [class.rt-text-secondary]="settings()?.detectionMode !== DetectionMode.MANUAL"
+          class="px-5 py-2 text-sm font-medium transition-colors duration-150"
+        >
+          Manual
+        </button>
+        <button
+          type="button"
+          (click)="updateDetectionMode(DetectionMode.AUTOMATIC)"
+          [class.bg-rt-accent-500]="settings()?.detectionMode === DetectionMode.AUTOMATIC"
+          [class.text-white]="settings()?.detectionMode === DetectionMode.AUTOMATIC"
+          [class.rt-text-secondary]="settings()?.detectionMode !== DetectionMode.AUTOMATIC"
+          class="px-5 py-2 text-sm font-medium border-l rt-border-default transition-colors duration-150"
+        >
+          Automático
+        </button>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-sm text-red-500 mt-4">{{ errorMessage() }}</p>
+    }
+
+    <div class="flex justify-end gap-3 mt-6 pt-4 border-t rt-border-light">
+      <button
+        (click)="cancel()"
+        [disabled]="!isDirty() || isSaving()"
+        class="px-4 py-2 text-sm font-medium rt-text-secondary border rt-border-default rounded-lg hover:rt-bg-surface-secondary transition disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        Cancelar
+      </button>
+      <button
+        (click)="saveChanges()"
+        offlineDisabled
+        [disabled]="!isDirty() || isSaving()"
+        class="px-4 py-2 text-sm font-medium text-white bg-rt-accent-500 rounded-lg hover:bg-rt-accent-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {{ isSaving() ? 'Guardando...' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </div>
+</rt-card>

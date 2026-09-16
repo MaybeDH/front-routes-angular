@@ -1,0 +1,39 @@
+<div
+  class="absolute inset-0 bg-black/40 transition-opacity duration-300"
+  [class.opacity-0]="!visible()"
+  [class.pointer-events-none]="!isTopOverlay() || !visible()"
+  [class.pointer-events-auto]="isTopOverlay() && visible()"
+  (click)="onBackdropClick()"
+></div>
+
+<div
+  class="panel-drawer absolute top-0 right-0 bottom-0 flex flex-col rt-bg-surface  shadow-2xl overflow-hidden pointer-events-auto"
+  [class]="widthClass()"
+  [class.panel-drawer--visible]="visible() && !isBehind()"
+  [class.panel-drawer--behind]="isBehind()"
+>
+  <header
+    class="flex items-center justify-between px-6 py-4 border-b rt-border-light  shrink-0"
+  >
+    @if (config.title) {
+      <h2 class="text-base font-semibold rt-text-primary dark:text-neutral-100 truncate">
+        {{ config.title }}
+      </h2>
+    } @else {
+      <span></span>
+    }
+    @if (!config.disableClose) {
+      <button
+        type="button"
+        class="p-1.5 rounded-md rt-text-muted hover:rt-text-secondary hover:bg-(--rt-bg-surface-hover)  dark:hover:rt-text-muted transition-colors"
+        (click)="overlayRef.close()"
+      >
+        <lucide-icon [img]="XIcon" [size]="16" />
+      </button>
+    }
+  </header>
+
+  <div class="flex-1 overflow-y-auto">
+    <ng-container #outlet />
+  </div>
+</div>

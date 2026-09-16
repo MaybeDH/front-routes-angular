@@ -1,0 +1,180 @@
+/* src/app/shared/components/rt-button/rt-button.css */
+@reference "../../../../styles/tailwind.css";
+
+/* --- Base del botón --- */
+.rt-btn {
+  @apply inline-flex items-center justify-center gap-rt-xs
+         rounded-rt-md cursor-pointer select-none
+         border-0 w-full;
+  font-weight: var(--font-weight-rt-medium);
+  font-size: var(--font-size-rt-base);
+
+  transition:
+    background-color var(--rt-duration-fast) var(--rt-ease-default),
+    color var(--rt-duration-fast) var(--rt-ease-default),
+    box-shadow var(--rt-duration-fast) var(--rt-ease-default),
+    transform var(--rt-duration-fast) var(--rt-ease-default);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--rt-ring-focus);
+  }
+
+  &:disabled {
+    background-color: var(--rt-interactive-disabled-bg);
+    color: var(--rt-interactive-disabled-text);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+/* --- Variante: Primary --- */
+.rt-btn--primary {
+  background-color: var(--rt-interactive-default);
+  color: var(--rt-text-inverse);
+
+  &:hover:not(:disabled) {
+    background-color: var(--rt-interactive-hover);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--rt-interactive-active);
+  }
+}
+
+/* --- Variante: Secondary (outlined) --- */
+.rt-btn--secondary {
+  background-color: transparent;
+  color: var(--color-rt-primary-600);
+  border: 2px solid var(--color-rt-primary-600);
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-rt-primary-600) 8%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-rt-primary-600) 15%, transparent);
+  }
+
+  .dark & {
+    color: var(--color-rt-primary-300);
+    border-color: var(--color-rt-primary-400);
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--color-rt-primary-400) 12%, transparent);
+    }
+  }
+}
+
+/* --- Variante: Accent --- */
+.rt-btn--accent {
+  background-color: var(--color-rt-accent-400);
+  color: var(--color-rt-accent-950);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-rt-accent-500);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-rt-accent-600);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--rt-ring-focus-accent);
+  }
+}
+
+/* --- Variante: Danger --- */
+.rt-btn--danger {
+  background-color: var(--color-rt-danger-600);
+  color: var(--color-rt-white);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-rt-danger-700);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-rt-danger-800);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--rt-ring-focus-danger);
+  }
+}
+
+/* --- Variante: Ghost --- */
+.rt-btn--ghost {
+  background-color: transparent;
+  color: var(--color-rt-primary-600);
+
+  &:hover:not(:disabled) {
+    background-color: var(--rt-bg-surface-hover);
+  }
+
+  &:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--rt-bg-surface-hover) 80%, var(--rt-bg-surface));
+  }
+
+  .dark & {
+    color: var(--color-rt-primary-300);
+  }
+}
+
+/* --- Tamaños --- */
+.rt-btn--sm {
+  @apply px-rt-sm py-1 gap-1;
+  font-size: var(--font-size-rt-sm);
+  min-height: 2rem;
+}
+
+.rt-btn--md {
+  @apply px-rt-md py-rt-sm;
+  min-height: 2.5rem;
+}
+
+.rt-btn--lg {
+  @apply px-rt-lg py-rt-sm;
+  font-size: var(--font-size-rt-md);
+  min-height: 3rem;
+}
+
+/* --- Full width --- */
+.rt-btn--full {
+  width: 100%;
+}
+
+/* --- Loading --- */
+.rt-btn--loading {
+  position: relative;
+  color: transparent;
+  pointer-events: none;
+}
+
+.rt-btn__spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &::after {
+    content: '';
+    width: var(--rt-size-icon-sm);
+    height: var(--rt-size-icon-sm);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-rt-full);
+    animation: rt-spin 0.6s linear infinite;
+    color: var(--rt-text-inverse);
+  }
+}
+
+/* El spinner del ghost/secondary necesita otro color */
+.rt-btn--ghost .rt-btn__spinner::after,
+.rt-btn--secondary .rt-btn__spinner::after {
+  color: var(--color-rt-primary-600);
+}

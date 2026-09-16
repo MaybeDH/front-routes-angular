@@ -1,0 +1,327 @@
+@let open = isOpen();
+@let multi = multiple();
+@let selected = selectedOptions();
+@let chips = visibleChips();
+@let hidden = hiddenChipsCount();
+@let flat = flatOptions();
+@let disabled = isDisabled();
+@let error = hasError();
+
+<!-- Label -->
+@if (label()) {
+  <label
+    [id]="labelId"
+    [for]="inputId"
+    class="rt-select__label"
+    [class.rt-select__label--required]="required()"
+  >
+    {{ label() }}
+  </label>
+}
+
+<!-- Combobox container -->
+<div
+  class="rt-select__container"
+  role="combobox"
+  [attr.aria-expanded]="open"
+  aria-haspopup="listbox"
+  [attr.aria-owns]="listboxId"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-labelledby]="label() ? labelId : ariaLabelledBy()"
+>
+  <!-- Trigger -->
+  <button
+    #triggerEl
+    [id]="inputId"
+    type="button"
+    class="rt-select__trigger"
+    [disabled]="disabled"
+    [attr.aria-activedescendant]="activeDescendantId()"
+    [attr.aria-required]="required()"
+    [attr.aria-invalid]="error"
+    [attr.aria-describedby]="error ? errorId : null"
+    (click)="toggle()"
+    (keydown)="onTriggerKeydown($event)"
+  >
+    <!-- Content area -->
+    <span class="rt-select__content">
+      @if (multi && selected.length > 0) {
+        <!-- Chips (multiple mode) -->
+        <span class="rt-select__chips">
+          @for (chip of chips; track $index) {
+            <span class="rt-select__chip">
+              <span class="rt-select__chip-label">{{ getOptionLabel(chip) }}</span>
+              @if (!disabled && !readonly()) {
+                <button
+                  type="button"
+                  class="rt-select__chip-remove"
+                  [attr.aria-label]="'Quitar ' + getOptionLabel(chip)"
+                  (click)="removeChip(chip, $event)"
+                >
+                  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M2 2l10 10M12 2L2 12"/>
+                  </svg>
+                </button>
+              }
+            </span>
+          }
+          @if (hidden > 0) {
+            <span class="rt-select__chip rt-select__chip--overflow">+{{ hidden }}</span>
+          }
+        </span>
+      } @else if (!multi && hasValue()) {
+        <!-- Single value -->
+        <span class="rt-select__value">{{ displayText() }}</span>
+      } @else {
+        <!-- Placeholder -->
+        <span class="rt-select__placeholder">{{ placeholder() }}</span>
+      }
+    </span>
+
+    <!-- Suffix actions -->
+    <span class="rt-select__suffix" aria-hidden="true">
+      @if (loading()) {
+        <!-- Loading spinner -->
+        <span class="rt-select__spinner">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 2a8 8 0 0 1 0 16" stroke-linecap="round"/>
+          </svg>
+        </span>
+      } @else {
+        @if (showClearButton()) {
+          <button
+            type="button"
+            class="rt-select__clear"
+            aria-label="Limpiar selección"
+            (click)="clear($event)"
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M2 2l12 12M14 2L2 14"/>
+            </svg>
+          </button>
+        }
+
+        <!-- Chevron -->
+        <span class="rt-select__chevron" [class.rt-select__chevron--open]="open">
+          <svg viewBox="0 0 20 20" fill="currentColor">
+            <path
+              fill-rule="evenodd"
+              d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </span>
+      }
+    </span>
+  </button>
+
+  <!-- Error message -->
+  @if (error) {
+    <p [id]="errorId" class="rt-select__error" role="alert">
+      {{ errorMessage() }}
+    </p>
+  }
+
+  <!-- Dropdown panel -->
+  @if (open) {
+    <div class="rt-select__panel rt-animate-fade-in-down" role="presentation">
+      <!-- Search -->
+      @if (searchable()) {
+        <div class="rt-select__search">
+          <span class="rt-select__search-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="8.5" cy="8.5" r="5.5"/>
+              <path d="M13 13l4 4"/>
+            </svg>
+          </span>
+          <input
+            #searchInputEl
+            type="search"
+            class="rt-select__search-input"
+            autocomplete="off"
+            placeholder="Buscar..."
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+            (keydown)="onSearchKeydown($event)"
+            aria-label="Buscar opciones"
+          />
+        </div>
+      }
+
+      <!-- Select all (multiple only) -->
+      @if (selectAllEnabled() && multi) {
+        <div class="rt-select__select-all">
+          <button
+            type="button"
+            class="rt-select__select-all-btn"
+            (click)="toggleSelectAll()"
+          >
+            <span class="rt-select__select-all-check" [class.rt-select__select-all-check--active]="allSelected()">
+              @if (allSelected()) {
+                <svg viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M1.5 6l3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+                </svg>
+              }
+            </span>
+            {{ allSelected() ? 'Deseleccionar todos' : 'Seleccionar todos' }}
+          </button>
+        </div>
+      }
+
+      <!-- Listbox -->
+      <ul
+        #listboxEl
+        [id]="listboxId"
+        class="rt-select__listbox"
+        role="listbox"
+        [attr.aria-multiselectable]="multi || null"
+        [attr.aria-label]="ariaLabel() || label() || 'Opciones disponibles'"
+      >
+        @if (filteredGroupedOptions(); as groups) {
+          <!-- Grouped options -->
+          @for (group of groups; track group.label; let gi = $index) {
+            <li
+              class="rt-select__group"
+              role="group"
+              [attr.aria-label]="group.label"
+              [attr.aria-disabled]="group.disabled || null"
+            >
+              <div class="rt-select__group-header">
+                @if (groupTemplate(); as tmpl) {
+                  <ng-container
+                    [ngTemplateOutlet]="tmpl.templateRef"
+                    [ngTemplateOutletContext]="{ $implicit: group, index: gi }"
+                  />
+                } @else {
+                  {{ group.label }}
+                }
+              </div>
+              <ul class="rt-select__group-options" role="none">
+                @for (opt of group.options; track $index; let i = $index) {
+                  @let optIdx = i;
+                  @let isSelected = isOptionSelected(opt);
+                  @let isActive = activeIndex() === optIdx;
+                  @let isOptDisabled = isOptionDisabled(opt) || (group.disabled ?? false);
+                  <li
+                    [id]="_getOptionId(optIdx)"
+                    class="rt-select__option"
+                    [class.rt-select__option--selected]="isSelected"
+                    [class.rt-select__option--active]="isActive"
+                    [class.rt-select__option--disabled]="isOptDisabled"
+                    role="option"
+                    [attr.aria-selected]="isSelected"
+                    [attr.aria-disabled]="isOptDisabled || null"
+                    (click)="selectOption(opt, $event)"
+                    (pointerenter)="onOptionPointerEnter(optIdx)"
+                  >
+                    @if (multi) {
+                      <span class="rt-select__checkbox" [class.rt-select__checkbox--checked]="isSelected" aria-hidden="true">
+                        @if (isSelected) {
+                          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <path d="M2 6l3 3 5-5"/>
+                          </svg>
+                        }
+                      </span>
+                    }
+                    @if (optionTemplate(); as tmpl) {
+                      <ng-container
+                        [ngTemplateOutlet]="tmpl.templateRef"
+                        [ngTemplateOutletContext]="{
+                          $implicit: opt,
+                          index: optIdx,
+                          isSelected,
+                          isActive,
+                          isDisabled: isOptDisabled
+                        }"
+                      />
+                    } @else {
+                      <span class="rt-select__option-text">{{ getOptionLabel(opt) }}</span>
+                    }
+                    @if (isSelected && !multi) {
+                      <svg class="rt-select__option-check" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M3 8l4 4 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+                      </svg>
+                    }
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        } @else {
+          <!-- Flat options -->
+          @for (opt of filteredOptions(); track $index; let i = $index) {
+            @let isSelected = isOptionSelected(opt);
+            @let isActive = activeIndex() === i;
+            @let isOptDisabled = isOptionDisabled(opt);
+            <li
+              [id]="_getOptionId(i)"
+              class="rt-select__option"
+              [class.rt-select__option--selected]="isSelected"
+              [class.rt-select__option--active]="isActive"
+              [class.rt-select__option--disabled]="isOptDisabled"
+              role="option"
+              [attr.aria-selected]="isSelected"
+              [attr.aria-disabled]="isOptDisabled || null"
+              (click)="selectOption(opt, $event)"
+              (pointerenter)="onOptionPointerEnter(i)"
+            >
+              @if (multi) {
+                <span class="rt-select__checkbox" [class.rt-select__checkbox--checked]="isSelected" aria-hidden="true">
+                  @if (isSelected) {
+                    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M2 6l3 3 5-5"/>
+                    </svg>
+                  }
+                </span>
+              }
+              @if (optionTemplate(); as tmpl) {
+                <ng-container
+                  [ngTemplateOutlet]="tmpl.templateRef"
+                  [ngTemplateOutletContext]="{
+                    $implicit: opt,
+                    index: i,
+                    isSelected,
+                    isActive,
+                    isDisabled: isOptDisabled
+                  }"
+                />
+              } @else {
+                <span class="rt-select__option-text">{{ getOptionLabel(opt) }}</span>
+              }
+              @if (isSelected && !multi) {
+                <svg class="rt-select__option-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M3 8l4 4 6-6"/>
+                </svg>
+              }
+            </li>
+          } @empty {
+            <li class="rt-select__empty" role="presentation">
+              @if (emptyTemplate(); as tmpl) {
+                <ng-container [ngTemplateOutlet]="tmpl.templateRef" />
+              } @else {
+                <svg class="rt-select__empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="M21 21l-4.35-4.35M8 11h6" stroke-linecap="round"/>
+                </svg>
+                <span>{{ emptyMessage() }}</span>
+              }
+            </li>
+          }
+        }
+      </ul>
+    </div>
+  }
+</div>
+
+<!-- ARIA live region -->
+<span
+  [id]="liveRegionId"
+  class="rt-sr-only"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  @if (open && flat.length > 0) {
+    {{ flat.length }} {{ flat.length === 1 ? 'opción disponible' : 'opciones disponibles' }}
+  }
+</span>

@@ -1,0 +1,38 @@
+<div class="w-full h-full min-h-0 px-4 py-4 mx-auto flex flex-col">
+  <!-- Tabs: solo para administradores (gating reutilizable via *appHasRole) -->
+  <div
+    *appHasRole="'admin'"
+    class="flex gap-1 rt-bg-surface-secondary rounded-xl p-1 mb-6 w-fit shrink-0"
+  >
+    <button
+      type="button"
+      (click)="activeTab.set('admin')"
+      class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
+      [class.rt-bg-surface]="activeTab() === 'admin'"
+      [class.shadow-sm]="activeTab() === 'admin'"
+      [class.rt-text-muted]="activeTab() !== 'admin'"
+    >
+      Administrador
+    </button>
+    <button
+      type="button"
+      (click)="activeTab.set('collaborator')"
+      class="px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150"
+      [class.rt-bg-surface]="activeTab() === 'collaborator'"
+      [class.shadow-sm]="activeTab() === 'collaborator'"
+      [class.rt-text-muted]="activeTab() !== 'collaborator'"
+    >
+      Colaborador
+    </button>
+  </div>
+
+  <div class="flex-1 min-h-0">
+    @if (activeTab() === 'admin') {
+      <app-admin-dashboard />
+    }
+
+    @if (activeTab() === 'collaborator') {
+      <app-colab-dashboard class="block w-full h-full min-h-0" />
+    }
+  </div>
+</div>
