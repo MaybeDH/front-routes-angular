@@ -20,6 +20,11 @@ export class ExecutionMapPanel {
   readonly useOsrm = input.required<boolean>();
   readonly isLoading = input.required<boolean>();
   readonly failed = input.required<boolean>();
+  readonly showReorderControls = input(false);
+  readonly isReordering = input(false);
+  readonly isRouteReorderAvailable = input(true);
 
   readonly toggleOsrm = output<void>();
+  readonly reorderByRoute = output<void>();
+  readonly reorderByProximity = output<void>();
 }

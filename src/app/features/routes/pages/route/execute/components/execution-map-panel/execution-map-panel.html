@@ -12,7 +12,12 @@
           [useOsrm]="useOsrm()"
           [isRoutingLoading]="isLoading()"
           [showRoutingControl]="true"
+          [showReorderControls]="showReorderControls()"
+          [isReordering]="isReordering()"
+          [isRouteReorderAvailable]="isRouteReorderAvailable()"
           (toggleOsrm)="toggleOsrm.emit()"
+          (reorderByRoute)="reorderByRoute.emit()"
+          (reorderByProximity)="reorderByProximity.emit()"
         />
       </div>
     } @placeholder {

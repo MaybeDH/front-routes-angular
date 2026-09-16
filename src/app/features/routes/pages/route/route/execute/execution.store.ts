@@ -530,6 +530,35 @@ export class ExecutionStore implements OnDestroy {
   }
 
   /**
+   * Reordena visualmente las paradas pendientes — no persiste nada en el
+   * backend. Las paradas ya resueltas (completadas u omitidas) conservan su
+   * posición, y la parada activa se conserva por identidad (no salta de
+   * objetivo solo porque cambió el orden de las que siguen).
+   */
+  reorderPendingStops(orderedWaypointIds: string[]): void {
+    const s = this.session();
+    if (!s) return;
+
+    const done = (id: string) => this.completedStopIds().has(id) || this.skippedStopIds().has(id);
+    const activeStopId = this.activeStop()?.id ?? null;
+
+    const byWaypointId = new Map(s.stops.map((stop) => [stop.waypointId, stop]));
+    const queue = orderedWaypointIds
+      .map((waypointId) => byWaypointId.get(waypointId))
+      .filter((stop): stop is ExecuteSessionStop => stop != null);
+    let queueIndex = 0;
+
+    const reordered = s.stops.map((stop) => (done(stop.id) ? stop : (queue[queueIndex++] ?? stop)));
+
+    this.session.set({ ...s, stops: reordered });
+
+    if (activeStopId) {
+      const newIndex = reordered.findIndex((stop) => stop.id === activeStopId);
+      if (newIndex >= 0) this.activeStopIndex.set(newIndex);
+    }
+  }
+
+  /**
    * Salta la ejecución a una parada pendiente elegida manualmente desde la lista,
    * fuera del orden original. Requiere 'moving' (sin visita abierta en la parada
    * actual) para no dejar una llegada a medio resolver al cambiar de objetivo.

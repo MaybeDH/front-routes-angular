@@ -2,9 +2,12 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { EMPTY } from 'rxjs';
 import { RouteExecutionService } from '../../../../services/route-execution.service';
-import { GeolocationService } from '../../../../../../core/services/geolocation.service';
+import { GeolocationService, haversineDistance } from '../../../../../../core/services/geolocation.service';
 import { ExecutionStore } from './execution.store';
 import { ExecuteSession } from '../../../../models/route-execution/dtos/response/execute-session';
+import { WaypointOrderingStrategy } from './ordering/waypoint-ordering.strategy';
+import { ProximityOrderingStrategy } from './ordering/proximity-ordering.strategy';
+import { RouteOrderingStrategy } from './ordering/route-ordering.strategy';
 
 // #region Tipos OSRM
 
@@ -31,16 +34,6 @@ interface OsrmLeg {
   steps: OsrmStep[];
 }
 
-function haversine([lng1, lat1]: [number, number], [lng2, lat2]: [number, number]): number {
-  const R = 6_371_000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 // #endregion
 
 @Injectable()
@@ -50,6 +43,8 @@ export class OsrmStore {
   private readonly geolocation = inject(GeolocationService);
   // Injector dependency to read already-loaded session (if any)
   private readonly executionStore = inject(ExecutionStore);
+  private readonly proximityStrategy = inject(ProximityOrderingStrategy);
+  private readonly routeStrategy = inject(RouteOrderingStrategy);
   // #endregion
 
   // #region Estado
@@ -117,11 +112,11 @@ export class OsrmStore {
     const steps = this.allSteps();
     if (!pos || !steps.length) return 0;
 
-    const user: [number, number] = [pos.longitude, pos.latitude];
     let minDist = Infinity;
     let closest = 0;
     steps.forEach((s, i) => {
-      const d = haversine(user, s.location);
+      const [lng, lat] = s.location;
+      const d = haversineDistance(pos.latitude, pos.longitude, lat, lng);
       if (d < minDist) {
         minDist = d;
         closest = i;
@@ -158,6 +153,45 @@ export class OsrmStore {
 
   toggle(): void {
     this.useOsrm.update((v) => !v);
+  }
+  // #endregion
+
+  // #region Reordenamiento manual de paradas pendientes
+  private readonly reordering = signal(false);
+  readonly isReordering = this.reordering.asReadonly();
+
+  /** Señal barata para deshabilitar el botón "ordenar por ruta" sin conexión. */
+  readonly isRouteReorderAvailable = computed(() => this.routeStrategy.isAvailable());
+
+  reorderByProximity(): void {
+    this.runReorder(this.proximityStrategy);
+  }
+
+  reorderByRoute(): void {
+    this.runReorder(this.routeStrategy);
+  }
+
+  /** Facade: el llamador no sabe si el orden salió de OSRM o de Haversine. */
+  private runReorder(strategy: WaypointOrderingStrategy): void {
+    if (this.reordering()) return;
+
+    const position = this.geolocation.currentPosition();
+    const pendingStops = this.executionStore.session()?.stops.filter((s) => s.visit == null) ?? [];
+
+    if (!position || pendingStops.length < 2 || !strategy.isAvailable()) return;
+
+    this.reordering.set(true);
+    strategy
+      .reorder(pendingStops, { latitude: position.latitude, longitude: position.longitude })
+      .subscribe({
+        // Puramente visual: no hay nada que recargar del servidor, solo
+        // reacomodar las paradas pendientes en el estado local.
+        next: (orderedWaypointIds) => {
+          this.reordering.set(false);
+          this.executionStore.reorderPendingStops(orderedWaypointIds);
+        },
+        error: () => this.reordering.set(false),
+      });
   }
   // #endregion
 }

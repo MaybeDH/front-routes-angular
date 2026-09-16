@@ -10,11 +10,13 @@ import {
 import * as L from 'leaflet';
 import * as polylineDecoder from '@mapbox/polyline';
 import {
+  Crosshair,
   EllipsisVertical,
   LoaderCircle,
   LocateFixed,
   LucideAngularModule,
   Map as MapIcon,
+  Route as RouteIcon,
 } from 'lucide-angular';
 import {
   MapContainer,
@@ -56,6 +58,8 @@ export class RouteMap {
   protected readonly LocateFixedIcon = LocateFixed;
   protected readonly EllipsisVerticalIcon = EllipsisVertical;
   protected readonly LoaderIcon = LoaderCircle;
+  protected readonly RouteIcon = RouteIcon;
+  protected readonly CrosshairIcon = Crosshair;
   //#endregion ICONS
 
   //#region INPUTS
@@ -72,9 +76,16 @@ export class RouteMap {
   useOsrm = input(false);
   isRoutingLoading = input(false);
   showRoutingControl = input(false);
+  /** Muestra las acciones de reordenar paradas pendientes (por ruta / por cercanía) */
+  showReorderControls = input(false);
+  isReordering = input(false);
+  /** Señal barata (p.ej. navigator.onLine) para deshabilitar "ordenar por ruta" sin red */
+  isRouteReorderAvailable = input(true);
   //#endregion INPUTS
 
   readonly toggleOsrm = output<void>();
+  readonly reorderByRoute = output<void>();
+  readonly reorderByProximity = output<void>();
   /**
    * Posiciones en vivo de múltiples conductores (modo observador).
    * Cada entrada se renderiza como un marcador independiente identificado por userId.

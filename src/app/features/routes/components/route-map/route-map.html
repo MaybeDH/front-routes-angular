@@ -59,6 +59,38 @@
           {{ useOsrm() ? 'Trazado activo' : 'Sin trazado' }}
         </button>
       }
+
+      @if (showReorderControls()) {
+        <button
+          type="button"
+          (click)="closeActionMenu(mapActions); reorderByRoute.emit()"
+          [disabled]="isReordering() || !isRouteReorderAvailable()"
+          [attr.aria-busy]="isReordering()"
+          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-xs font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:bg-(--rt-bg-surface-hover) disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          @if (isReordering()) {
+            <lucide-angular [img]="LoaderIcon" [size]="16" class="animate-spin" />
+          } @else {
+            <lucide-angular [img]="RouteIcon" [size]="16" />
+          }
+          Ordenar por ruta
+        </button>
+
+        <button
+          type="button"
+          (click)="closeActionMenu(mapActions); reorderByProximity.emit()"
+          [disabled]="isReordering()"
+          [attr.aria-busy]="isReordering()"
+          class="flex w-full items-center gap-2 rounded-rt-md px-3 py-2 text-left text-xs font-[number:--font-weight-rt-semibold] text-(--rt-text-primary) transition hover:bg-(--rt-bg-surface-hover) disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          @if (isReordering()) {
+            <lucide-angular [img]="LoaderIcon" [size]="16" class="animate-spin" />
+          } @else {
+            <lucide-angular [img]="CrosshairIcon" [size]="16" />
+          }
+          Ordenar por cercanía
+        </button>
+      }
     </div>
   </details>
 </div>

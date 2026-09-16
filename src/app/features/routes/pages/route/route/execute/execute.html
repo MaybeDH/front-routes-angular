@@ -155,7 +155,12 @@
       [useOsrm]="osrm.useOsrm()"
       [isLoading]="osrm.isLoading()"
       [failed]="osrm.failed()"
+      [showReorderControls]="store.uiState() === 'active'"
+      [isReordering]="osrm.isReordering()"
+      [isRouteReorderAvailable]="osrm.isRouteReorderAvailable()"
       (toggleOsrm)="osrm.toggle()"
+      (reorderByRoute)="osrm.reorderByRoute()"
+      (reorderByProximity)="osrm.reorderByProximity()"
       class="absolute inset-0 lg:static lg:flex-1"
     />
   </section>
