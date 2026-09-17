@@ -235,7 +235,7 @@ export class RouteMap {
 
     // Si hay un foco explícito, centrar ese punto en lugar de ajustar bounds.
     if (!this.focusStopId()) {
-      map.fitToPoints(coords, { paddingPx: 40, animate: false });
+      map.fitToPoints(coords, { paddingPx: 40, maxZoom: 18, animate: false });
     }
   }
 
