@@ -1,6 +1,6 @@
 export const environment = {
-  baseUrl: 'https://backend-routes-production.up.railway.app/api',
-  wsUrl: 'https://backend-routes-production.up.railway.app',
+  baseUrl: 'https://backend-routes-l9au.onrender.com/api',
+  wsUrl: 'https://backend-routes-l9au.onrender.com',
   mapTileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
   osrmBaseUrl: 'https://router.project-osrm.org',
   defaultMapCenter: { lat: -17.3895, lng: -66.1568 }, // Cochabamba
