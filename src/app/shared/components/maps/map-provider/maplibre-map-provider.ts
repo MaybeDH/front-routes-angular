@@ -456,6 +456,10 @@ export class MapLibreMapProvider extends MapProvider {
 
     // maplibre-gl v6 es ESM puro: exporta con nombre, sin `default`.
     const lib = await import('maplibre-gl');
+    // Por defecto MapLibre busca el worker junto al chunk que lo importó, y esa
+    // ruta no existe ni en el build ni en la caché de Vite de `ng serve`.
+    // angular.json copia el worker (y su `maplibre-gl-shared.mjs`) a la raíz.
+    lib.setWorkerUrl(new URL('maplibre-gl-worker.mjs', document.baseURI).href);
     this.lib = lib;
 
     const center = options?.center ?? FALLBACK_CENTER;
